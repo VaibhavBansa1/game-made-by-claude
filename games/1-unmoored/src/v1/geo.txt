@@ -1,0 +1,99 @@
+/* ---------- geometry: particles, lines and dark slabs that hide what is behind them ---------- */
+const CL=40,bufs=new Map(),live=new Map();let cur=null,nPts=0;
+const mk=()=>({p:[],r:[],m:[],z:[]});
+const ck=s=>{const i=cur??Math.floor(s/CL);let b=bufs.get(i);if(!b)bufs.set(i,b={pt:mk(),ln:mk(),sf:mk(),bx:mk(),hx:mk()});return b};
+const pt=(x,y,s,m,c)=>{const b=ck(s).pt;b.p.push(x,y,s);b.r.push(R(),R(),R(),c??R());b.m.push(m[0],m[1],m[2],m[3])};
+const ln=(a,b,m,c,step=2)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),k=Math.max(1,Math.ceil(L/step)),q=ck((a[2]+b[2])/2).ln;
+  for(let i=0;i<k;i++){const r0=R(),r1=R(),r2=R(),c1=c??R();for(let e=0;e<2;e++){const t=(i+e)/k;q.p.push(mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t));q.r.push(r0,r1,r2,c1);q.m.push(m[0],m[1],m[2],m[3])}}
+  for(let i=0,n=L*7*DENS*(c>.7?1:.35);i<n;i++){const t=R(),j=.035;pt(mix(a[0],b[0],t)+RR(-j,j),mix(a[1],b[1],t)+RR(-j,j),mix(a[2],b[2],t)+RR(-j,j),m,.6+.35*R())}};   // grain along every line
+const rect=(a,b,c,d,m,k,st)=>{ln(a,b,m,k,st);ln(b,c,m,k,st);ln(c,d,m,k,st);ln(d,a,m,k,st)};
+// one prism: centre of its top face, size, and a turn
+const prism=(hex,x,y,s,w,h,d,m,yaw=0)=>{const c=ck(s),b=hex?c.hx:c.bx;b.p.push(x,y,s);b.z.push(w,h,d,yaw);b.r.push(R(),R(),R(),R());b.m.push(m[0],m[1],m[2],m[3])};
+// cut a rectangle into uneven pieces, and cut some of those again
+function split(x0,s0,x1,s1,min,out){const w=x1-x0,l=s1-s0,big=Math.max(w,l);
+  if(big<min*1.7||(big<min*3.4&&R()<.32)){out.push([x0,s0,x1,s1]);return out}
+  const r=RR(.3,.7);if(w>l*RR(.8,1.25)){const c=x0+w*r;split(x0,s0,c,s1,min,out);split(c,s0,x1,s1,min,out)}else{const c=s0+l*r;split(x0,s0,x1,c,min,out);split(x0,c,x1,s1,min,out)}return out}
+const HX=.56;
+function hexes(x0,s0,x1,s1,f){const dx=HX*1.5,dz=HX*Math.sqrt(3);let i=0;for(let x=x0+HX*.5;x<x1+HX*.3;x+=dx,i++)for(let z=s0+(i%2?dz/2:0)+HX*.4;z<s1+HX*.2;z+=dz)f(x,z)}
+let form=3;
+function emit(p){
+  const m=[p.amp,p.ph,p.disp,p.kind],L=p.s1-p.s0,x0=p.x-p.w/2,x1=p.x+p.w/2,y=p.y;
+  if(p.kind===3){                              // looks like a hole, holds if you trust it
+    for(let i=0;i<900*DENS;i++)pt(RR(x0,x1),y-R()*.1,RR(p.s0,p.s1),m);
+    for(let i=0;i<7;i++){const s=RR(p.s0,p.s1);ln([x0,y,s],[x1,y,s],m,.9,.4)}return}
+  const cells=p.cells=[];
+  if(p.block){                                 // an obstacle is a fist of merged pieces
+    const hex=R()<.45;
+    if(hex)hexes(x0,p.s0,x1,p.s1,(x,z)=>prism(1,x,y-R()*.14,z,HX,p.h+.4,HX,m));
+    else for(const c of split(x0,p.s0,x1,p.s1,.6,[]))prism(0,(c[0]+c[2])/2,y-R()*.16,(c[1]+c[3])/2,c[2]-c[0],p.h+.4,c[3]-c[1],m);
+    for(let i=0;i<4;i++){const sz=RR(.4,.9);prism(0,RR(x0,x1),y-RR(.25,p.h*.8),R()<.5?p.s0-.02:p.s1+.02,sz*1.3,RR(.3,.8),sz*.5,m,RR(-.2,.2))}
+    for(let i=0;i<120*DENS;i++)pt(RR(x0,x1),y-R()*p.h,R()<.5?p.s0-.03:p.s1+.03,m);return}
+  // which shape grows this platform: cuboids, hexagon columns, or one turning into the other
+  const kind=form++%5,cutAt=kind===3?p.s0+L*RR(.35,.65):kind===1||kind===4?p.s0:p.s1,mid=(p.s0+p.s1)/2,ns=R()*99;
+  const deep=(x,z)=>{const e=1-Math.max(Math.abs(x-p.x)/(p.w/2+.6),Math.abs(z-mid)/(L/2+.6));return .5+Math.pow(Math.max(0,e),.7)*RR(1.2,5.2)};
+  const lift=(x,z)=>.10*Math.sin(x*1.3+ns)+.12*Math.sin(z*.8+ns*2)+RR(-.15,.13)-.08;
+  if(cutAt>p.s0+.5)for(const c of split(x0,p.s0,x1,cutAt,L>30?1.1:.85,[])){const x=(c[0]+c[2])/2,z=(c[1]+c[3])/2,dy=lift(x,z);cells.push([x,z,(c[2]-c[0])/2,(c[3]-c[1])/2,dy]);prism(0,x,y+dy,z,c[2]-c[0],deep(x,z),c[3]-c[1],m)}
+  if(cutAt<p.s1-.5)hexes(x0,cutAt,x1,p.s1,(x,z)=>{const dy=lift(x,z);cells.push([x,z,HX*.86,HX*.86,dy]);prism(1,x,y+dy,z,HX,deep(x,z)*1.2,HX,m);if(R()<.22){const r=HX*RR(.3,.6);prism(R()<.6?1:0,x+RR(-.2,.2),y+dy+RR(.02,.07),z+RR(-.2,.2),r,.5,r,m,R()<.5?0:.5)}});
+  // broken outline: pieces that sit lower, stick out and cut into their neighbours
+  for(let i=0,n=(L+p.w)*1.5;i<n;i++){const end=R()<p.w/(L+p.w),sd=R()<.5?-1:1,hex=cutAt<p.s1-.5&&R()<.6,q=RR(.35,1.15);
+    const x=end?RR(x0,x1):p.x+sd*(p.w/2+RR(-.15,.5)),z=end?(sd<0?p.s0-RR(-.1,.35):p.s1+RR(-.1,.35)):RR(p.s0,p.s1);
+    prism(hex?1:0,x,y-RR(.28,1.6),z,hex?HX*RR(.6,1):q*RR(.7,1.5),RR(.3,2.6),hex?HX*RR(.6,1):q*RR(.7,1.5),m,hex?0:(R()<.7?0:RR(-.5,.5)))}
+  for(let i=0;i<L*.5;i++){const q=RR(.12,.34);prism(R()<.4?1:0,RR(x0-1.6,x1+1.6),y-RR(1.5,7),RR(p.s0,p.s1),q,RR(.15,.7),q,m,RR(0,3))}      // crumbs hanging underneath
+  for(let i=0,k=L*p.w*20*DENS;i<k;i++)pt(RR(x0,x1),y+.06+R()*R()*R()*.4,RR(p.s0,p.s1),m,R()*.85);
+  for(let i=0,k=L*80*DENS;i<k;i++)pt(R()<.5?(R()<.5?x0:x1)+RR(-.4,.4):RR(x0,x1),y-Math.pow(R(),2)*6,RR(p.s0,p.s1),m,R()*.6);
+  for(let i=0;i<L*.4;i++){const X=RR(x0,x1),s=RR(p.s0,p.s1);ln([X,y-1,s],[X,y-RR(2,7),s],m,R()*.35,.9)}
+}
+// the height of the piece under a point
+function relief(p,x,s){if(!p||!p.cells)return 0;for(const c of p.cells)if(Math.abs(x-c[0])<=c[2]&&Math.abs(s-c[1])<=c[3])return c[4];return 0}
+// a building is a mass that kept growing out of itself
+// scenery never grows into the walking lane
+const solidAt=(hex,x,y,s,w,h,d,m,yaw=0)=>{const b=pathAt(s),e=pathAt(s+d/2),a=pathAt(s-d/2),hw=(hex?w:w/2)*(yaw?1.4:1),lo=Math.min(a.x,b.x,e.x)-5.2,hi=Math.max(a.x,b.x,e.x)+5.2;
+  if(y>b.y-3.5&&y-h<b.y+13&&x+hw>lo&&x-hw<hi){if(x>=b.x)x=hi+hw;else x=lo-hw}prism(hex,x,y,s,w,h,d,m,yaw)};
+function mass(X,top,s,w,d,h,m){
+  const hex=R();
+  if(hex<.34){const r=RR(.7,1.5),n=Math.ceil(w/r/1.5),k=Math.ceil(d/r/1.73);for(let i=0;i<n;i++)for(let j=0;j<k;j++){if(R()<.12)continue;const x=X-w/2+i*r*1.5,z=s-d/2+j*r*1.732+(i%2?r*.866:0);solidAt(1,x,top-Math.pow(R(),1.6)*h*.55,z,r,h*RR(.6,1.1),r,m)}}
+  else{solidAt(0,X,top-h*.12,s,w*.62,h,d*.62,m);
+    let px=X,pz=s,py=top,pw=w*.6,pd=d*.6;for(let i=0;i<13;i++){const k=RR(.35,.8),a=pw*k+.3,b=pd*k+.3;const nx=px+(R()<.5?-1:1)*pw*RR(.2,.6),nz=pz+(R()<.5?-1:1)*pd*RR(.2,.6),ny=top-R()*h*.75;
+      solidAt(R()<.12?1:0,nx,ny,nz,a,RR(.6,h*.4),b,m,R()<.12?RR(-.6,.6):0);if(R()<.45){px=nx;pz=nz;pw=Math.max(1.2,a);pd=Math.max(1.2,b)}else{px=X;pz=s;pw=w*.7;pd=d*.7}}}
+}
+// memories around the path: blocks of city, stairs, windows, doorways you walk through
+function scenery(i){
+  cur=i;const S0=i*CL;
+  for(let j=0;j<6;j++){const s=S0+(j+.5)*CL/6,I=depthI(s),b=pathAt(s);
+    for(const sd of[-1,1]){if(R()<.12)continue;
+      const m=[0,0,0,R()<I*.6?2:1],w=RR(4,9),d=RR(4,8),X=b.x+sd*(RR(7.5,11)+w/2+(R()<.45?RR(6,20):0)),top=b.y+(R()<.7?RR(-9,1.5):RR(2,11)),y0=top-RR(9,20);
+      mass(X,top,s,w,d,top-y0,m);
+      for(let q=0,k=1000*DENS;q<k;q++)pt(X+RR(-w,w)*.62,mix(top+.6,y0,Math.pow(R(),1.7)),s+RR(-d,d)*.62,m,R()*.9);
+    }
+    if(R()<.42){const sd=R()<.5?-1:1,m=[0,0,0,1],w=RR(1.8,3),X=b.x+sd*RR(5,7.5)-w/2,y=b.y+RR(-5,3.5),n=9,u=R()<.7?1:-1;   // stairs that go nowhere
+      let sk=0;for(let q=0;q<n;q++){if(R()<.12)continue;sk+=RR(-.22,.22);const a=y+q*.45*u,c=s-3+q*.6;prism(0,X+w/2+sk,a,c+.3,w*RR(.7,1.15),RR(.45,1.1),.62,m);for(let k=0;k<22*DENS;k++)pt(X+R()*w,a-R()*.45,c-.01,m,.3+R()*.4)}}
+    if(R()<.3){const sd=R()<.5?-1:1,m=[0,0,0,1],X=b.x+sd*RR(5,12),y=b.y+RR(1,9),w=RR(1.4,2.6);
+      const j=()=>RR(-.3,.3);rect([X+j(),y+j(),s],[X+w+j(),y+j(),s+j()],[X+w+j(),y+w*1.3+j(),s],[X+j(),y+w*1.3+j(),s+j()],m,.95,2);ln([X+w*RR(.3,.7),y,s],[X+w*RR(.3,.7),y+w*1.3,s],m,.6)}
+  }
+  // the parts of the mind too large to walk around: cliffs either side, and weight hanging overhead
+  for(const sd of[-1,1]){const s=S0+RR(6,34),b=pathAt(s),w=RR(13,20),m=[0,0,0,1],top=b.y+RR(8,30),h=RR(38,60);mass(b.x+sd*(RR(17,26)+w/2),top,s,w,RR(12,18),h,m);
+    for(let q=0;q<1100*DENS;q++)pt(b.x+sd*RR(16,40),top-R()*h,s+RR(-9,9),m,R()*.8)}
+  if(R()<.6){const s=S0+RR(8,32),b=pathAt(s);mass(b.x+RR(-6,6),b.y+RR(42,50),s,RR(12,18),RR(9,14),RR(15,19),[0,0,0,1])}
+  const s=S0+RR(6,30);if(s-OFF>20&&zoneAt(s,s,-6)!=='side'){const b=pathAt(s),k=3+Math.floor(R()*3),m=[0,0,0,1];
+    for(let q=0;q<k;q++){const w=3.3+q*.3,h=5+q*.4,S=s+q*.8;const j=()=>RR(-.35,.35)*(1+q*.4);rect([b.x-w-Math.abs(j()),b.y-1.5+j(),S],[b.x+w+Math.abs(j()),b.y-1.5+j(),S],[b.x+w+j(),b.y+h+j(),S+j()],[b.x-w+j(),b.y+h+j(),S+j()],m,.93,.9)}}
+  cur=null;
+}
+const arr=(b,g)=>{g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(b.p),3));g.setAttribute('aRnd',new THREE.BufferAttribute(new Float32Array(b.r),4));g.setAttribute('aMeta',new THREE.BufferAttribute(new Float32Array(b.m),4));return g};
+const shuffle=b=>{const n=b.p.length/3,sw=(a,i,j)=>{const t=a[i];a[i]=a[j];a[j]=t};for(let i=n-1;i>0;i--){const j=Math.floor(R()*(i+1));for(let c=0;c<3;c++)sw(b.p,i*3+c,j*3+c);for(let c=0;c<4;c++){sw(b.r,i*4+c,j*4+c);sw(b.m,i*4+c,j*4+c)}}};
+function finishChunk(i){
+  scenery(i);const b=ck(i*CL+1);shuffle(b.pt);bufs.delete(i);
+  const o=[new THREE.Mesh(instGeo(b.bx,boxG),mI),new THREE.LineSegments(arr(b.ln,new THREE.BufferGeometry()),mL),new THREE.Points(arr(b.pt,new THREE.BufferGeometry()),mP),new THREE.Mesh(instGeo(b.hx,hexG),mI)];
+  o.forEach((m,k)=>{m.frustumCulled=false;m.renderOrder=k%3;scene.add(m)});const n=b.pt.p.length/3;nPts+=n;live.set(i,{o,n});
+}
+const freeChunk=(i,c)=>{for(const m of c.o){scene.remove(m);m.geometry.dispose()}nPts-=c.n;live.delete(i)};
+function dropChunks(){for(const[i,c]of[...live])freeChunk(i,c);bufs.clear()}
+const AHEAD=112;
+function stream(s,all){                       // keep the void written ahead, forget it behind
+  for(let n=0;n<(all?99:1);n++){
+    if(gen.ck*CL>s+AHEAD)break;
+    while(gen.s<(gen.ck+1)*CL+24)grow();
+    finishChunk(gen.ck++);
+  }
+  for(const[i,c]of[...live])if((i+1)*CL<s-90)freeChunk(i,c);
+  if(P.length>70){const k=s-150;const cut=(a,f)=>{let n=0;while(n<a.length-1&&f(a[n])<k)n++;if(n)a.splice(0,n)};cut(P,p=>p.s1);cut(HINGES,h=>h.s);cut(FRAC,f=>f.s1);cut(ZONES,z=>z[1])}
+}

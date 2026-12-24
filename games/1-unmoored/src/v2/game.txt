@@ -1,0 +1,384 @@
+/* ---------- input ----------
+   Walking and tilting are separate on purpose. Walking moves the figure.
+   Tilting tips the world: things in it topple, slide and carry you. */
+const keys={},inp={jump:0,x:0,y:0,tf:0,tr:0};
+const KM={KeyW:'u',KeyS:'d',KeyA:'l',KeyD:'r',ArrowUp:'tu',ArrowDown:'td',ArrowLeft:'tl',ArrowRight:'tr',KeyX:'sh'};
+const JB=.16;                                // a jump pressed this early still counts
+let device=TOUCH?'btn':'pc';
+addEventListener('keydown',e=>{if(e.target.matches?.('input')&&!G.on)return;
+  if(!G.on)return;
+  if(e.code==='Escape'||e.code==='KeyP'||e.code==='KeyH'){showMenu();return}
+  if(device!=='pc'){device='pc';setMode(false)}
+  if(KM[e.code]){keys[KM[e.code]]=1;e.preventDefault()}if(e.code==='Space'){e.preventDefault();keys.sp=1;if(!e.repeat)inp.jump=JB}});
+addEventListener('keyup',e=>{if(KM[e.code])keys[KM[e.code]]=0;if(e.code==='Space')keys.sp=0});
+const pads={};
+for(const id of['walk','tilt']){const el=$(id),kn=el.querySelector('i');let pid=null;const o=pads[id]={x:0,y:0};
+  const mv=e=>{const r=el.getBoundingClientRect(),q=r.width*.36;let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;const l=Math.hypot(x,y),k=l>q?q/l:1;o.x=x*k/q;o.y=-y*k/q;kn.style.transform=`translate(${x*k}px,${y*k}px)`};
+  const up=e=>{if(e&&e.pointerId!==pid)return;pid=null;o.x=o.y=0;kn.style.transform=''};o.up=()=>{pid=null;up()};
+  el.addEventListener('pointerdown',e=>{pid=e.pointerId;try{el.setPointerCapture(pid)}catch{}mv(e)});el.addEventListener('pointermove',e=>{if(e.pointerId===pid)mv(e)});for(const t of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(t,up)}
+$('jump').addEventListener('pointerdown',()=>inp.jump=JB);
+for(const t of['pointerdown','pointerup','pointercancel','pointerleave'])$('shake').addEventListener(t,()=>keys.sh=t==='pointerdown'?1:0);
+$('c').addEventListener('pointerdown',()=>{if(G.on)inp.jump=JB});
+const letGo=()=>{for(const k in keys)keys[k]=0;pads.walk.up();pads.tilt.up()};
+addEventListener('blur',letGo);addEventListener('contextmenu',e=>e.preventDefault());
+// a game controller works too: left stick walks, right stick tilts, bottom button jumps
+const GP={x:0,y:0,tf:0,tr:0,a:0,b:0};
+function pollPad(){const p=(navigator.getGamepads?.()||[]).find?.(p=>p&&p.connected);if(!p){GP.x=GP.y=GP.tf=GP.tr=0;return}const d=v=>Math.abs(v)<.18?0:v;
+  GP.x=d(p.axes[0]||0);GP.y=-d(p.axes[1]||0);GP.tr=d(p.axes[2]||0);GP.tf=-d(p.axes[3]||0);const a=p.buttons[0]?.pressed;if(a&&!GP.a)inp.jump=JB;GP.a=a;const b=p.buttons[1]?.pressed;if(b!==GP.b)keys.sh=b?1:0;GP.b=b}
+
+/* Motion sensor. Gravity gives the tilt. Steps and pushes give the walking:
+   a phone cannot measure how far it moved, but it feels each step clearly, and
+   the first push of a movement tells which way you set off. */
+const MO={on:false,seen:0,base:null,g:[0,0,0],vF:0,vR:0,dir:null,go:0,last:0,pk:0,hits:[],up:0,upS:0,sg:0,x:0,y:0,tf:0,tr:0};
+function onMotion(e){
+  const q=e.accelerationIncludingGravity;if(!q||q.x==null)return;const now=performance.now()/1000,dt=clamp(now-(MO.seen||now-.016),.004,.1);
+  if(!MO.sg)MO.sg=(q.y+q.z)<0?-1:1;                 // some phones report the opposite sign
+  const I=[q.x*MO.sg,q.y*MO.sg,q.z*MO.sg],k=MO.seen?1-Math.exp(-dt*5):1;
+  const a0=e.acceleration;let a;
+  if(a0&&a0.x!=null){a=[a0.x*MO.sg,a0.y*MO.sg,a0.z*MO.sg];for(let i=0;i<3;i++)MO.g[i]+=(I[i]-a[i]-MO.g[i])*Math.min(1,k*3)}
+  else{for(let i=0;i<3;i++)MO.g[i]+=(I[i]-MO.g[i])*k;a=I.map((v,i)=>v-MO.g[i])}
+  MO.seen=now;const g=MO.g,L=Math.hypot(...g)||9.8,u=g.map(v=>v/L);
+  const pitch=Math.atan2(u[1],u[2]),roll=Math.asin(clamp(-u[0],-1,1));
+  if(!MO.base){MO.base={p:pitch,r:roll};return}
+  const dz=v=>{const s=Math.sign(v),m=Math.abs(v);return s*clamp((m-.16)/.5)};     // small wobble is ignored
+  let dp=MO.base.p-pitch;dp=Math.atan2(Math.sin(dp),Math.cos(dp));MO.tf=dz(dp);MO.tr=dz(roll-MO.base.r);
+  // movement in the room: up, forward (away from you) and right
+  const dot=(p,q)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2],flat=v=>{const d=dot(v,u),w=v.map((c,i)=>c-d*u[i]),l=Math.hypot(...w)||1;return w.map(c=>c/l)};
+  const aU=dot(a,u),aF=dot(a,flat([0,1,-1])),aR=dot(a,flat([1,0,0])),mag=Math.hypot(...a);
+  const dec=Math.exp(-dt/.45);MO.vF=MO.vF*dec+aF*dt;MO.vR=MO.vR*dec+aR*dt;
+  const v=Math.hypot(MO.vF,MO.vR);
+  if(MO.go<=0&&v>.32){MO.dir=[MO.vR/v,MO.vF/v];MO.go=.55}
+  MO.up+=(aU-MO.up)*(1-Math.exp(-dt*18));
+  if(MO.up>1.15&&!MO.pk&&now-MO.last>.26){MO.pk=1;MO.last=now;if(!MO.dir)MO.dir=[0,1];MO.go=.58}else if(MO.up<.3)MO.pk=0;
+  if(mag>20){if(!MO.hits.length||now-MO.hits[MO.hits.length-1]>.09)MO.hits.push(now);MO.hits=MO.hits.filter(t=>now-t<1.1);if(MO.hits.length>=4&&G.on){MO.hits.length=0;shatter()}}
+  else if(mag>11&&G.on)G.panic+=dt*.5;
+}
+function moveMotion(dt){
+  if(!MO.on)return;MO.go-=dt;if(MO.go<=0){MO.go=0;if(performance.now()/1000-MO.last>.9)MO.dir=null}
+  const d=MO.go>0&&MO.dir?MO.dir:[0,0],k=Math.min(1,dt*7);
+  // snap to the main direction so a slightly crooked step still goes straight
+  let[x,y]=d;if(Math.abs(y)>Math.abs(x)*1.3)x=0;else if(Math.abs(x)>Math.abs(y)*1.3)y=0;MO.x+=(x-MO.x)*k;MO.y+=(y-MO.y)*k;
+}
+let modeWanted=false;
+const setMode=m=>{MO.on=m;device=m?'motion':TOUCH&&device!=='pc'?'btn':device;MO.base=null;MO.go=0;MO.dir=null;MO.tf=MO.tr=MO.x=MO.y=0;$('stage').classList.toggle('motion',m);$('mode').textContent=m?'Use buttons':'Use motion';$('mode').setAttribute('aria-pressed',m)};
+async function askMotion(){
+  try{
+    if(!('DeviceMotionEvent'in window))return false;
+    const ios=DeviceMotionEvent.requestPermission;if(ios){if(await ios.call(DeviceMotionEvent)!=='granted')return false}
+    if(window.claude?.use){const p=await Promise.race([claude.use('permissions'),new Promise(r=>setTimeout(r,4000,null))]);
+      if(p?.request){try{await p.request(['motion'])}catch{}}}
+    MO.seen=0;removeEventListener('devicemotion',onMotion);addEventListener('devicemotion',onMotion);
+    for(let i=0;i<14&&!MO.seen;i++)await new Promise(r=>setTimeout(r,100));
+    try{sessionStorage.removeItem('motion')}catch{}
+    return !!MO.seen;
+  }catch{return false}
+}
+async function wantMotion(on){
+  if(!on){device='btn';setMode(false);tipKey='';return}
+  $('mode').textContent='Asking';const ok=await askMotion();setMode(ok);
+  device=ok?'motion':'btn';tipKey='';if(ok)say('Hold the phone how you like. That is level now.',3.4);
+  else say('Motion is not available here. Open this page in Chrome or Safari on your phone.',5.5);
+}
+$('mode').onclick=()=>{$('mode').blur();wantMotion(!MO.on)};
+
+//SOUND//
+
+/* ---------- words and lessons ----------
+   Every kind of obstacle has one short instruction. It stays on screen until
+   you have passed that kind of obstacle twice, and it always comes back at the
+   spot where you died. */
+const K=(...a)=>a;
+const TIPS={
+  walk:{pc:[K('W','A','S','D'),'Walk toward the light.'],btn:[K('Walk'),'Push the walk stick up. Go toward the light.'],motion:[K('Step'),'Step forward, or walk on the spot. The figure walks with you.']},
+  gap:{pc:[K('Space'),'Jump. The bright line is the edge.'],btn:[K('Jump'),'Jump. The bright line is the edge.'],motion:[K('Tap'),'Tap anywhere to jump. The bright line is the edge.']},
+  mono:{pc:[K('↑'),'Hold to tilt the world forward. The pillar falls and becomes a bridge.'],btn:[K('Tilt ↑'),'Push the tilt stick up. The pillar falls and becomes a bridge.'],motion:[K('Tilt'),'Tip the top of the phone away from you. The pillar falls and becomes a bridge.']},
+  slabL:{pc:[K('←'),'Hold to tilt left. The bridge slides into the gap.'],btn:[K('Tilt ←'),'Tilt left. The bridge slides into the gap.'],motion:[K('Tilt'),'Tip the phone to the left. The bridge slides into the gap.']},
+  slabR:{pc:[K('→'),'Hold to tilt right. The bridge slides into the gap.'],btn:[K('Tilt →'),'Tilt right. The bridge slides into the gap.'],motion:[K('Tilt'),'Tip the phone to the right. The bridge slides into the gap.']},
+  hole:{pc:[K('W','-Space'),'It only looks like a hole. Walk across. Jumping here breaks gravity.'],btn:[K('Walk','-Jump'),'It only looks like a hole. Walk across. Jumping here breaks gravity.'],motion:[K('Step','-Tap'),'It only looks like a hole. Walk across. Jumping here breaks gravity.']},
+  glide:{pc:[K('W','↑'),'Hold both to glide downhill, then press Space at the edge.'],btn:[K('Walk','Tilt ↑'),'Push both up to glide downhill, then jump at the edge.'],motion:[K('Step','Tilt'),'Walk and tip the phone forward to glide, then tap at the edge.']},
+  float:{pc:[K('W','A','D'),'Step off the edge. Gravity lets go here and carries you across. Steer to the lights.'],btn:[K('Walk'),'Step off the edge. Gravity lets go here and carries you across. Steer to the lights.'],motion:[K('Tilt'),'Step off the edge. Gravity lets go here. Tip the phone left and right to steer.']},
+  block:{pc:[K('Space'),'Jump on top, or keep walking into it and you will climb.'],btn:[K('Jump'),'Jump on top, or keep walking into it and you will climb.'],motion:[K('Tap'),'Jump on top, or keep walking into it and you will climb.']},
+  drum:{pc:[K('Space','W'),'Jump on the ringed pads and hold forward. They throw you to the next.'],btn:[K('Jump','Walk'),'Jump on the ringed pads and hold forward. They throw you to the next.'],motion:[K('Tap','Step'),'Jump on the ringed pads. They throw you to the next.']},
+  piston:{pc:[K('Space'),'The floor breathes. Jump when the next piece comes level.'],btn:[K('Jump'),'The floor breathes. Jump when the next piece comes level.'],motion:[K('Tap'),'The floor breathes. Jump when the next piece comes level.']},
+  move:{pc:[K('Space'),'It drifts from side to side. Jump when it lines up.'],btn:[K('Jump'),'It drifts from side to side. Jump when it lines up.'],motion:[K('Tap'),'It drifts from side to side. Jump when it lines up.']},
+  swim:{pc:[K('Space','Space'),'The air is water here. Jump, then press again to swim, up to three strokes.'],btn:[K('Jump','Jump'),'The air is water here. Jump, then press again to swim, up to three strokes.'],motion:[K('Tap','Tap'),'The air is water here. Jump, then tap again to swim, up to three strokes.']}};
+const WHY={gap:'You went over the edge. Jump on the bright line.',mono:'You went over the side. Stand still, then tilt forward.',slab:'The bridge was not there yet. Stand still and tilt it in first.',hole:'You jumped where gravity is broken. Walk straight over it.',glide:'Not enough speed. Walk and tilt forward together, then jump at the edge.',float:'You drifted off. Walk straight and step off the far edge.',block:'You slipped off the side.',drum:'You missed the pad. Keep holding forward.',piston:'You missed it. Wait until the next piece is level.',move:'You missed it. Wait until it lines up.',swim:'You sank. Press jump again before you fall too far.',walk:'You walked off the side.',col:'The ground behind you caught up. Keep moving.',tilt:'You slid off. Let the world level before you walk.'};
+const CAP={W:'u',A:'l',S:'d',D:'r','↑':'tu','↓':'td','←':'tl','→':'tr',Space:'sp'};
+const CLEAN={};let tipKey='',tipO=null;
+const glyph=a=>a.map(k=>k[0]==='-'&&k.length>1?`<kbd class="no">${k.slice(1)}</kbd>`:`<kbd data-k="${CAP[k]||''}">${k}</kbd>`).join('');
+const nameOf=o=>o.k==='slab'?(o.D.dir>0?'slabL':'slabR'):o.k;
+function lessons(){
+  let o=null;for(const q of OBS){if(q.s0>G.s)break;if(G.s<=q.s1&&!(q.D&&q.D.done))o=q}
+  if(o!==tipO){if(tipO&&!tipO.died&&G.s>tipO.s1-.6)CLEAN[tipO.k]=(CLEAN[tipO.k]||0)+1;tipO=o}
+  const show=o&&!G.scene&&(o.died||(CLEAN[o.k]||0)<2),n=show?nameOf(o)+device:'';
+  if(n!==tipKey){tipKey=n;const el=$('tip');el.classList.toggle('on',!!show);if(show){const t=TIPS[nameOf(o)][device];el.innerHTML=`<span class="k">${glyph(t[0])}</span><span>${t[1]}</span>`}
+    const w=show?TIPS[nameOf(o)].btn[0].join(' '):'';$('walk').classList.toggle('want',/Walk/.test(w));$('tilt').classList.toggle('want',/Tilt/.test(w));$('jump').classList.toggle('want',/(^| )Jump/.test(w))}
+  if(show&&device==='pc')for(const k of $('tip').querySelectorAll('kbd'))k.classList.toggle('on',!!keys[k.dataset.k]);
+}
+function sheet(){const r=device==='pc'?[[K('W','A','S','D'),'Walk'],[K('Space'),'Jump. In water, press again to swim'],[K('↑','←','→'),'Tilt the world: topple pillars, slide bridges, glide'],[K('X'),'Hold to shake it all apart and wake up somewhere else'],[K('Esc'),'Pause']]
+  :[[K('Step'),'Walk with the phone and the figure walks. Clear some space first'],[K('Tilt'),'Tip the phone: topple pillars, slide bridges, glide'],[K('Tap'),'Jump'],[K('Shake'),'Shake hard and it all breaks. You wake up somewhere else'],[K('Buttons'),'Switch to on-screen sticks at any time, top right']];
+  $('keys').innerHTML=r.map(([k,t])=>`<dt>${glyph(k)}</dt><dd>${t}</dd>`).join('')}
+
+/* ---------- game ---------- */
+const SPEED=7,GR=20,GLIDE=6.2;
+const G={on:false,x:0,y:0,s:0,vx:0,vy:0,vs:0,ground:null,coy:0,air:0,walk:0,col:-99,cp:null,cs:0,t:0,brk:0,brkT:0,gift:false,dead:0,falls:0,lastY:0,moved:false,ch:null,face:0,ph:0,I:0,wait:0,
+  panic:0,fp:0,fpOn:false,fpT:0,roll:0,cool:0,aF:0,aR:0,tf:0,tr:0,heavy:0,tip:0,down:false,lie:0,sh:0,shK:0,push:0,climb:0,px:0,py:0,best:0,
+  gl:0,fly:null,aim:null,ledge:null,str:0,hold:100,got:0,mem:0,quake:0,scene:null,cin:1,shown:0,skyT:0,pulse:null,why:'gap',warn:0,creak:0};
+try{G.best=+localStorage.getItem('unmoored-best')||0;G.mem=+localStorage.getItem('unmoored-mem')||0}catch{}
+let sayT=0;const say=(t,d=3.6)=>{$('line').textContent=t;$('line').classList.add('on');sayT=d};
+const px=(p,t=G.t)=>p.amp>0?p.x+p.amp*Math.sin(t*.9+p.ph):p.x;
+const py=(p,t=G.t)=>p.amp<0?p.y-p.amp*Math.sin(t*1.6+p.ph):p.y;
+const near=()=>P.filter(p=>p.s1>G.s-6&&p.s0<G.s+30);
+let nearP=[],nearS=0;const cs={x:0,y:0,s:0};
+function spawn(s,h=0){const p=pathAt(s);G.cp=p;G.cs=s;Object.assign(G,{x:px(p),y:py(p)+h,s,vx:0,vy:0,vs:0,ground:h?null:p,air:0,brk:h?G.brk:0,brkT:0,gift:false,dead:0,moved:false,col:s-34,lastY:p.y,down:false,tip:0,tf:0,tr:0,aF:0,aR:0,sh:0,push:0,climb:0,face:0,gl:0,fly:null,aim:null,ledge:null,str:0});
+  for(const v of trail)v.set(G.x,G.y,G.s);nearP=near();nearS=s;cs.x=G.x;cs.y=G.y+h*.2;cs.s=G.s}
+function die(why){if(G.dead)return;G.dead=.001;G.falls++;G.panic=Math.min(1,G.panic+.15);FX.fall();
+  const o=[...OBS].reverse().find(o=>G.s>=o.s0-1&&G.s<=o.s1+6);const off=!why&&P.some(p=>real(p)&&G.s>p.s0+.3&&G.s<p.s1-.3&&Math.abs(G.x-px(p))>p.w/2);if(o){o.died=(o.died||0)+1;if(o.died>2)G.mercy=o;CLEAN[o.k]=0;tipKey=''}
+  if(why!=='shake'){say(WHY[why||(off&&o?.k!=='mono'?'block':o?o.k:'gap')],4.6);G.hold-=15}}
+function shatter(){if(G.sh||G.dead||!G.on||G.scene)return;G.sh=.001;G.fate=G.forced??(Math.random()<.35?'die':'fall');G.ground=null;G.fly=G.ledge=G.aim=null;G.vy=2.5;FX.shatter();say('You shook it loose.',1.6)}
+function comeApart(){G.sh=.001;G.fate='fall';G.ground=null;G.fly=G.ledge=G.aim=null;G.vy=2.5;G.hold=60;FX.shatter();say('You come apart. Something carries the pieces elsewhere.',3.4)}
+function fallThrough(){                       // out of this region, into another part of the void
+  const k0=stageAt(G.s).k,o=[1,2,3,4,5,6].filter(k=>k!==k0),k=o[Math.floor(Math.random()*o.length)],d=G.s-OFF,s=Math.ceil((gen.s+200)/CL)*CL;
+  OFF=s-d;openVoid(s,k);stream(s,true);const pan=G.panic;spawn(s+4,15);G.panic=pan;G.ch=null;G.brk=1;tipO=null;mC.uniforms.uFade.value=0}
+const pulse=(x,s,k=1)=>{G.pulse={x,s,t:0,k}};
+const zoneF=()=>FRAC.find(f=>G.s>f.s0&&G.s<f.s1);
+const JUMP=k=>ST[k].wet?5.2:ST[k].g<.7?7.2:8.3;
+function takeOff(f){                          // gravity lets go: a slow arc to the far side, steered by you
+  G.ground=null;G.fly={f,t:0,s:G.s,x:G.x,y:G.y,T:(f.b+2.4-G.s)/9};G.gift=true;G.brkT=.001;G.coy=0;G.aim=null;FX.release();pulse(G.x,G.s,.8)}
+function jump(){
+  const f=zoneF();inp.jump=0;G.coy=0;
+  if(f&&f.gift){takeOff(f);return}
+  G.ground=null;G.jumped=1;G.vy=JUMP(stageAt(G.s).k);
+  if(f){G.brkT=.001;G.gift=false;G.panic=Math.min(1,G.panic+.2);FX.release()}else FX.jump()}
+const PER=20;                                 // lights in one memory
+const FORMSAY=['You put the coat back on.','Something cracks, and holds its shape anyway.','All that is left is the thread that held you.'];
+const store=(k,v)=>{try{localStorage.setItem('unmoored-'+k,v)}catch{}};
+function gather(f){f.t=.001;f.x0=f.x;f.y0=f.y;f.s00=f.s;G.got++;G.hold=Math.min(100,G.hold+3);FX.light();
+  if(G.got%PER===0){drawMemory(G.mem%MEM.length);G.mem++;store('mem',G.mem);G.hold=100;G.panic*=.3;G.skyT=11;FX.memory();pulse(G.x,G.s,1.4);say(MEM[(G.mem-1)%MEM.length].t+(G.mem===MEM.length?' That was the last one. You are still here.':''),7)}}
+function step(dt){
+  G.t+=dt;inp.jump=Math.max(0,inp.jump-dt);moveMotion(dt);
+  if(G.pulse&&(G.pulse.t+=dt)>2.6)G.pulse=null;
+  for(const f of FR)if(f.t)f.t+=dt;
+  if(G.dead){G.dead+=dt;G.y+=(G.brkT&&!G.gift?5:-9)*dt;if(G.dead>.75){if(G.hold<=0){G.dead=0;comeApart()}else spawn(G.cs)}return}
+  if(G.scene){const c=G.scene;c.t+=dt;G.vs*=Math.exp(-dt*6);G.vx*=Math.exp(-dt*6);if(c.t>c.d||(inp.jump&&c.t>.8)){G.scene=null;inp.jump=0;tipKey=' '}return}
+  const k=stageAt(G.s).k,Z=ST[k],wet=!!Z.wet;
+  let ix=(keys.r?1:0)-(keys.l?1:0)+pads.walk.x+MO.x+GP.x,iy=(keys.u?1:0)-(keys.d?1:0)+pads.walk.y+MO.y+GP.y;
+  let tf=(keys.tu?1:0)-(keys.td?1:0)+pads.tilt.y+MO.tf+GP.tf,tr=(keys.tr?1:0)-(keys.tl?1:0)+pads.tilt.x+MO.tr+GP.tr;
+  if(G.bot){ix=G.bot.x;iy=G.bot.y;tf=G.bot.tf||0;tr=G.bot.tr||0}
+  tf=clamp(tf,-1,1);tr=clamp(tr,-1,1);
+  // hold to shake
+  if(keys.sh){G.shK+=dt;if(G.shK>.6){G.shK=0;keys.sh=0;shatter()}}else G.shK=Math.max(0,G.shK-dt*2);
+  if(G.sh){G.sh+=dt;G.vy-=(G.sh<.7?1:16)*dt;G.y+=G.vy*dt;G.s+=G.vs*dt*.4;if(G.sh>1.55){if(G.fate==='die'){G.sh=0;G.brkT=0;die('shake')}else fallThrough()}return}
+  const side=C.side>.55&&G.fp<.5;if(side){iy=clamp(iy+ix,-1,1);ix=0}
+  const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}if(Math.abs(ix)<.15)ix=0;
+  // three ways to meet a lean: braced when still, gliding when you go with it, sliding when you fight it
+  const work=DYN.find(D=>!D.done&&D.s>G.s-1&&D.s-G.s<15),moving=l>.3||Math.hypot(G.vs,G.vx)>2.5,glide=iy>.3&&tf>.25&&Math.abs(tr)<.6&&!work,braced=!moving||!!work;
+  const lim=glide?.36:braced?.50:.78,rate=glide?0:braced?7:2.4;
+  if(glide){G.aF*=Math.exp(-dt*3);G.aR*=Math.exp(-dt*3)}else{G.aF+=(tf-G.aF)*dt/(Math.abs(tf)>.05?rate:.6);G.aR+=(tr-G.aR)*dt/(Math.abs(tr)>.05?rate:.6)}
+  const kT=Math.min(1,dt*5);G.tf+=((tf-G.aF)*lim-G.tf)*kT;G.tr+=((tr-G.aR)*lim-G.tr)*kT;
+  const ang=Math.hypot(G.tf,G.tr);G.heavy+=((glide?.12:1)*ss(.12,.45,ang)*(glide?1:braced?.7:1)-G.heavy)*Math.min(1,dt*8);
+  if(G.ground&&!braced&&!glide&&ang>.34)G.tip+=dt;else G.tip=Math.max(0,G.tip-dt*2);
+  if(!G.down&&G.tip>.6){G.down=true;G.upT=0;FX.land(1);if((seen.t=(seen.t||0)+1)<4)say('Too heavy. Stand still to brace, or walk with the slope.',3)}
+  if(G.down){G.upT=ang<.18||braced?(G.upT||0)+dt:0;if(G.upT>.45){G.down=false;G.tip=0}}
+  if(!braced&&!glide){G.panic+=G.heavy*.12*dt}
+  G.gl+=((glide?tf:0)-G.gl)*Math.min(1,dt*(glide?1.5:G.ground?(G.ground.slick?.9:2.2):.25));
+  // what the lean moves
+  G.grind=0;for(const D of DYN){if(D.done||D.s<G.s-2||D.s-G.s>15)continue;
+    if(D.t==='mono'){if(D.a>.17)D.v+=Math.sin(D.a)*5.2*dt;else if(tf>.2)D.v+=tf*.55*dt;else D.v+=(-D.a*7-D.v*3)*dt;D.a+=D.v*dt;if(D.a<0){D.a=0;D.v=0}
+      if(Math.abs(D.v)>.02){G.grind=1;if((G.creak-=dt)<0){G.creak=.32;FX.creak(1)}}
+      if(D.a>=Math.PI/2){D.a=Math.PI/2;settle(D,{y:D.y+.3,s0:D.s-.3});FX.crash();G.quake=1;pulse(D.x,D.s+D.H*.6,1.6)}}
+    else{const w=tr*7.5;D.v+=(w-D.v)*dt*2.4;D.a+=D.v*dt;G.grind=Math.min(1,Math.abs(D.v)/4);if((D.a*D.dir)>8.5){D.a=8.5*D.dir;D.v=0}
+      if(D.a*D.dir<=0){D.a=0;settle(D,{y:D.y,s0:D.s});FX.lock();G.quake=.5;pulse(D.x,D.s+D.H/2,1.2)}}}
+  G.moved=G.moved||l>.2||ang>.1;
+  // sharp turns feed the panic
+  const pl=Math.hypot(G.px,G.py);if(l>.4&&pl>.4&&(ix*G.px+iy*G.py)/(Math.min(1,l)*pl)<-.1){G.panic+=.11;G.px=ix;G.py=iy}
+  const kp=Math.min(1,dt*6);G.px+=(ix-G.px)*kp;G.py+=(iy-G.py)*kp;
+  if(Math.abs(G.s-nearS)>3){nearP=near();nearS=G.s}
+  const os=G.s,ox=G.x;
+  // gravity has let go: you are carried, and you steer
+  if(G.fly){const F=G.fly,f=F.f;F.t+=dt;G.brkT+=dt;const u=clamp(F.t/F.T),h=3.6*ss(0,.20,u)*(1-ss(.72,1,u)),b=mix(F.y,f.y1,ss(.05,.95,u))+h;G.y+=(b-G.y)*Math.min(1,dt*7);G.vy=0;
+    G.s=mix(F.s,f.b+2.4,u);G.vx+=((clamp(ix+tr*1.2,-1,1)*6.2)-G.vx)*Math.min(1,dt*5);G.x+=G.vx*dt;const c=mix(F.x,f.x1,u),lm=mix(4.6,2.6,ss(.72,1,u));G.x=clamp(G.x,c-lm,c+lm);
+    G.vs=5;G.walk+=(G.s-os)*.6;G.air+=dt;pick();if(u>=1){G.fly=null;G.vy=-1;G.vs=5}words(dt);return}
+  if(G.ledge){const p=G.ledge;G.climb=.12;G.y+=4.6*dt;G.s+=(p.s0-.05-G.s)*Math.min(1,dt*14);G.x=clamp(G.x,px(p)-p.w/2+.2,px(p)+p.w/2-.2);G.vs=G.vx=0;if(G.y>=py(p)){G.y=py(p);G.s=p.s0+.2;G.vs=3;G.vy=0;G.ledge=null;G.ground=p;G.air=0;G.lastY=G.y}return}
+  const lost=G.brkT&&!G.gift,grip=(1-(glide||braced?0:G.heavy*.94))*(G.down?.35:1),ac=(G.ground?(G.ground.slick?34:56):26)*dt*grip,pow=G.down?0:1-(glide?0:G.heavy*(work?.35:.75));
+  const top=(iy*SPEED*Z.spd)*pow*(lost?.3:iy<0?.7:1)+(iy>.1?G.gl*GLIDE:0);
+  if(G.aim&&!G.ground){G.vs=G.aim.s;G.vx=G.aim.x+ix*1.6}
+  else{G.vs+=clamp(top-G.vs,-ac,ac);
+    let tx=ix*5.4*pow;                          // with no sideways input the figure leans toward the next footing
+    if(!ix&&iy>.2&&!lost){const n=nearP.find(p=>!p.block&&p.s1>G.s+(G.ground?3.5:.5)&&p.s0<G.s+10);if(n){const e=px(n)-G.x,m=Math.max(0,n.w/2-1.1);if(Math.abs(e)>m||side)tx=clamp((e-Math.sign(e)*(side?0:m*.8))*3,-4.5,4.5)}}
+    G.vx+=clamp(tx-G.vx,-ac,ac);
+    if(!braced&&!glide&&G.heavy>.05){const sl=(G.ground?1:.4)*GR*.55*dt;G.vs=clamp(G.vs+Math.sin(G.tf)*sl,-10,12);G.vx=clamp(G.vx+Math.sin(G.tr)*sl,-8,8)}}
+  if(G.ground&&G.ground.amp>0)G.x+=px(G.ground)-px(G.ground,G.t-dt);
+  G.x+=G.vx*dt;G.s=Math.max(OFF-12,G.s+G.vs*dt);
+  // you do not walk off the side of something by accident: the figure catches its balance there
+  G.edge=0;if(G.ground&&!G.down&&(braced||glide||G.heavy<.12)&&!G.ground.block){const p=G.ground,m=p.w/2-.05,e=G.x-px(p);if(Math.abs(e)>m&&!nearP.some(q=>q!==p&&!q.block&&G.s>q.s0-.3&&G.s<q.s1+.3&&Math.abs(G.x-px(q))<q.w/2-.1)){G.x=px(p)+Math.sign(e)*m;G.vx=0;G.edge=1}}
+  // a pillar that still stands is a wall
+  for(const D of DYN)if(D.t==='mono'&&!D.done&&G.s>D.s-.75&&G.s<D.s+1){G.s=D.s-.75;G.vs=Math.min(0,G.vs)}
+  // the front face of a platform is solid too
+  if(!G.ground&&!lost)for(const p of nearP)if(!p.block&&!p.dyn&&G.y<py(p)-.4&&G.y>py(p)-6&&os<=p.s0-.29&&G.s>p.s0-.3&&Math.abs(G.x-px(p))<p.w/2+.2){G.s=p.s0-.3;G.vs=0;break}
+  // blocks: go round, jump, or push until you climb
+  let hit=false;
+  for(const b of nearP){if(!b.block||G.y>=b.y-.3||G.y<b.y-b.h-.6)continue;const hw=b.w/2+.26;
+    if(Math.abs(G.x-b.x)<hw&&G.s>b.s0-.3&&G.s<b.s1+.3){
+      const dF=G.s-b.s0+.3,dB=b.s1+.3-G.s,dX=hw-Math.abs(ox-b.x);if(dF<=dB&&dF<dX+.1){G.s=b.s0-.3;hit=true}else if(dB<dX){G.s=b.s1+.3;G.vs=0}else{G.x=b.x+Math.sign(ox-b.x||1)*hw;G.vx=0}}
+    if(hit){if(iy>.3&&!G.down){G.push+=dt;G.panic+=.12*dt;if(G.push>.16){G.climb=.12;G.vy=3.4;if(G.y+G.vy*dt>=b.y-.3){G.vy=0;G.y=b.y+.01;G.s=b.s0+.02;G.climb=0;G.push=0}}}G.vs=Math.min(G.vs,1.5);break}}
+  if(!hit)G.push=Math.max(0,G.push-dt*2);G.climb=Math.max(0,G.climb-dt);
+  G.walk+=G.s-os;if(G.brkT)G.brkT+=dt;
+  const g=G.climb>0?0:lost?(G.brkT<.5?6:-7):GR*Z.g*(1+(G.aim||glide?0:G.heavy*.5));
+  G.vy-=g*dt;if(wet&&!lost)G.vy=Math.max(G.vy,-6.2);const oy=G.y,fall=G.vy;G.y+=G.vy*dt;
+  let on=null;
+  if(G.vy<=0&&!lost&&G.s>G.col)for(const p of nearP)if(G.s>p.s0-.25&&G.s<p.s1+.25&&Math.abs(G.x-px(p))<p.w/2+.25&&oy>=py(p)-.36&&G.y<=py(p)+.001+(p.amp<0&&G.ground===p?.05:0)&&(!on||py(p)>py(on)))on=p;
+  if(on){const yy=py(on);if(!G.ground&&G.air>.22){const f=clamp(-fall/12,.25,1);FX.land(wet?f*.5:f);G.land=f;if(fall<-9){pulse(G.x,G.s,.5);G.quake=Math.max(G.quake,.25)}}G.y=yy;G.vy=0;G.lastY=yy;G.coy=.13;G.air=0;G.str=0;G.aim=null;G.jumped=0;if(G.gift){G.gift=false;G.brkT=0}
+    if(on.drum&&!G.dead){                     // thrown on to the next pad
+      const go=iy>-.2,n=go?P.find(p=>!p.block&&p.s0>on.s1-.1):on,tx=go?(n.drum?(n.s0+n.s1)/2:n.s0+2.2):(on.s0+on.s1)/2,v=10.4,t=(v+Math.sqrt(Math.max(1,v*v-2*GR*Z.g*(n.y-yy))))/(GR*Z.g);
+      G.vy=v;G.aim={s:(tx-G.s)/t,x:(n.x-G.x)/t};on=null;G.coy=0;FX.drum();pulse(G.x,G.s,1);G.land=1}
+    else if(on!==G.cp&&real(on)&&!on.amp&&on.kind===0&&on.s1-on.s0>=8&&G.s>on.s0+1&&on.s0>G.cp.s0){G.cp=on;G.cs=on.s0+(on.rest?6.5:2.6)}}
+  else{G.air+=dt;G.coy=Math.max(0,G.coy-dt);
+    // hands find the edge if you only just missed it
+    if(!lost&&G.vy<0&&iy>.1&&!G.aim)for(const p of nearP)if(real(p)&&!p.drum&&p.s0>G.col&&G.s>p.s0-.6&&G.s<p.s0+1.1&&Math.abs(G.x-px(p))<p.w/2+.3&&G.y<py(p)-.3&&G.y>py(p)-1.5){G.ledge=p;FX.step();G.panic+=G.jumped?.03:.12;break}}
+  const was=G.ground;G.ground=on;
+  if(!on&&!lost&&!G.fly){const f=zoneF();if(f&&f.gift&&G.s>f.a-.1){takeOff(f);return}}
+  // three falls at the same place are enough: the void carries you over
+  if(G.mercy&&!on&&!lost&&G.y<G.lastY-1.1&&G.vy<0){const n=P.find(p=>real(p)&&!p.amp&&!p.drum&&p.kind===0&&p.s0>G.s-.2&&p.s0>G.cs);G.mercy=null;if(n){takeOff({b:n.s0,x1:n.x,y1:n.y,x0:G.x,y0:G.y});say('You have fallen here enough. This time you are carried.',4);return}}
+  if(on&&on===G.cp&&G.mercy&&G.s>G.mercy.s1)G.mercy=null;
+  if(inp.jump&&(on||G.coy>0||G.climb>0)&&!G.brkT&&!G.down)jump();
+  else if(inp.jump&&wet&&!on&&!lost&&G.str<3&&G.air>.18){inp.jump=0;G.str++;G.vy=4.7;G.vs=Math.max(G.vs,iy>.1?6.4:G.vs);FX.jump();noise(700,.3,.12,250);pulse(G.x,G.s,.4)}
+  if(lost&&G.brkT>1.7)die('hole');
+  if(G.y<G.lastY-7.5&&G.vy<0)die(G.s<G.col?'col':G.heavy>.5&&!braced?'tilt':null);
+  // the world lets go behind you, faster in some states than others; it waits while you solve something
+  const I=depthI(G.s),ch=Z.chase;
+  if(G.moved){if(ch>0&&!work){G.col+=(1.9+2.9*ch)*dt;G.col=Math.max(G.col,G.s-mix(48,26,ch/1.3))}else G.col=Math.max(G.col,G.s-60);
+    const nr=G.s-G.col;if(nr<10&&ch>0){G.panic+=.10*dt;if((G.warn-=dt)<0){G.warn=1.1;FX.warn()}}}
+  pick();
+  // panic: it has to pass a threshold, and even then the view may hold
+  G.panic=clamp(G.panic-.055*dt);
+  if(!G.fpOn){G.cool-=dt;if(G.panic>.6&&G.cool<=0){G.roll-=dt;if(G.roll<=0){G.roll=1.5;if(Math.random()<.2+(G.panic-.6)*.9){G.fpOn=true;G.fpT=0;say('Panic. Breathe. Keep walking.',2.2);noise(500,.7,.3,2400)}}}}
+  else{G.fpT+=dt;if((G.fpT>5&&G.panic<.4)||G.fpT>10){G.fpOn=false;G.cool=12;G.panic=Math.min(G.panic,.45)}}
+  words(dt);
+}
+const seen={};
+// the lean's work is done: it becomes ground
+function settle(D,o){D.done=true;D.v=0;const p={x:D.x,s1:D.s+D.H,w:D.w,kind:0,amp:0,ph:0,disp:0,dyn:true,...o};P.splice(P.indexOf(D.next),0,p);nearP=near()}
+function pick(){for(const f of FR)if(!f.t&&Math.abs(f.s-G.s)<1.5){const dx=f.x-G.x,dy=f.y-G.y-.9,ds=f.s-G.s;if(dx*dx+dy*dy*.7+ds*ds<2.4)gather(f)}}
+function words(){const sg=stageAt(G.s);
+  if(sg!==G.ch&&(G.ground||!G.ch)&&G.s>=sg.s){const first=G.ch==null;G.ch=sg;$('chap').textContent=ST[sg.k].n;$('stage').classList.toggle('paper',!!ST[sg.k].paper);
+    if(sg.n>0&&!LEARNED.v&&OFF===0){LEARNED.v=true;store('learned','1')}
+    if(!first||sg.k){say(ST[sg.k].say,4.6);FX.chord()}pulse(G.x,G.s,1.3);G.hold=Math.min(100,G.hold+15);if(first)G.shown=sg.form}
+  if(sg.form!==G.shown&&G.ground&&G.s>sg.s+6.2&&G.s<sg.s+19&&!G.dead){G.scene={t:0,d:5,from:G.shown,to:sg.form,a:C.yaw};G.shown=sg.form;FX.change();say(FORMSAY[sg.form],4.6)}
+}
+/* camera: walking changes the projection itself */
+const C={o:0,side:0,yaw:0,pit:0,hh:4};
+function projection(){
+  let o=0,yaw=0,pit=.36,hh=6.2,side=0;
+  for(const[a,b,k]of ZONES){const w=ss(a-9,a+7,G.s)*(1-ss(b-7,b+9,G.s));if(w>0){o=w;if(k==='iso'){yaw=Math.PI/4*w;pit=mix(.36,.6155,w);hh=mix(6.0,9.4,w)}else{yaw=Math.PI/2*w;pit=mix(.36,.10,w);hh=mix(6.0,9,w);side=w}}}
+  C.o=o;C.side=side;C.yaw=yaw;C.pit=pit;C.hh=hh;
+}
+const c1=[0,0,0],c2=[0,0,0],HUE={shift:[[.05,.60,.62],[.52,.98,.90]],brk:[[.88,.47,.07],[1,.80,.36]],tilt:[[.12,.62,.28],[.70,1,.52]],panic:[[.48,.12,1.0],[.95,.40,1]],col:[[.58,.60,.72],[1,.98,1]]};
+const tint=(h,w)=>{for(let i=0;i<3;i++){c1[i]=mix(c1[i],h[0][i],w);c2[i]=mix(c2[i],h[1][i],w)}};
+const tmp=new THREE.Vector3(),tm2=new THREE.Vector3(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion();
+const look=new THREE.Vector3(),eye=new THREE.Vector3(),eye2=new THREE.Vector3(),look2=new THREE.Vector3();
+let style={p:0,d:0,w:0};
+function frame(dt){
+  const calm=$('calm').checked?.35:1,I=depthI(G.s);
+  projection();G.I+=(I-G.I)*Math.min(1,dt*2);G.quake*=Math.exp(-dt*3.2);
+  const lost=G.brkT&&!G.gift;
+  G.brk+=((G.sh?1.15:lost?1:0)-G.brk)*Math.min(1,dt*(G.sh?2:lost?1.6:2.2));
+  G.fp+=((G.fpOn&&!G.dead&&!G.scene&&!G.fly?1:0)-G.fp)*Math.min(1,dt*4);
+  const L=1-Math.exp(-dt*9);cs.x+=(G.x-cs.x)*L;cs.y+=(G.y-cs.y)*(1-Math.exp(-dt*(G.ground?6:G.aim?2.2:4)));cs.s+=(G.s-cs.s)*(1-Math.exp(-dt*12));
+  const gd=G.ground,rl=gd&&!gd.block&&!gd.dyn?relief(gd,G.x-(px(gd)-gd.x),G.s):0;G.rl=(G.rl||0)+(rl-(G.rl||0))*Math.min(1,dt*14);
+  U.uP.value.set(G.x,G.y+G.rl,G.s);U.uT.value=G.t%1000;U.uI.value=G.I;U.uOrtho.value=C.o;U.uBreak.value=G.brk+G.shK*.25*(1+Math.sin(G.t*40)*.3);U.uWalk.value=G.walk;
+  U.uCol.value=G.col;U.uForm.value=mix(96,34,Math.pow(I,.8));U.uTilt.value.set(G.tf,G.tr,Math.max(G.heavy,G.gl*.5));
+  U.uAir.value+=((G.ground||G.dead||G.sh?0:1)-U.uAir.value)*Math.min(1,dt*10);
+  const pu=G.pulse;if(pu)U.uPl.value.set(pu.x,pu.s,pu.t*20,pu.k*Math.max(0,1-pu.t/2.2));else U.uPl.value.w=0;
+  for(const D of DYN)if(D.t==='mono')U.uDyn.value[D.slot].set(D.y,D.s,D.a,0);else U.uDyn.value[D.slot].set(D.a,0,0,0);
+  U.uShard.value+=((.10+I*.25+G.brk*.9+G.heavy*.3+G.panic*.25+(G.fly?.5:0))-U.uShard.value)*Math.min(1,dt*3);
+  const run=clamp(G.vs/SPEED,-1,1.8),mo=1-C.o*.8;
+  U.uStretch.value+=((run*(.05+I*.45)*calm*mo)-U.uStretch.value)*Math.min(1,dt*1.6);
+  U.uSway.value+=((-G.vx/5.6*(.15+I)*calm+Math.sin(G.walk*.045)*I*.5*calm)-U.uSway.value)*Math.min(1,dt*2);
+  U.uTwist.value=(Math.sin(G.walk*.031)*I*.7+G.fp*Math.sin(G.t*.7)*1.1)*calm*(1-C.o*.6);
+  const inF=FRAC.some(f=>G.s>f.s0-2&&G.s<f.s1+1);U.uGrav.value+=((G.fly||lost||G.sh?1:inF?.35:0)-U.uGrav.value)*Math.min(1,dt*2);
+  const ah=HINGES.filter(h=>h.s>=G.s).slice(0,2),be=HINGES.filter(h=>h.s<G.s).slice(-2).reverse();   // folds not yet resolved
+  for(let i=0;i<4;i++){const h=i<2?ah[i]:be[i-2],v=U.uH.value[i],a=U.uHA.value[i];if(!h){v.w=0;continue}
+    const d=Math.abs(h.s-G.s),k=ss(i<2?6:3.5,i<2?32:34,d)*(i<2?1:-1);v.set(h.x,h.y,h.s,1);a.set(-h.pitch*k,h.roll*k)}
+  // colour follows the state of mind; red belongs to the figure alone
+  const sg=stageAt(G.s),pr=STG[Math.max(0,STG.indexOf(sg)-1)],ks=ss(0,16,G.s-sg.s),A0=ST[pr.k],A1=ST[sg.k],sty=k=>mix(A0[k]?1:0,A1[k]?1:0,ks);
+  for(let i=0;i<3;i++){c1[i]=mix(A0.c1[i],A1.c1[i],ks);c2[i]=mix(A0.c2[i],A1.c2[i],ks)}
+  tint(HUE.shift,C.o*.3);tint(HUE.tilt,G.heavy*.5+G.gl*.25);tint(HUE.panic,Math.max(ss(.5,.85,G.panic)*.5,G.fp));tint(HUE.brk,G.sh?0:clamp(Math.max(G.brk,U.uGrav.value*.5)));tint(HUE.col,G.sh?clamp(G.brk):0);
+  const kc=Math.min(1,dt*5);U.uC1.value.lerp(tmp.set(...c1),kc);U.uC2.value.lerp(tmp.set(...c2),kc);
+  const mu=mC.uniforms;mu.uPaper.value=sty('paper')*(1-G.fp);mu.uDots.value=sty('dots');mu.uWet.value=sty('wet');
+  for(const[,v]of live)v.o[2].geometry.setDrawRange(0,Math.floor(v.n*frac));
+  G.wait+=dt;if(G.wait>.045){G.wait=0;for(let i=TR-1;i>0;i--)trail[i].copy(trail[i-1])}trail[0].set(G.x,G.y+G.rl,G.s);
+  // lights to gather
+  let nf=0;for(const f of FR){if(nf>=FN||f.s<G.s-9||f.s>G.s+75)continue;if(f.t>.4)continue;let sc=1,al=1,x=f.x,y=f.y,s=f.s;if(f.t){const u=f.t/.4;x=mix(f.x0,G.x,u);y=mix(f.y0,G.y+1.1,u);s=mix(f.s00,G.s,u);sc=1+u*1.4;al=1.6*(1-u)}
+    frA.setXYZW(nf,x,y,s,(f.s*.37)%1);frB.setXY(nf,sc,al);nf++}
+  for(let i=nf;i<FN;i++)frB.setXY(i,0,0);frA.needsUpdate=frB.needsUpdate=true;
+  // which stage of the person this is
+  const form=G.form??G.shown,sv=hU.uSt.value;hU.uSt.value=sv+clamp(form-sv,-dt*(G.scene?.5:1),dt*(G.scene?.5:1));hU.uRun.value+=(clamp(Math.abs(G.vs)/SPEED+Math.abs(G.vy)*.05)-hU.uRun.value)*Math.min(1,dt*4);
+  const sv2=hU.uSt.value;for(const c of coat)c.visible=sv2<1.2;plates.visible=sv2>.4&&sv2<1.65;for(const s of streams)s.visible=sv2>1.3;
+  // figure
+  const sp=Math.hypot(G.vs,G.vx),slide=clamp(G.gl*1.3)*(G.ground?1:.6),mv=clamp(sp/SPEED)*(1-slide)*(G.fly?0:1);if(sp>.4&&!G.down){const a=Math.atan2(-G.vx,G.vs);let d=a-G.face;d=Math.atan2(Math.sin(d),Math.cos(d));G.face+=d*Math.min(1,dt*11)}
+  const op=G.ph;G.ph+=(G.climb>0?5:sp*(1-slide*.8))*dt*1.62;if(G.ground&&!G.down&&mv>.3&&Math.floor(op/Math.PI)!==Math.floor(G.ph/Math.PI))FX.step();
+  const S=Math.sin(G.ph),Q=Math.cos(G.ph),trem=G.panic*G.panic*.05*Math.sin(G.t*47),idle=Math.sin(G.t*1.7)*.03+trem;G.land=(G.land||0)*Math.exp(-dt*9);
+  G.lie+=((G.down?1:0)-G.lie)*Math.min(1,dt*(G.down?9:4));
+  // it stays true to its own gravity, then topples down the lean
+  const an=Math.hypot(G.tf,G.tr)||1,lx=G.tr/an,lf=G.tf/an;if(an>.2&&an<1){G.lx=lx;G.lf=lf}
+  const spin=(lost?G.brkT*1.1:0)+(G.sh?G.sh*1.3:0);
+  tmp.set(-(G.lf||0),0,-(G.lx||0));if(tmp.lengthSq()<.01)tmp.set(-1,0,0);tmp.normalize();
+  q1.setFromAxisAngle(tmp,G.lie*1.45+(1-G.lie)*(G.heavy*-.28+slide*.12));
+  q2.setFromAxisAngle(tm2.set(0,1,0),G.face+slide*.75);hero.quaternion.copy(q1).multiply(q2);
+  if(G.lie>.01){tmp.set(-G.tf*G.lie,0,-G.tr*G.lie);const t=tmp.length();if(t>.001)hero.quaternion.premultiply(q2.setFromAxisAngle(tmp.normalize(),t))}
+  G.fl=(G.fl||0)+((G.fly?1:0)-(G.fl||0))*Math.min(1,dt*2.5);
+  if(G.fl>.01){hero.quaternion.premultiply(q2.setFromAxisAngle(tmp.set(-1,0,0),G.fl*1.05));hero.quaternion.premultiply(q2.setFromAxisAngle(tmp.set(0,0,-1),G.fl*G.vx*.09))}
+  if(spin){q2.setFromAxisAngle(tmp.set(1,.2,.45).normalize(),spin);hero.quaternion.premultiply(q2)}
+  if(spin||G.fl>.01){const w=spin?1:G.fl;tmp.set(0,.95,0).applyQuaternion(hero.quaternion);hero.position.set(-tmp.x*w,(.95-tmp.y)*w,-tmp.z*w)}else hero.position.set(0,G.lie*.13-slide*.10,0);hero.visible=G.dead<.35&&G.fp<.55;
+  const air=G.climb>0?.5:G.ground?0:clamp(G.air*6)*(1-G.fl),fl=clamp(spin*1.4+G.fl*.55),sq=slide*(1-air);
+  hips.position.y=.93+Math.abs(Q)*.05*mv-G.land*.14-sq*.10-G.heavy*.06;hips.rotation.x=-(.05+.15*mv)-sq*.18;
+  const lg=(j,s,k)=>{j.rotation.x=mix(mix(mix(s*.85*mv+.15*mv,s>0?.95:-.35,air),.25*Math.sign(s||1),fl),j===lL?.75:.1,sq);j.rotation.z=(j===lL?-1:1)*(.02+fl*.35+sq*.22+G.heavy*.12);j.e.rotation.x=mix(mix(-(.1+Math.max(0,k)*1.25*mv)-G.land*.6-G.heavy*.25,s>0?-1.2:-.5,air)*(1-fl*.7),-.85,sq)};
+  lg(lL,S,Q);lg(lR,-S,-Q);
+  G.te=(G.te||0)+((G.edge?1:0)-(G.te||0))*Math.min(1,dt*7);const ar=(j,s,q)=>{j.rotation.x=mix(mix(mix(-s*.8*mv,G.climb>0?2.6+s*.4:.5,air),.2,fl)+G.lie*1.2,-.25,sq);j.rotation.z=q*(.10+idle+(G.climb>0?0:air*.9)+fl*1.4+sq*1.1+G.heavy*.5+G.te*(1.1+Math.sin(G.t*9+q)*.35));j.e.rotation.x=(.22+.75*mv)*(1-fl*.7)};ar(aL,S,-1);ar(aR,-S,1);
+  torso.rotation.y=S*.16*mv;head.rotation.x=.08+idle-G.panic*.2;
+  haze.position.set(0,mix(1.05,.35,G.lie),0);haze.material.uniforms.uPow.value=(G.dead?Math.max(0,1-G.dead*2):1+.12*Math.sin(G.t*2.1)+G.panic*.5)*(1-G.fp)*mix(1,.62,C.o)*(1-mu.uPaper.value*.7);
+  // camera, outside the figure. Wide windows come closer, tall windows stand back
+  const asp=W/H,wide=ss(.75,1.5,asp),hh=Math.max(C.hh*mix(1,.80,wide),mix(3.2,5.0,C.o)/asp)*(1+G.gl*.10+(G.fly?.22:0)*1);G.hh=(G.hh||hh)+(hh-(G.hh||hh))*Math.min(1,dt*3.5);
+  let fov=Math.exp(mix(Math.log(mix(62,56,wide)+G.gl*10),Math.log(5),Math.pow(C.o,.8))),dist=G.hh/Math.tan(fov*Math.PI/360);
+  const yaw=C.yaw+Math.sin(G.walk*.027)*I*.24*calm*(1-C.o),pit=C.pit-wide*.12*(1-C.o)+Math.sin(G.walk*.021+1)*I*.08*calm*(1-C.o);
+  const ox=cs.x-G.x,oy=cs.y-G.y,oz=-(cs.s-G.s);look.set(ox,oy+mix(mix(1.9,2.0,wide),.9,C.o),oz-mix(mix(4.6,3.0,wide),1.6,C.o));if(C.side)look.z-=C.side*3*wide;
+  eye.set(look.x+dist*Math.sin(yaw)*Math.cos(pit),look.y+dist*Math.sin(pit),look.z+dist*Math.cos(yaw)*Math.cos(pit));
+  let lensX=0,lensY=0,roll=(Math.sin(G.walk*.023)*I*.11+G.brk*.22+G.panic*.03*Math.sin(G.t*3)-G.vx*.004+G.tr*.10)*calm*(1-C.o*.7);
+  // close shots: the opening, and every time the figure changes
+  G.cin=clamp(G.cin+(!G.on||G.scene?1:-1)*dt*(G.scene?1.1:.62));const cw=ss(0,1,G.cin);
+  if(cw>0){const c=G.scene,a=c?c.a+.5+ss(0,1,c.t/c.d)*3.4:G.menuA+Math.sin(G.t*.11)*.35,pp=c?.10+.12*Math.sin(c.t*.6):.05,d=(c?mix(4.6,3.3,ss(0,.6,c.t/c.d)):mix(4.6,3.9,wide))/Math.min(1,.55+asp*.45),f=42;
+    look2.set(0,1.02,0);eye2.set(Math.sin(a)*Math.cos(pp)*d,1.02+Math.sin(pp)*d,Math.cos(a)*Math.cos(pp)*d);
+    if(!c){lensX=wide*.42*cw;lensY=(1-wide)*.36*cw}
+    eye.lerp(eye2,cw);look.lerp(look2,cw);fov=mix(fov,f,cw);roll*=1-cw;dist=eye.distanceTo(tmp.set(0,1,0))}
+  cam.position.copy(eye);cam.up.set(0,1,0);cam.lookAt(look);cam.rotateZ(roll);
+  if(G.quake>.01){const q=G.quake*calm*.16*(1+C.o*2);cam.position.x+=Math.sin(G.t*71)*q;cam.position.y+=Math.sin(G.t*59+1)*q}
+  cam.fov=fov;cam.near=Math.max(.12,dist-130);cam.far=dist+230;let cd=dist;
+  // panic: behind its eyes
+  hands.visible=G.fp>.5;tunU.uPan.value=G.fp>.5?G.fp:0;tunU.mesh.visible=G.fp>.5;
+  if(G.fp>.5){const bob=Math.abs(Q)*.07*mv,fy=clamp(G.face,-.7,.7)*.7;cam.position.set(Math.sin(G.t*2.3)*.03,mix(1.66,.4,G.lie)+bob-G.land*.2,0);cam.rotation.set(-.12+Math.sin(G.t*1.9)*.03*calm-(spin?spin*.5:0),fy,(Math.sin(G.t*1.3)*.09+S*.03*mv)*calm+G.lie*.9);
+    cam.fov=asp<.8?84:72;cam.near=.05;cam.far=230;cd=3;handPose(S,Q,mv,trem)}
+  cam.updateProjectionMatrix();cam.projectionMatrix.elements[8]-=lensX;cam.projectionMatrix.elements[9]-=lensY;cam.updateMatrixWorld();U.uCamD.value=cd;
+  // the tear of light stays far ahead, whatever the ground does
+  {const D=150,o=C.o*(1-G.fp);tear.visible=o<.98;tear.position.set(-(U.uSway.value*14)*.6,26,-D);tear.scale.set(74,120,1);tear.quaternion.copy(q2.setFromAxisAngle(tmp.set(0,0,1),U.uTwist.value*.4+.05));tear.material.uniforms.uA.value=(1-ss(.0,.7,o))*(1-G.brk*.6);tear.material.uniforms.uOpen.value=clamp(.18+Math.min(G.mem,8)/8*.5+(G.skyT>0?.3:0)+(G.got%PER)*.006)}
+  // a memory drawn across the sky
+  if(G.skyT>0)G.skyT-=dt;const sa=G.skyT>0?ss(0,2.2,11-G.skyT)*ss(0,2.5,G.skyT):0;sky.visible=sa>.001;skyU.uA.value=sa;{const h=asp<1?.66*asp:.36;skyU.uS.value.set(h/asp,h,mix(.50,.58,wide))}
+  tmp.set(0,1.1,0).project(cam);if(G.fp>.5)mu.L.value.set(.5,.56);else mu.L.value.set(tmp.x*.5+.5,tmp.y*.5+.5);
+  mu.uFp.value=G.fp>.5?1-2*Math.abs(1-G.fp)*.5:0;mu.uCut.value=G.fp>.05&&G.fp<.95?1-Math.abs(G.fp-.5)*2:0;mu.uPan.value=G.panic;
+  mu.uFade.value=G.dead?1-ss(.3,.72,G.dead)*.95:G.sh>1.2?1-ss(1.2,1.52,G.sh):Math.min(1,mu.uFade.value+dt*1.8);
+  if(AC&&A.lp){const t=AC.currentTime,Sg=SONG[sg.k],wind=clamp((sp-3)/11)*.10+clamp(-G.vy/14)*.12+(G.fly?.07:0)+G.brk*.10;
+    A.lp.frequency.setTargetAtTime((G.on?Sg.lp:900)*(1-G.heavy*.5)*(G.dead?.2:1)*(1+G.gl*.4),t,.12);A.wg.gain.setTargetAtTime(G.on?wind:0,t,.1);A.wf.frequency.setTargetAtTime(260+sp*55,t,.1);A.rg.gain.setTargetAtTime((G.grind||0)*.5,t,.06);
+    if(G.panic>.4&&G.on){G.hb=(G.hb||0)-dt;if(G.hb<=0){G.hb=mix(1.0,.48,G.panic);tone(62,38,.16,.6*G.panic);setTimeout(()=>tone(54,34,.14,.4*G.panic),150)}}}
+  if(sayT>0&&!G.dead){sayT-=dt;if(sayT<=0)$('line').classList.remove('on')}
+  if(G.on)lessons();$('stage').classList.toggle('scene',!!G.scene);
+  const pc=Math.max(0,Math.round(G.hold)),m=Math.max(0,Math.floor(G.s-OFF)),pp=G.skyT>7.5?10:Math.floor(G.got%PER*10/PER);
+  if(pc!==G.pc||m!==G.m||pp!==G.pp){G.pc=pc;G.m=m;G.pp=pp;if(m>G.best)G.best=m;$('hold').textContent=`${m} m, holding ${pc}%`;$('bar').firstElementChild.style.transform=`scaleX(${pc/100})`;[...$('pips').children].forEach((e,i)=>e.classList.toggle('on',i<pp))}
+}
+G.menuA=.55;$('pips').innerHTML='<i></i>'.repeat(10);
+const showMenu=()=>{if(!G.on)return;G.on=false;letGo();$('stage').classList.remove('play');$('menu').classList.remove('off');const n=Math.min(G.mem,MEM.length);$('txt').textContent=`${Math.max(0,Math.floor(G.s-OFF))} m into ${ST[stageAt(G.s).k].n}. Your furthest is ${G.best} m. ${n} of ${MEM.length} memories found.`;sheet();$('go').textContent='Keep walking';$('again').hidden=false;$('lesson').hidden=!LEARNED.v;store('best',G.best)};
+$('pause').onclick=showMenu;addEventListener('visibilitychange',()=>{if(document.hidden&&G.on)showMenu()});
+const play=()=>{audio();G.on=true;$('menu').classList.add('off');$('stage').classList.add('play');$('go').blur();if(TOUCH&&!seen.m){seen.m=1;wantMotion(true)}else if(MO.on)MO.base=null};
+$('go').onclick=play;
+$('again').onclick=()=>{begin();play()};
+$('lesson').onclick=()=>{LEARNED.v=false;for(const k in CLEAN)delete CLEAN[k];begin();play()};
+function begin(){OFF=0;VISIT=0;G.falls=0;G.panic=0;G.ch=null;G.walk=0;G.shown=0;G.scene=null;G.hold=100;G.got=0;G.skyT=0;G.pulse=null;hU.uSt.value=0;G.fpOn=false;G.fp=0;G.brk=0;tipO=null;tipKey='';for(const k in seen)if(k!=='m')delete seen[k];openVoid(0,0);stream(0,true);spawn(0);sheet();$('lesson').hidden=!LEARNED.v}

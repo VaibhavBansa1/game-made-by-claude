@@ -1,0 +1,1 @@
+cd /tmp/g4 && cat a_core.js base_fig.js base_ren.js b_world.js c_levels.js base_aud.js f_fx.js d_game.js e_foes.js g_main.js > g.mjs && cat head4.html g.mjs > index.html && echo '</script></body></html>' >> index.html && node --check g.mjs && wc -c index.html

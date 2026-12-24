@@ -1,0 +1,6 @@
+// filmstrips of the figure from the side: node film.js name 'setup' 'step(i)' frames every
+(async()=>{const fs=require('fs');const{b,p}=await require('./t.js')({width:420,height:420});
+const J=eval(fs.readFileSync('/tmp/g5/film.json','utf8'));for(const[n,setup,step,N,every,cam]of J){if(process.argv[2]&&!process.argv.slice(2).includes(n))continue;
+const u=await p.evaluate(([setup,step,N,every,cm])=>{const g=game,G=g.G,V=g.V;g.closeMenu();g.C.menu=0;const adv=(n,b)=>{G.bot=b||{x:0,y:0,j:0};for(let i=0;i<n;i++)g.advance(1/60)};g.SV=g.NEW();g.enter('c1');g.SCN.ph=3;g.SV.abil={grav:1};
+ const bot=(x,y,j)=>{G.bot={x,y,j:j||0};g.advance(1/60)};const S={};const out=[];try{eval(setup);for(let i=0;i<N;i++){eval(step);if(i%every===0){const c=g.cam,f=G.p,D=cm||[3.2,.35,0];c.position.set(f.x+D[0],f.y+D[1],f.z+D[2]);c.up.set(0,1,0);c.fov=38;c.updateProjectionMatrix();c.lookAt(f.x,f.y-.05,f.z);c.updateMatrixWorld();document.querySelector('#hud').style.display='none';g.draw();out.push(document.querySelector('#c').toDataURL('image/jpeg',.9))}}}catch(e){return e.stack}return out},[setup,step,N,every,cam]);
+if(typeof u==='string'){console.log(n,u);continue}u.forEach((d,i)=>fs.writeFileSync(`/tmp/g5/film/${n}_${String(i).padStart(2,'0')}.jpg`,Buffer.from(d.split(',')[1],'base64')))}await b.close()})()

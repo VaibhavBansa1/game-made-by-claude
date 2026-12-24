@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Unmoored</title>
+<meta name="claude:search" content="A playable 3D browser game built with three.js, made for a phone held upright. You guide a glowing red figure through an endless void, a mind falling apart, made of particles and thin lines. Tilt the phone and the world tips, walk and the figure walks, shake hard and everything shatters. Third-person surreal platformer with first-person panic moments, also playable with a keyboard or on-screen buttons.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#04060a;color:#e4f6fb;font:400 16px/1.5 "Chakra Petch",system-ui,sans-serif;overscroll-behavior:none}
+body{display:grid;place-items:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#stage{position:relative;width:min(100vw,62vh);width:min(100vw,62dvh);height:100vh;height:100dvh;overflow:hidden;background:#04060a}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;inset:0;pointer-events:none;padding:calc(14px + env(safe-area-inset-top)) 16px 0;opacity:0;visibility:hidden;transition:opacity .6s}
+.play #hud{opacity:1;visibility:visible}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#chap{font-weight:600;font-size:19px;line-height:1.2}
+#hold{font-size:14px;color:#a9cbd5;white-space:pre}
+#bar{width:132px;max-width:100%;height:3px;background:#17323b;margin-top:6px}
+#bar i{display:block;height:100%;background:#ff3326;transform-origin:left}
+#right{display:flex;gap:8px;flex:none}
+#hud button{pointer-events:auto;height:44px;min-width:44px;background:#0a141cb8;border:1px solid #2c5764;color:#d5f3fa;border-radius:4px;padding:0 10px;font:400 14px/1 "Chakra Petch",system-ui,sans-serif;cursor:pointer;touch-action:none;white-space:nowrap}
+#stage:not(.touch) #mode{display:none}
+#hud svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:2}
+#fps{font-size:13px;color:#7fa3ae;text-align:right;margin-top:4px}
+#line{position:absolute;left:20px;right:20px;top:20%;text-align:center;font-size:20px;line-height:1.3;opacity:0;transition:opacity .5s;text-shadow:0 0 14px #04050b,0 0 4px #04050b;text-wrap:balance}
+#line.on{opacity:1}
+.pad{position:absolute;pointer-events:auto;touch-action:none;border:1px solid #7fdcf066;border-radius:50%;background:#0a141c4d;display:none}
+.pad i{position:absolute;left:50%;top:50%;width:38%;height:38%;margin:-19%;border-radius:50%;background:#bfeefa55;border:1px solid #bfeefa99}
+.pad span{position:absolute;left:0;right:0;bottom:100%;margin-bottom:4px;text-align:center;font-size:13px;color:#a9cbd5}
+#walk{left:18px;bottom:calc(30px + env(safe-area-inset-bottom));width:128px;height:128px}#walk i{background:#ff332688;border-color:#ff8a80}
+#tilt{right:18px;bottom:calc(136px + env(safe-area-inset-bottom));width:92px;height:92px}
+#hud #jump{position:absolute;right:18px;bottom:calc(30px + env(safe-area-inset-bottom));width:92px;height:76px;border-radius:38px;font-size:16px;display:none}
+#hud #shake{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(30px + env(safe-area-inset-bottom));display:none}
+.touch:not(.motion) .pad{display:block}.touch:not(.motion) #jump,.touch:not(.motion) #shake{display:block!important}
+#menu{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 24px calc(30px + env(safe-area-inset-bottom));background:linear-gradient(0deg,#04050bf5 0%,#04050bd9 45%,#04050b00 80%);transition:opacity .6s}
+#menu.off{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+h1{font-weight:600;font-size:46px;line-height:1.05;margin:0 0 10px}
+#menu p{margin:0 0 14px;max-width:52ch;color:#c6dfe6}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.row button{font:600 18px/1 "Chakra Petch",system-ui,sans-serif;min-height:52px;padding:0 26px;background:#ff3326;color:#120302;border:0;border-radius:3px;cursor:pointer}
+.row #again{background:none;border:1px solid #2c5764;color:#d5f3fa;font-size:16px;padding:0 18px}
+.row button:disabled{background:#3b2320;color:#c9a19c}
+[hidden]{display:none!important}
+label{display:flex;align-items:center;gap:9px;min-height:44px;color:#c6dfe6;cursor:pointer}
+input{width:20px;height:20px;accent-color:#ff3326}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+<div id="stage">
+<canvas id="c" aria-label="Game view"></canvas>
+<div id="hud">
+  <div class="top">
+    <div><div id="chap">Calm</div><div id="hold"></div><div id="bar"><i></i></div></div>
+    <div><div id="right"><button id="mode">Use motion</button><button id="snd" aria-label="Sound on or off"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wave" d="M16 9q3 3 0 6M19 6q6 6 0 12"/></svg></button><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div><div id="fps"></div></div>
+  </div>
+  <div id="line" role="status"></div>
+  <div id="walk" class="pad"><span>Walk</span><i></i></div>
+  <div id="tilt" class="pad"><span>Tilt</span><i></i></div>
+  <button id="jump">Jump</button>
+  <button id="shake">Hold to shake</button>
+</div>
+<div id="menu">
+  <h1>Unmoored</h1>
+  <p id="txt">You are the red light in a mind that is coming apart. The further you walk, the less it holds. Where particles rise like amber rain, do not jump.</p>
+  <p id="how"></p>
+  <div class="row"><button id="go" disabled>Loading</button><button id="again" hidden>Start over</button><label><input type="checkbox" id="calm"> Less motion</label></div>
+</div>
+</div>
+<script type="module">

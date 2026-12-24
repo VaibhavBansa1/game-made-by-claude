@@ -1,0 +1,4 @@
+Noise {"m":"303","d":[],"st":["Noise@0s","Quiet@42s"],"fp":"0","got":36,"mem":3,"hold":"100","panic":"0.00"}
+Noise {"m":"602","d":[],"st":["Noise@0s","Calm@47s"],"fp":"0","got":75,"mem":7,"hold":"100","panic":"0.00"}
+Noise {"m":"907","d":[],"st":["Noise@0s","Anger@48s"],"fp":"0","got":114,"mem":11,"hold":"100","panic":"0.00"}
+Noise {"m":"1202","d":[],"st":["Noise@0s","Calm@47s"],"fp":"0","got":153,"mem":15,"hold":"100","panic":"0.00"}

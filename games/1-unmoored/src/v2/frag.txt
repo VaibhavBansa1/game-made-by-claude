@@ -1,0 +1,6 @@
+const COL=`uniform vec3 uC1,uC2;varying float vA,vK,vC,vD,vF,vRed;varying vec3 vW;const vec3 RED=vec3(1.,.07,.05),WARN=vec3(1.,.72,.2);`;
+const fragP=COL+`void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;
+  vec3 c=mix(uC1,uC2,vC*vC);if(vF>3.5)c=uC2*1.5;else if(vF>2.5)c=WARN*1.4;
+  c=c*(.45+.8*step(.93,vC)+.5*vC)*mix(.35,1.,exp(-vD*.03))+RED*vRed*.9;gl_FragColor=vec4(c*vA*smoothstep(.5,.1,d),1.);}`;
+const fragL=COL+`void main(){vec3 c=mix(uC1*1.15,uC2,vC*vC*.6);if(vF>2.5&&vF<3.5)c=WARN;float env=step(.5,vF)*step(vF,2.5);
+  c=c*(.05+vC*vC*mix(1.35,1.,env))*mix(.35,1.,exp(-vD*.03))+RED*vRed*.6;gl_FragColor=vec4(c*vA*(1.-vK*.45),1.);}`;

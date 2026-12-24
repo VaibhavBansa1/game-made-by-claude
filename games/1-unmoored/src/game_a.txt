@@ -1,0 +1,39 @@
+/* ---------- input ----------
+   Walking and tilting are separate on purpose. Walking moves the figure.
+   Tilting tips the world: things in it topple, slide and carry you. */
+const keys={},inp={jump:0,x:0,y:0,tf:0,tr:0};
+const KM={KeyW:'u',KeyS:'d',KeyA:'l',KeyD:'r',ArrowUp:'tu',ArrowDown:'td',ArrowLeft:'tl',ArrowRight:'tr',KeyX:'sh'};
+const JB=TOUCH?.26:.16;                                // a jump pressed this early still counts
+let device=TOUCH?'btn':'pc';                 // pc, tilt (stick + real tilt), btn (all on screen), motion (walk for real)
+addEventListener('keydown',e=>{if(e.target.matches?.('input')&&!G.on)return;
+  if(!G.on)return;
+  if(e.code==='Escape'||e.code==='KeyP'||e.code==='KeyH'){showMenu();return}
+  if(device!=='pc'){setMode('pc')}
+  if(KM[e.code]){keys[KM[e.code]]=1;e.preventDefault()}if(e.code==='Space'){e.preventDefault();keys.sp=1;if(!e.repeat)inp.jump=JB}});
+addEventListener('keyup',e=>{if(KM[e.code])keys[KM[e.code]]=0;if(e.code==='Space')keys.sp=0});
+const pads={walk:{x:0,y:0},tilt:{x:0,y:0}};
+{const el=$('tilt'),kn=el.querySelector('i');let pid=null;const o=pads.tilt;
+  const mv=e=>{const r=el.getBoundingClientRect(),q=r.width*.36;let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;const l=Math.hypot(x,y),k=l>q?q/l:1;o.x=x*k/q;o.y=-y*k/q;kn.style.transform=`translate(${x*k}px,${y*k}px)`};
+  const up=e=>{if(e&&e.pointerId!==pid)return;pid=null;o.x=o.y=0;kn.style.transform=''};o.up=()=>{pid=null;up()};
+  el.addEventListener('pointerdown',e=>{pid=e.pointerId;try{el.setPointerCapture(pid)}catch{}mv(e)});el.addEventListener('pointermove',e=>{if(e.pointerId===pid)mv(e)});for(const t of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(t,up)}
+/* On a phone the left half of the screen is a stick that starts wherever the
+   thumb lands, and follows it. A tap anywhere jumps. */
+const stick={id:null,ox:0,oy:0,t:0,far:0};
+{const o=pads.walk,el=$('walk'),kn=el.querySelector('i'),R1=46;
+  const mv=e=>{let x=e.clientX-stick.ox,y=e.clientY-stick.oy,l=Math.hypot(x,y);stick.far=Math.max(stick.far,l);if(l>R1){stick.ox+=x*(1-R1/l);stick.oy+=y*(1-R1/l);x*=R1/l;y*=R1/l}
+    el.style.left=stick.ox-64+'px';el.style.top=stick.oy-64+'px';el.style.bottom='auto';kn.style.transform=`translate(${x}px,${y}px)`;x/=R1;y/=-R1;l=Math.hypot(x,y);
+    if(l<.2)x=y=0;else{if(Math.abs(x)<Math.abs(y)*.42)x=0;else if(Math.abs(y)<Math.abs(x)*.35)y=0;const k=Math.min(1,l*1.35)/Math.hypot(x,y);x*=k;y*=k}o.x=x;o.y=y};   // nearly straight counts as straight
+  o.up=()=>{stick.id=null;o.x=o.y=0;kn.style.transform='';el.style.left=el.style.top=el.style.bottom='';el.classList.remove('held')};
+  $('c').addEventListener('pointerdown',e=>{if(!G.on)return;
+    if(e.pointerType==='mouse'||device==='motion'||e.clientX>W*.52||stick.id!=null){inp.jump=JB;return}
+    stick.id=e.pointerId;stick.ox=e.clientX;stick.oy=e.clientY;stick.t=performance.now();stick.far=0;el.classList.add('held');try{$('c').setPointerCapture(e.pointerId)}catch{}mv(e)});
+  $('c').addEventListener('pointermove',e=>{if(e.pointerId===stick.id)mv(e)});
+  for(const t of['pointerup','pointercancel'])$('c').addEventListener(t,e=>{if(e.pointerId!==stick.id)return;if(t==='pointerup'&&stick.far<12&&performance.now()-stick.t<220)inp.jump=JB;o.up()})}
+$('jump').addEventListener('pointerdown',()=>inp.jump=JB);
+const letGo=()=>{for(const k in keys)keys[k]=0;pads.walk.up();pads.tilt.up()};
+addEventListener('blur',letGo);addEventListener('contextmenu',e=>e.preventDefault());
+// a game controller works too: left stick walks, right stick tilts, bottom button jumps
+const GP={x:0,y:0,tf:0,tr:0,a:0,b:0};
+function pollPad(){const p=(navigator.getGamepads?.()||[]).find?.(p=>p&&p.connected);if(!p){GP.x=GP.y=GP.tf=GP.tr=0;return}const d=v=>Math.abs(v)<.18?0:v;
+  GP.x=d(p.axes[0]||0);GP.y=-d(p.axes[1]||0);GP.tr=d(p.axes[2]||0);GP.tf=-d(p.axes[3]||0);const a=p.buttons[0]?.pressed;if(a&&!GP.a)inp.jump=JB;GP.a=a;const b=p.buttons[1]?.pressed;if(b!==GP.b)keys.sh=b?1:0;GP.b=b}
+

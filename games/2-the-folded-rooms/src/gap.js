@@ -1,0 +1,2 @@
+(async()=>{const{b,p}=await require('./t.js')({width:320,height:200});await p.evaluate(require('fs').readFileSync('/tmp/g4/botlib.js','utf8'));
+console.log(await p.evaluate(()=>{const g=game,o=[];g.SV=g.NEW();g.enter('black',0);const B=mkBot();const s=B.step;let k=0;B.step=b=>{s(b);if(k++%8===0&&B.t<6)o.push([B.t.toFixed(2),B.pos().join(),g.G.hp,g.G.jumps,!!g.G.ground,g.G.v.toArray().map(v=>v.toFixed(1)).join()].join(' '))};B.go(0,0,-20);return o.join('\n')+B.log}));await b.close()})()

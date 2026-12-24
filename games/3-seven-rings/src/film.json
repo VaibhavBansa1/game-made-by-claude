@@ -1,0 +1,1 @@
+[["uneven","g.place(V(5,.7,-3.28),V(0,1,0),0);G.face.set(-1,0,0);adv(60);const A=[g.HR.lL,g.HR.lR].map(l=>V().setFromMatrixPosition(l.f.matrixWorld).toArray().map(v=>v.toFixed(2))+'');console.warn('ankles '+A.join(' | ')+' body '+(G.p.y-.9))","bot(0,0)",1,1,[-2.8,.3,.9]]]

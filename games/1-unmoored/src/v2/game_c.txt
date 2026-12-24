@@ -1,0 +1,116 @@
+/* camera: walking changes the projection itself */
+const C={o:0,side:0,yaw:0,pit:0,hh:4};
+function projection(){
+  let o=0,yaw=0,pit=.36,hh=6.2,side=0;
+  for(const[a,b,k]of ZONES){const w=ss(a-9,a+7,G.s)*(1-ss(b-7,b+9,G.s));if(w>0){o=w;if(k==='iso'){yaw=Math.PI/4*w;pit=mix(.36,.6155,w);hh=mix(6.0,9.4,w)}else{yaw=Math.PI/2*w;pit=mix(.36,.10,w);hh=mix(6.0,9,w);side=w}}}
+  C.o=o;C.side=side;C.yaw=yaw;C.pit=pit;C.hh=hh;
+}
+const c1=[0,0,0],c2=[0,0,0],HUE={shift:[[.05,.60,.62],[.52,.98,.90]],brk:[[.88,.47,.07],[1,.80,.36]],tilt:[[.12,.62,.28],[.70,1,.52]],panic:[[.48,.12,1.0],[.95,.40,1]],col:[[.58,.60,.72],[1,.98,1]]};
+const tint=(h,w)=>{for(let i=0;i<3;i++){c1[i]=mix(c1[i],h[0][i],w);c2[i]=mix(c2[i],h[1][i],w)}};
+const tmp=new THREE.Vector3(),tm2=new THREE.Vector3(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion();
+const look=new THREE.Vector3(),eye=new THREE.Vector3(),eye2=new THREE.Vector3(),look2=new THREE.Vector3();
+let style={p:0,d:0,w:0};
+function frame(dt){
+  const calm=$('calm').checked?.35:1,I=depthI(G.s);
+  projection();G.I+=(I-G.I)*Math.min(1,dt*2);G.quake*=Math.exp(-dt*3.2);
+  const lost=G.brkT&&!G.gift;
+  G.brk+=((G.sh?1.15:lost?1:0)-G.brk)*Math.min(1,dt*(G.sh?2:lost?1.6:2.2));
+  G.fp+=((G.fpOn&&!G.dead&&!G.scene&&!G.fly?1:0)-G.fp)*Math.min(1,dt*4);
+  const L=1-Math.exp(-dt*9);cs.x+=(G.x-cs.x)*L;cs.y+=(G.y-cs.y)*(1-Math.exp(-dt*(G.ground?6:G.aim?2.2:4)));cs.s+=(G.s-cs.s)*(1-Math.exp(-dt*12));
+  const gd=G.ground,rl=gd&&!gd.block&&!gd.dyn?relief(gd,G.x-(px(gd)-gd.x),G.s):0;G.rl=(G.rl||0)+(rl-(G.rl||0))*Math.min(1,dt*14);
+  U.uP.value.set(G.x,G.y+G.rl,G.s);U.uT.value=G.t%1000;U.uI.value=G.I;U.uOrtho.value=C.o;U.uBreak.value=G.brk+G.shK*.25*(1+Math.sin(G.t*40)*.3);U.uWalk.value=G.walk;
+  U.uCol.value=G.col;U.uForm.value=mix(96,34,Math.pow(I,.8));U.uTilt.value.set(G.tf,G.tr,Math.max(G.heavy,G.gl*.5));
+  U.uAir.value+=((G.ground||G.dead||G.sh?0:1)-U.uAir.value)*Math.min(1,dt*10);
+  const pu=G.pulse;if(pu)U.uPl.value.set(pu.x,pu.s,pu.t*20,pu.k*Math.max(0,1-pu.t/2.2));else U.uPl.value.w=0;
+  for(const D of DYN)if(D.t==='mono')U.uDyn.value[D.slot].set(D.y,D.s,D.a,0);else U.uDyn.value[D.slot].set(D.a,0,0,0);
+  U.uShard.value+=((.10+I*.25+G.brk*.9+G.heavy*.3+G.panic*.25+(G.fly?.5:0))-U.uShard.value)*Math.min(1,dt*3);
+  const run=clamp(G.vs/SPEED,-1,1.8),mo=1-C.o*.8;
+  U.uStretch.value+=((run*(.05+I*.45)*calm*mo)-U.uStretch.value)*Math.min(1,dt*1.6);
+  U.uSway.value+=((-G.vx/5.6*(.15+I)*calm+Math.sin(G.walk*.045)*I*.5*calm)-U.uSway.value)*Math.min(1,dt*2);
+  U.uTwist.value=(Math.sin(G.walk*.031)*I*.7+G.fp*Math.sin(G.t*.7)*1.1)*calm*(1-C.o*.6);
+  const inF=FRAC.some(f=>G.s>f.s0-2&&G.s<f.s1+1);U.uGrav.value+=((G.fly||lost||G.sh?1:inF?.35:0)-U.uGrav.value)*Math.min(1,dt*2);
+  const ah=HINGES.filter(h=>h.s>=G.s).slice(0,2),be=HINGES.filter(h=>h.s<G.s).slice(-2).reverse();   // folds not yet resolved
+  for(let i=0;i<4;i++){const h=i<2?ah[i]:be[i-2],v=U.uH.value[i],a=U.uHA.value[i];if(!h){v.w=0;continue}
+    const d=Math.abs(h.s-G.s),k=ss(i<2?6:3.5,i<2?32:34,d)*(i<2?1:-1);v.set(h.x,h.y,h.s,1);a.set(-h.pitch*k,h.roll*k)}
+  // colour follows the state of mind; red belongs to the figure alone
+  const sg=stageAt(G.s),pr=STG[Math.max(0,STG.indexOf(sg)-1)],ks=ss(0,16,G.s-sg.s),A0=ST[pr.k],A1=ST[sg.k],sty=k=>mix(A0[k]?1:0,A1[k]?1:0,ks);
+  for(let i=0;i<3;i++){c1[i]=mix(A0.c1[i],A1.c1[i],ks);c2[i]=mix(A0.c2[i],A1.c2[i],ks)}
+  tint(HUE.shift,C.o*.3);tint(HUE.tilt,G.heavy*.5+G.gl*.25);tint(HUE.panic,Math.max(ss(.5,.85,G.panic)*.5,G.fp));tint(HUE.brk,G.sh?0:clamp(Math.max(G.brk,U.uGrav.value*.5)));tint(HUE.col,G.sh?clamp(G.brk):0);
+  const kc=Math.min(1,dt*5);U.uC1.value.lerp(tmp.set(...c1),kc);U.uC2.value.lerp(tmp.set(...c2),kc);
+  const mu=mC.uniforms;mu.uPaper.value=sty('paper')*(1-G.fp);mu.uDots.value=sty('dots');mu.uWet.value=sty('wet');
+  for(const[,v]of live)v.o[2].geometry.setDrawRange(0,Math.floor(v.n*frac));
+  G.wait+=dt;if(G.wait>.045){G.wait=0;for(let i=TR-1;i>0;i--)trail[i].copy(trail[i-1])}trail[0].set(G.x,G.y+G.rl,G.s);
+  // lights to gather
+  let nf=0;for(const f of FR){if(nf>=FN||f.s<G.s-9||f.s>G.s+75)continue;if(f.t>.4)continue;let sc=1,al=1,x=f.x,y=f.y,s=f.s;if(f.t){const u=f.t/.4;x=mix(f.x0,G.x,u);y=mix(f.y0,G.y+1.1,u);s=mix(f.s00,G.s,u);sc=1+u*1.4;al=1.6*(1-u)}
+    frA.setXYZW(nf,x,y,s,(f.s*.37)%1);frB.setXY(nf,sc,al);nf++}
+  for(let i=nf;i<FN;i++)frB.setXY(i,0,0);frA.needsUpdate=frB.needsUpdate=true;
+  // which stage of the person this is
+  const form=G.form??G.shown,sv=hU.uSt.value;hU.uSt.value=sv+clamp(form-sv,-dt*(G.scene?.5:1),dt*(G.scene?.5:1));hU.uRun.value+=(clamp(Math.abs(G.vs)/SPEED+Math.abs(G.vy)*.05)-hU.uRun.value)*Math.min(1,dt*4);
+  const sv2=hU.uSt.value;for(const c of coat)c.visible=sv2<1.2;plates.visible=sv2>.4&&sv2<1.65;for(const s of streams)s.visible=sv2>1.3;
+  // figure
+  const sp=Math.hypot(G.vs,G.vx),slide=clamp(G.gl*1.3)*(G.ground?1:.6),mv=clamp(sp/SPEED)*(1-slide)*(G.fly?0:1);if(sp>.4&&!G.down){const a=Math.atan2(-G.vx,G.vs);let d=a-G.face;d=Math.atan2(Math.sin(d),Math.cos(d));G.face+=d*Math.min(1,dt*11)}
+  const op=G.ph;G.ph+=(G.climb>0?5:sp*(1-slide*.8))*dt*1.62;if(G.ground&&!G.down&&mv>.3&&Math.floor(op/Math.PI)!==Math.floor(G.ph/Math.PI))FX.step();
+  const S=Math.sin(G.ph),Q=Math.cos(G.ph),trem=G.panic*G.panic*.05*Math.sin(G.t*47),idle=Math.sin(G.t*1.7)*.03+trem;G.land=(G.land||0)*Math.exp(-dt*9);
+  G.lie+=((G.down?1:0)-G.lie)*Math.min(1,dt*(G.down?9:4));
+  // it stays true to its own gravity, then topples down the lean
+  const an=Math.hypot(G.tf,G.tr)||1,lx=G.tr/an,lf=G.tf/an;if(an>.2&&an<1){G.lx=lx;G.lf=lf}
+  const spin=(lost?G.brkT*1.1:0)+(G.sh?G.sh*1.3:0);
+  tmp.set(-(G.lf||0),0,-(G.lx||0));if(tmp.lengthSq()<.01)tmp.set(-1,0,0);tmp.normalize();
+  q1.setFromAxisAngle(tmp,G.lie*1.45+(1-G.lie)*(G.heavy*-.28+slide*.12));
+  q2.setFromAxisAngle(tm2.set(0,1,0),G.face+slide*.75);hero.quaternion.copy(q1).multiply(q2);
+  if(G.lie>.01){tmp.set(-G.tf*G.lie,0,-G.tr*G.lie);const t=tmp.length();if(t>.001)hero.quaternion.premultiply(q2.setFromAxisAngle(tmp.normalize(),t))}
+  G.fl=(G.fl||0)+((G.fly?1:0)-(G.fl||0))*Math.min(1,dt*2.5);
+  if(G.fl>.01){hero.quaternion.premultiply(q2.setFromAxisAngle(tmp.set(-1,0,0),G.fl*1.05));hero.quaternion.premultiply(q2.setFromAxisAngle(tmp.set(0,0,-1),G.fl*G.vx*.09))}
+  if(spin){q2.setFromAxisAngle(tmp.set(1,.2,.45).normalize(),spin);hero.quaternion.premultiply(q2)}
+  if(spin||G.fl>.01){const w=spin?1:G.fl;tmp.set(0,.95,0).applyQuaternion(hero.quaternion);hero.position.set(-tmp.x*w,(.95-tmp.y)*w,-tmp.z*w)}else hero.position.set(0,G.lie*.13-slide*.10,0);hero.visible=G.dead<.35&&G.fp<.55;
+  const air=G.climb>0?.5:G.ground?0:clamp(G.air*6)*(1-G.fl),fl=clamp(spin*1.4+G.fl*.55),sq=slide*(1-air);
+  hips.position.y=.93+Math.abs(Q)*.05*mv-G.land*.14-sq*.10-G.heavy*.06;hips.rotation.x=-(.05+.15*mv)-sq*.18;
+  const lg=(j,s,k)=>{j.rotation.x=mix(mix(mix(s*.85*mv+.15*mv,s>0?.95:-.35,air),.25*Math.sign(s||1),fl),j===lL?.75:.1,sq);j.rotation.z=(j===lL?-1:1)*(.02+fl*.35+sq*.22+G.heavy*.12);j.e.rotation.x=mix(mix(-(.1+Math.max(0,k)*1.25*mv)-G.land*.6-G.heavy*.25,s>0?-1.2:-.5,air)*(1-fl*.7),-.85,sq)};
+  lg(lL,S,Q);lg(lR,-S,-Q);
+  G.te=(G.te||0)+((G.edge?1:0)-(G.te||0))*Math.min(1,dt*7);const ar=(j,s,q)=>{j.rotation.x=mix(mix(mix(-s*.8*mv,G.climb>0?2.6+s*.4:.5,air),.2,fl)+G.lie*1.2,-.25,sq);j.rotation.z=q*(.10+idle+(G.climb>0?0:air*.9)+fl*1.4+sq*1.1+G.heavy*.5+G.te*(1.1+Math.sin(G.t*9+q)*.35));j.e.rotation.x=(.22+.75*mv)*(1-fl*.7)};ar(aL,S,-1);ar(aR,-S,1);
+  torso.rotation.y=S*.16*mv;head.rotation.x=.08+idle-G.panic*.2;
+  haze.position.set(0,mix(1.05,.35,G.lie),0);haze.material.uniforms.uPow.value=(G.dead?Math.max(0,1-G.dead*2):1+.12*Math.sin(G.t*2.1)+G.panic*.5)*(1-G.fp)*mix(1,.62,C.o)*(1-mu.uPaper.value*.7);
+  // camera, outside the figure. Wide windows come closer, tall windows stand back
+  const asp=W/H,wide=ss(.75,1.5,asp),hh=Math.max(C.hh*mix(1,.80,wide),mix(3.2,5.0,C.o)/asp)*(1+G.gl*.10+(G.fly?.22:0)*1);G.hh=(G.hh||hh)+(hh-(G.hh||hh))*Math.min(1,dt*3.5);
+  let fov=Math.exp(mix(Math.log(mix(62,56,wide)+G.gl*10),Math.log(5),Math.pow(C.o,.8))),dist=G.hh/Math.tan(fov*Math.PI/360);
+  const yaw=C.yaw+Math.sin(G.walk*.027)*I*.24*calm*(1-C.o),pit=C.pit-wide*.12*(1-C.o)+Math.sin(G.walk*.021+1)*I*.08*calm*(1-C.o);
+  const ox=cs.x-G.x,oy=cs.y-G.y,oz=-(cs.s-G.s);look.set(ox,oy+mix(mix(1.9,2.0,wide),.9,C.o),oz-mix(mix(4.6,3.0,wide),1.6,C.o));if(C.side)look.z-=C.side*3*wide;
+  eye.set(look.x+dist*Math.sin(yaw)*Math.cos(pit),look.y+dist*Math.sin(pit),look.z+dist*Math.cos(yaw)*Math.cos(pit));
+  let lensX=0,lensY=0,roll=(Math.sin(G.walk*.023)*I*.11+G.brk*.22+G.panic*.03*Math.sin(G.t*3)-G.vx*.004+G.tr*.10)*calm*(1-C.o*.7);
+  // close shots: the opening, and every time the figure changes
+  G.cin=clamp(G.cin+(!G.on||G.scene?1:-1)*dt*(G.scene?1.1:.62));const cw=ss(0,1,G.cin);
+  if(cw>0){const c=G.scene,a=c?c.a+.5+ss(0,1,c.t/c.d)*3.4:G.menuA+Math.sin(G.t*.11)*.35,pp=c?.10+.12*Math.sin(c.t*.6):.05,d=(c?mix(4.6,3.3,ss(0,.6,c.t/c.d)):mix(4.6,3.9,wide))/Math.min(1,.55+asp*.45),f=42;
+    look2.set(0,1.02,0);eye2.set(Math.sin(a)*Math.cos(pp)*d,1.02+Math.sin(pp)*d,Math.cos(a)*Math.cos(pp)*d);
+    if(!c){lensX=wide*.42*cw;lensY=(1-wide)*.36*cw}
+    eye.lerp(eye2,cw);look.lerp(look2,cw);fov=mix(fov,f,cw);roll*=1-cw;dist=eye.distanceTo(tmp.set(0,1,0))}
+  cam.position.copy(eye);cam.up.set(0,1,0);cam.lookAt(look);cam.rotateZ(roll);
+  if(G.quake>.01){const q=G.quake*calm*.16*(1+C.o*2);cam.position.x+=Math.sin(G.t*71)*q;cam.position.y+=Math.sin(G.t*59+1)*q}
+  cam.fov=fov;cam.near=Math.max(.12,dist-130);cam.far=dist+230;let cd=dist;
+  // panic: behind its eyes
+  hands.visible=G.fp>.5;tunU.uPan.value=G.fp>.5?G.fp:0;tunU.mesh.visible=G.fp>.5;
+  if(G.fp>.5){const bob=Math.abs(Q)*.07*mv,fy=clamp(G.face,-.7,.7)*.7;cam.position.set(Math.sin(G.t*2.3)*.03,mix(1.66,.4,G.lie)+bob-G.land*.2,0);cam.rotation.set(-.12+Math.sin(G.t*1.9)*.03*calm-(spin?spin*.5:0),fy,(Math.sin(G.t*1.3)*.09+S*.03*mv)*calm+G.lie*.9);
+    cam.fov=asp<.8?84:72;cam.near=.05;cam.far=230;cd=3;handPose(S,Q,mv,trem)}
+  cam.updateProjectionMatrix();cam.projectionMatrix.elements[8]-=lensX;cam.projectionMatrix.elements[9]-=lensY;cam.updateMatrixWorld();U.uCamD.value=cd;
+  // the tear of light stays far ahead, whatever the ground does
+  {const D=150,o=C.o*(1-G.fp);tear.visible=o<.98;tear.position.set(-(U.uSway.value*14)*.6,26,-D);tear.scale.set(74,120,1);tear.quaternion.copy(q2.setFromAxisAngle(tmp.set(0,0,1),U.uTwist.value*.4+.05));tear.material.uniforms.uA.value=(1-ss(.0,.7,o))*(1-G.brk*.6);tear.material.uniforms.uOpen.value=clamp(.18+Math.min(G.mem,8)/8*.5+(G.skyT>0?.3:0)+(G.got%PER)*.006)}
+  // a memory drawn across the sky
+  if(G.skyT>0)G.skyT-=dt;const sa=G.skyT>0?ss(0,2.2,11-G.skyT)*ss(0,2.5,G.skyT):0;sky.visible=sa>.001;skyU.uA.value=sa;{const h=asp<1?.66*asp:.36;skyU.uS.value.set(h/asp,h,mix(.50,.58,wide))}
+  tmp.set(0,1.1,0).project(cam);if(G.fp>.5)mu.L.value.set(.5,.56);else mu.L.value.set(tmp.x*.5+.5,tmp.y*.5+.5);
+  mu.uFp.value=G.fp>.5?1-2*Math.abs(1-G.fp)*.5:0;mu.uCut.value=G.fp>.05&&G.fp<.95?1-Math.abs(G.fp-.5)*2:0;mu.uPan.value=G.panic;
+  mu.uFade.value=G.dead?1-ss(.3,.72,G.dead)*.95:G.sh>1.2?1-ss(1.2,1.52,G.sh):Math.min(1,mu.uFade.value+dt*1.8);
+  if(AC&&A.lp){const t=AC.currentTime,Sg=SONG[sg.k],wind=clamp((sp-3)/11)*.10+clamp(-G.vy/14)*.12+(G.fly?.07:0)+G.brk*.10;
+    A.lp.frequency.setTargetAtTime((G.on?Sg.lp:900)*(1-G.heavy*.5)*(G.dead?.2:1)*(1+G.gl*.4),t,.12);A.wg.gain.setTargetAtTime(G.on?wind:0,t,.1);A.wf.frequency.setTargetAtTime(260+sp*55,t,.1);A.rg.gain.setTargetAtTime((G.grind||0)*.5,t,.06);
+    if(G.panic>.4&&G.on){G.hb=(G.hb||0)-dt;if(G.hb<=0){G.hb=mix(1.0,.48,G.panic);tone(62,38,.16,.6*G.panic);setTimeout(()=>tone(54,34,.14,.4*G.panic),150)}}}
+  if(sayT>0&&!G.dead){sayT-=dt;if(sayT<=0)$('line').classList.remove('on')}
+  if(G.on)lessons();$('stage').classList.toggle('scene',!!G.scene);
+  const pc=Math.max(0,Math.round(G.hold)),m=Math.max(0,Math.floor(G.s-OFF)),pp=G.skyT>7.5?10:Math.floor(G.got%PER*10/PER);
+  if(pc!==G.pc||m!==G.m||pp!==G.pp){G.pc=pc;G.m=m;G.pp=pp;if(m>G.best)G.best=m;$('hold').textContent=`${m} m, holding ${pc}%`;$('bar').firstElementChild.style.transform=`scaleX(${pc/100})`;[...$('pips').children].forEach((e,i)=>e.classList.toggle('on',i<pp))}
+}
+G.menuA=.55;$('pips').innerHTML='<i></i>'.repeat(10);
+const showMenu=()=>{if(!G.on)return;G.on=false;letGo();$('stage').classList.remove('play');$('menu').classList.remove('off');const n=Math.min(G.mem,MEM.length);$('txt').textContent=`${Math.max(0,Math.floor(G.s-OFF))} m into ${ST[stageAt(G.s).k].n}. Your furthest is ${G.best} m. ${n} of ${MEM.length} memories found.`;sheet();$('go').textContent='Keep walking';$('again').hidden=false;$('lesson').hidden=!LEARNED.v;store('best',G.best)};
+$('pause').onclick=showMenu;addEventListener('visibilitychange',()=>{if(document.hidden&&G.on)showMenu()});
+const play=()=>{audio();G.on=true;$('menu').classList.add('off');$('stage').classList.add('play');$('go').blur();if(TOUCH&&!seen.m){seen.m=1;wantMotion(true)}else if(MO.on)MO.base=null};
+$('go').onclick=play;
+$('again').onclick=()=>{begin();play()};
+$('lesson').onclick=()=>{LEARNED.v=false;for(const k in CLEAN)delete CLEAN[k];begin();play()};
+function begin(){OFF=0;VISIT=0;G.falls=0;G.panic=0;G.ch=null;G.walk=0;G.shown=0;G.scene=null;G.hold=100;G.got=0;G.skyT=0;G.pulse=null;hU.uSt.value=0;G.fpOn=false;G.fp=0;G.brk=0;tipO=null;tipKey='';for(const k in seen)if(k!=='m')delete seen[k];openVoid(0,0);stream(0,true);spawn(0);sheet();$('lesson').hidden=!LEARNED.v}

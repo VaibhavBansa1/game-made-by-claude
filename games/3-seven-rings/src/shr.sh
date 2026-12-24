@@ -1,0 +1,1 @@
+cd /tmp/g5; node st.js $1 r 'g.SV=g.NEW();g.enter("c1");g.SCN.ph=3;at(0,.9,2.6,0);adv(100);adv(24,{x:0,y:1})' 'at(-2,.9,-9.5);adv(60);adv(30,{x:0,y:1})' 'at(-1.4,7.9,-45);adv(60);adv(40,{x:0,y:1})' 'g.backTo?.(4);const c=g.CP[4];g.place(c.p.clone().add(V(0,.9,0)),V(0,1,0),0);adv(60);adv(50,{x:0,y:1})' 2>&1 | grep -v "GPU stall\|LOG F"; python3 sh4.py r

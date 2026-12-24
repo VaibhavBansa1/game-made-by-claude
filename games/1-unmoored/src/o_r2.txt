@@ -1,0 +1,4 @@
+Under {"m":"182","d":[],"st":["Under@0s","Anger@32s"],"fp":"0","got":19,"mem":1,"hold":"100","panic":"0.00"}
+Under {"m":"486","d":[],"st":["Under@0s","Doubt@37s"],"fp":"0","got":39,"mem":3,"hold":"100","panic":"0.00"}
+Under {"m":"779","d":[],"st":["Under@0s","Panic@36s"],"fp":"0","got":61,"mem":6,"hold":"100","panic":"0.00"}
+Under {"m":"1080","d":[],"st":["Under@0s","Doubt@36s"],"fp":"0","got":80,"mem":8,"hold":"100","panic":"0.00"}

@@ -1,0 +1,1 @@
+{"m":"262","d":[],"st":["Calm@0s","Doubt@36s"],"fp":"0","got":32,"mem":3,"hold":"100","panic":"0.00"} learned=true

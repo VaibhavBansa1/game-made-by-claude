@@ -1,0 +1,1 @@
+{"m":"4560","d":[],"st":["Calm@0s","Doubt@33s","Under@73s","Noise@113s","Panic@158s","Quiet@196s","Anger@237s","Noise@279s","Doubt@324s","Noise@367s","Under@411s","Panic@449s","Doubt@485s","Under@527s","Panic@561s","Quiet@601s","Calm@642s","Doubt@682s"],"fp":"0","got":551,"mem":55,"hold":"100","panic":"0.00"}

@@ -1,0 +1,4 @@
+Panic {"m":"289","d":[],"st":["Panic@0s","Under@32s"],"fp":"0","got":36,"mem":3,"hold":"100","panic":"0.00"}
+Panic {"m":"596","d":[],"st":["Panic@0s","Under@38s"],"fp":"0","got":76,"mem":7,"hold":"100","panic":"0.00"}
+Panic {"m":"897","d":[],"st":["Panic@0s","Calm@37s"],"fp":"0","got":115,"mem":11,"hold":"100","panic":"0.00"}
+Panic {"m":"1195","d":[],"st":["Panic@0s","Calm@38s"],"fp":"0","got":159,"mem":15,"hold":"100","panic":"0.00"}

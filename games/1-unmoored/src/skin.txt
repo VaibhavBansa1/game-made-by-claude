@@ -1,0 +1,46 @@
+/* One person, three stages: a coat, then cracked plates, then unwound thread.
+   FORMS holds the distance in metres where each stage begins. Reorder or edit it freely. */
+const FORMS=[[0,0],[220,1],[480,2]];        // [from metres, stage]  0 coat, 1 plates, 2 threads
+Object.assign(hU,{uSt:{value:0},uRun:{value:0},uPx:U.uPx});
+const SKN=`uniform float uT,uSt;varying vec3 vN,vV,vL;varying float vLift,vU;
+ float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+ float ln1(float v,float w){float g=fwidth(v)+1e-4;return (1.-smoothstep(w,w+1.2,abs(fract(v-.5)-.5)/g))*clamp(.75/g,.0,1.);}
+ float stage(vec2 p){return uSt+(n2(p*34.)-.5)*1.2*(1.-abs(fract(uSt)*2.-1.));}`;
+const skin=(d={})=>new THREE.ShaderMaterial({uniforms:hU,defines:d,transparent:true,blending:THREE.NoBlending,side:THREE.DoubleSide,vertexShader:`attribute float aLift;uniform float uT,uI,uBreak,uRun;varying vec3 vN,vV,vL;varying float vLift,vU;
+ float h(float n){return fract(sin(n)*43758.5);}
+ void main(){vec3 p=position;vL=position;vLift=aLift;vU=uv.x;
+#ifdef SKIRT
+ float v=uv.y,a=uv.x*6.2832;p.xz*=1.+v*.10*sin(a*9.+1.)+v*.05*sin(uT*3.+a*4.);p.z+=v*v*(.05+uRun*.42)+v*v*sin(uT*4.2+a*2.+v*3.)*(.02+.05*uRun);p.y+=v*v*uRun*.16;p.x+=v*v*sin(uT*2.3+v*4.)*.05-v*v*.07;
+#endif
+ vec4 w=modelMatrix*vec4(p,1.);float sl=floor(w.y*14.);w.x+=(step(.95-.12*uI,h(sl+floor(uT*7.)))*(h(sl)-.5))*(.02+.16*uI+uBreak*.3);
+ vec4 m=viewMatrix*w;vV=normalize(-m.xyz);vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*m;}`,
+ fragmentShader:SKN+`void main(){float nv=abs(dot(normalize(vN),vV)),rim=pow(1.-nv,2.6),an=atan(vL.z,vL.x),r=length(vL.xz);
+ vec2 q=vec2(an*max(r,.035),vL.y);float st=stage(q);vec3 LINE=vec3(.62,.046,.036),c;
+ float g=fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2))+floor(uT*12.))*43758.5);
+#if defined(COAT)||defined(HOOD)||defined(SKIRT)
+ if(st>.5)discard;
+#endif
+#ifdef SKIRT
+ float v=vU,hem=.80+.2*n2(vec2(an*5.,1.))-.10*step(.6,n2(vec2(an*17.,7.)));if(vL.y<-hem*.70)discard;
+ float fo=ln1(an*4.4+sin(vL.y*7.)*.15,.45),he=smoothstep(.06,0.,vL.y+hem*.70);
+ c=vec3(.07,.004,.006)*(.6+.4*g)+LINE*(fo*.5+rim*.5+he*.8);if(!gl_FrontFacing)c*=.45;
+#elif defined(HOOD)
+ float o=length(vec2(vL.x/.070,(vL.y+.005)/.098));
+ if(vL.z<0.&&o<1.)c=vec3(.012,.001,.002);
+ else c=vec3(.075,.005,.006)*(.6+.4*g)+LINE*(ln1(vL.y*36.+sin(an*3.)*.35,.4)*.42+rim*.7+(vL.z<0.?smoothstep(.16,.0,o-1.)*1.1:0.));
+#else
+ if(st<.5)                                       // contour lines, like a map of someone
+  c=vec3(.075,.005,.006)*(.6+.4*g)+LINE*(ln1(vL.y*32.+sin(an*3.+vL.y*9.)*.45,.4)*.42+rim*.75);
+ else if(st<1.5){                                // plates: dark faces, light only in the cracks
+  vec2 u=q*vec2(17.,14.),i0=floor(u),f=u-i0,mg,mr;float md=9.;
+  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 b=vec2(x,y),o=vec2(h2(i0+b),h2(i0+b+7.)),d=b+o-f;float l=dot(d,d);if(l<md){md=l;mr=d;mg=b;}}
+  float e=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 b=mg+vec2(x,y),o=vec2(h2(i0+b),h2(i0+b+7.)),d=b+o-f;if(dot(mr-d,mr-d)>1e-4)e=min(e,dot(.5*(mr+d),normalize(d-mr)));}
+  float id=h2(i0+mg+3.);if(id<vLift*.95)discard;
+  float fw=fwidth(u.y)+1e-4,ck=1.-smoothstep(.008+fw*.35,.028+fw*1.2,e);c=vec3(.085,.005,.007)*(.5+id)+LINE*(ck*(.55+1.1*vLift)+rim*.28*id);}
+ else{                                           // thread wound round and round, coming loose
+  float t=vL.y*32.+an*(6./6.2832)+sin(vL.y*13.+an)*.5,k=floor(t);if(h2(vec2(k,3.))<vLift*.8)discard;
+  c=vec3(.05,.003,.005)+LINE*(ln1(t,.5)*(.22+.8*h2(vec2(k,9.)))+ln1(t*2.3+.3,.3)*.22+rim*.45);}
+#endif
+ gl_FragColor=vec4(c,1.);}`});
+const hM=skin(),mCoat=skin({COAT:1}),mHood=skin({HOOD:1}),mSkirt=skin({SKIRT:1});

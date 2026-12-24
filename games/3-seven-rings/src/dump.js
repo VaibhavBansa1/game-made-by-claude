@@ -1,0 +1,2 @@
+(async()=>{const fs=require('fs');const{b,p}=await require('./t.js')({width:320,height:200});const d=await p.evaluate(()=>{const g=game;g.SV=g.NEW();g.enter('c1');return{s:g.ST,h:g.HOLES,r:g.ROOMS}});
+let t=d.s.length+'\n'+d.s.map(a=>a.map(v=>+v.toFixed(4)).join(' ')).join('\n')+'\n'+d.h.length+'\n'+d.h.map(a=>a.join(' ')).join('\n')+'\n'+d.r.length+'\n'+d.r.map(a=>a.join(' ')).join('\n')+'\n';fs.mkdirSync('/tmp/g5/bake',{recursive:true});fs.writeFileSync('/tmp/g5/bake/scene.txt',t);console.log(d.s.length,'blocks',d.h.length,'holes',d.r.length,'rooms');await b.close()})()

@@ -1,0 +1,5 @@
+// door, then jump up the steps, from the play camera
+(async()=>{const fs=require('fs');const[w,h]=process.argv[2].split('x').map(Number);const{b,p}=await require('./t.js')({width:w,height:h},w<h);await p.waitForFunction('game.SG.ready');
+const r=await p.evaluate(()=>{const g=game,G=g.G,V=g.V;g.stop();g.SV=g.NEW();g.enter('c1');g.SCN.ph=3;g.closeMenu();g.C.menu=0;document.querySelector('#hud').style.display='none';const o=[];const at=(x,y,z,yaw=0)=>{g.place(V(x,y,z),V(0,1,0),yaw);G.fade=0;G.bot={x:0,y:0};for(let i=0;i<70;i++)g.advance(1/60)};const film=(n,e,f)=>{for(let i=0;i<n;i++){f&&f(i);g.advance(1/60);if(i%e==0){g.draw();o.push(document.querySelector('#c').toDataURL('image/jpeg',.9))}}};
+at(0,.9,-1);G.bot={x:0,y:1};film(60,10);at(0,.9,-21.6);G.bot={x:0,y:1};film(6,1e9);at(0,.9,-29);G.bot={x:0,y:1};film(60,10,i=>{if(i==8||i==30)g.jump()});return o});
+r.forEach((u,i)=>fs.writeFileSync(`/tmp/g5/w_${i}.jpg`,Buffer.from(u.split(',')[1],'base64')));console.log(r.length);await b.close()})()

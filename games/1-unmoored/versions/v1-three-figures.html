@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Unmoored</title>
+<meta name="claude:search" content="A playable 3D browser game built with three.js, made for a phone held upright. You guide a glowing red figure through an endless void, a mind falling apart, made of particles and thin lines. Tilt the phone and the world tips, walk and the figure walks, shake hard and everything shatters. Third-person surreal platformer with first-person panic moments, also playable with a keyboard or on-screen buttons.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#04060a;color:#e4f6fb;font:400 16px/1.5 "Chakra Petch",system-ui,sans-serif;overscroll-behavior:none}
+body{display:grid;place-items:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#stage{position:relative;width:min(100vw,62vh);width:min(100vw,62dvh);height:100vh;height:100dvh;overflow:hidden;background:#04060a}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;inset:0;pointer-events:none;padding:calc(14px + env(safe-area-inset-top)) 16px 0;opacity:0;visibility:hidden;transition:opacity .6s}
+.play #hud{opacity:1;visibility:visible}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#chap{font-weight:600;font-size:19px;line-height:1.2}
+#hold{font-size:14px;color:#a9cbd5;white-space:pre}
+#bar{width:132px;max-width:100%;height:3px;background:#17323b;margin-top:6px}
+#bar i{display:block;height:100%;background:#ff3326;transform-origin:left}
+#right{display:flex;gap:8px;flex:none}
+#hud button{pointer-events:auto;height:44px;min-width:44px;background:#0a141cb8;border:1px solid #2c5764;color:#d5f3fa;border-radius:4px;padding:0 10px;font:400 14px/1 "Chakra Petch",system-ui,sans-serif;cursor:pointer;touch-action:none;white-space:nowrap}
+#stage:not(.touch) #mode{display:none}
+#hud svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:2}
+#fps{font-size:13px;color:#7fa3ae;text-align:right;margin-top:4px}
+#line{position:absolute;left:20px;right:20px;top:20%;text-align:center;font-size:20px;line-height:1.3;opacity:0;transition:opacity .5s;text-shadow:0 0 14px #04050b,0 0 4px #04050b;text-wrap:balance}
+#line.on{opacity:1}
+.pad{position:absolute;pointer-events:auto;touch-action:none;border:1px solid #7fdcf066;border-radius:50%;background:#0a141c4d;display:none}
+.pad i{position:absolute;left:50%;top:50%;width:38%;height:38%;margin:-19%;border-radius:50%;background:#bfeefa55;border:1px solid #bfeefa99}
+.pad span{position:absolute;left:0;right:0;bottom:100%;margin-bottom:4px;text-align:center;font-size:13px;color:#a9cbd5}
+#walk{left:18px;bottom:calc(30px + env(safe-area-inset-bottom));width:128px;height:128px}#walk i{background:#ff332688;border-color:#ff8a80}
+#tilt{right:18px;bottom:calc(136px + env(safe-area-inset-bottom));width:92px;height:92px}
+#hud #jump{position:absolute;right:18px;bottom:calc(30px + env(safe-area-inset-bottom));width:92px;height:76px;border-radius:38px;font-size:16px;display:none}
+#hud #shake{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(30px + env(safe-area-inset-bottom));display:none}
+.touch:not(.motion) .pad{display:block}.touch:not(.motion) #jump,.touch:not(.motion) #shake{display:block!important}
+#menu{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:24px 24px calc(30px + env(safe-area-inset-bottom));background:linear-gradient(0deg,#04050bf5 0%,#04050bd9 45%,#04050b00 80%);transition:opacity .6s}
+#menu.off{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+h1{font-weight:600;font-size:46px;line-height:1.05;margin:0 0 10px}
+#menu p{margin:0 0 14px;max-width:52ch;color:#c6dfe6}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.row button{font:600 18px/1 "Chakra Petch",system-ui,sans-serif;min-height:52px;padding:0 26px;background:#ff3326;color:#120302;border:0;border-radius:3px;cursor:pointer}
+.row #again{background:none;border:1px solid #2c5764;color:#d5f3fa;font-size:16px;padding:0 18px}
+.row button:disabled{background:#3b2320;color:#c9a19c}
+[hidden]{display:none!important}
+label{display:flex;align-items:center;gap:9px;min-height:44px;color:#c6dfe6;cursor:pointer}
+input{width:20px;height:20px;accent-color:#ff3326}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+<div id="stage">
+<canvas id="c" aria-label="Game view"></canvas>
+<div id="hud">
+  <div class="top">
+    <div><div id="chap">Calm</div><div id="hold"></div><div id="bar"><i></i></div></div>
+    <div><div id="right"><button id="mode">Use motion</button><button id="snd" aria-label="Sound on or off"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wave" d="M16 9q3 3 0 6M19 6q6 6 0 12"/></svg></button><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div><div id="fps"></div></div>
+  </div>
+  <div id="line" role="status"></div>
+  <div id="walk" class="pad"><span>Walk</span><i></i></div>
+  <div id="tilt" class="pad"><span>Tilt</span><i></i></div>
+  <button id="jump">Jump</button>
+  <button id="shake">Hold to shake</button>
+</div>
+<div id="menu">
+  <h1>Unmoored</h1>
+  <p id="txt">You are the red light in a mind that is coming apart. The further you walk, the less it holds. Where particles rise like amber rain, do not jump.</p>
+  <p id="how"></p>
+  <div class="row"><button id="go" disabled>Loading</button><button id="again" hidden>Start over</button><label><input type="checkbox" id="calm"> Less motion</label></div>
+</div>
+</div>
+<script type="module">
+const $=i=>document.getElementById(i);
+let THREE;
+try{ THREE=await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js'); }
+catch(e){ $('go').textContent='Could not load'; $('txt').textContent='The 3D library did not load. Check your connection and reload the page.'; throw e; }
+
+/* ---------- settings ---------- */
+const TOUCH=matchMedia('(pointer:coarse)').matches, LOW=TOUCH||(navigator.hardwareConcurrency||8)<=4;
+const DENS=LOW?.5:1;                       // particle density
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), mix=(a,b,t)=>a+(b-a)*t;
+const ss=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
+let seed=20771; const R=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}, RR=(a,b)=>a+(b-a)*R();
+if(TOUCH)$('stage').classList.add('touch');
+$('how').textContent=TOUCH?'Walk with the phone in your hand and the figure walks. Tilt it and the world tips. Tap to jump. Shake hard and everything breaks. Clear some space around you first, or switch to on-screen buttons at any time.':'Walk with W A S D. Tilt the world with the arrow keys. Jump with Space. Hold X to shake everything apart.';
+$('calm').checked=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- the void ----------
+   Endless. The path is written a little ahead of you and forgotten behind you.
+   Physics runs in a flat, sane space: x sideways, y up, s forward. The shaders
+   fold, tilt and flatten that space around the player, so the ground under the
+   feet is always honest even when the rest of the world is not. */
+const ST=[
+  {n:'Calm', c1:[.16,.66,.86],c2:[.74,.93,1.0],say:'Everything is where you left it.',g:1,obs:0,mv:0,w:1.1},
+  {n:'Doubt',c1:[.10,.62,.74],c2:[.62,.98,.92],say:'Was the floor always this way up?',g:1,obs:.35,mv:0,w:1},
+  {n:'Noise',c1:[.20,.54,.86],c2:[.80,.90,1.0],say:'Keep moving. It is letting go behind you.',g:1,obs:.5,mv:.35,w:.95},
+  {n:'Panic',c1:[.24,.46,.92],c2:[.80,.82,1.0],say:'The way ahead is still being decided.',g:1,obs:.75,mv:.4,w:.85},
+  {n:'Quiet',c1:[.34,.62,.80],c2:[.95,.98,1.0],say:'Almost nothing left. Even you weigh less.',g:.62,obs:.2,mv:.2,w:1}];
+const P=[],HINGES=[],FRAC=[],ZONES=[],STG=[];
+let OFF=0;                                   // distance already walked before this stretch of void
+const depthI=s=>{const d=s-OFF;return d<700?clamp(d/700):.88+.12*Math.cos((d-700)/90)};
+const stageAt=s=>{let r=STG[0];for(const g of STG)if(g.s<=s)r=g;return r};
+const zoneAt=(a,b,m=9)=>{const z=ZONES.find(z=>a>=z[0]+m&&b<=z[1]-m);return z?z[2]:null};
+const pathAt=s=>{let b=null;for(const p of P)if(!p.block&&p.s0<=s)b=p;return b||P[0]};
+const TURN=[[-1,0],[0,1],[1,0],[0,-1],[-1,0],[0,2]];
+const gen={s:0,x:0,y:0,since:0,sinceF:0,turn:0,n:0,end:0,k:-1,ck:0};
+function put(len,w,o={}){const p={x:gen.x,y:gen.y,s0:gen.s,s1:gen.s+len,w,kind:0,amp:0,ph:0,disp:0,...o};P.push(p);emit(p);gen.s+=len;return p}
+function newStage(k){
+  const s=gen.s;gen.k=k;gen.end=s+150;STG.push({s,k});
+  if(STG.length===1&&s<100)ZONES.push([62,136,'iso']);
+  else{ZONES.push([s+18,s+76,'iso']);if(k===1||R()<.6)ZONES.push([s+94,s+140,'side'])}
+}
+function openVoid(s,k){                       // start a fresh stretch
+  P.length=HINGES.length=FRAC.length=ZONES.length=STG.length=0;dropChunks();
+  Object.assign(gen,{s,since:0,sinceF:0,ck:Math.floor((s-60)/CL)});
+  newStage(k);gen.s=s-14;put(k?40:54,7);
+}
+function grow(){                              // one more piece of path
+  const s=gen.s;if(s>gen.end){const o=STG.length<5&&OFF===0?Math.min(4,gen.k+1):1+Math.floor(R()*4);newStage(o===gen.k?1+(o%4):o)}
+  const T=ST[gen.k],I=depthI(s),side=zoneAt(s,s+14,4)==='side';
+  gen.n++;gen.since++;gen.sinceF++;
+  if(gen.sinceF>=5&&s-OFF>120&&!side){         // a place where jumping breaks gravity
+    gen.sinceF=0;gen.s+=RR(2.2,3);gen.x+=RR(-1,1);
+    if(I>.5&&gen.gift){gen.gift=0;const a=put(13,5);gen.s+=15;gen.y-=.5;put(18,7);FRAC.push({s0:a.s1-7,s1:a.s1+.6,gift:true})}
+    else{gen.gift=1;const w=mix(5,3.8,I),a=put(11,w);put(3.6,w,{kind:3});const c=put(11,w);FRAC.push({s0:a.s1-5,s1:c.s0+4,gift:false})}
+    return;
+  }
+  const g=RR(1.8,mix(2.8,4,I)),e=s;gen.s+=g;
+  if(gen.since>=2&&!side&&s-OFF>44){            // the plane folds here
+    gen.since=0;const t=TURN[gen.turn++%TURN.length];HINGES.push({s:e+g/2,x:gen.x,y:gen.y,pitch:t[0]*Math.PI/2,roll:t[1]*Math.PI/2})}
+  gen.x+=side?0:RR(-1,1)*mix(1.2,2.6,I);gen.y+=RR(-.7,.7);
+  const ob=!!T.obs&&R()<T.obs,len=ob?RR(14,18):RR(mix(12,9,I),mix(17,12,I)),w=mix(5.2,3.2,I)*RR(.92,1.12)*T.w,z=zoneAt(gen.s,gen.s+len),o={};
+  if(z&&gen.n%2)o.disp=z==='iso'?13:-11;       // only touches when depth is flattened away
+  else if(!ob&&!side&&R()<T.mv){o.amp=RR(.5,1.2)*I;o.ph=RR(0,6)}
+  const p=put(len,w,o);
+  if(ob){const n=len>16&&R()<.5?2:1;let q=p.s0+RR(5.5,6.5);for(let i=0;i<n;i++){const h=R()<.6?RR(.9,1.25):RR(2,2.5),d=RR(1.3,2),full=side||R()<.5,bw=full?p.w:p.w*.6;
+    const b={x:p.x+(full?0:(R()<.5?-1:1)*p.w*.2),y:p.y+h,s0:q,s1:q+d,w:bw,kind:0,amp:0,ph:0,disp:p.disp,block:true,h};P.push(b);emit(b);q+=d+3.4;if(q+d>p.s1-4)break}}
+}
+
+/* ---------- geometry: particles, lines and dark slabs that hide what is behind them ---------- */
+const CL=40,bufs=new Map(),live=new Map();let cur=null,nPts=0;
+const mk=()=>({p:[],r:[],m:[],z:[]});
+const ck=s=>{const i=cur??Math.floor(s/CL);let b=bufs.get(i);if(!b)bufs.set(i,b={pt:mk(),ln:mk(),sf:mk(),bx:mk(),hx:mk()});return b};
+const pt=(x,y,s,m,c)=>{const b=ck(s).pt;b.p.push(x,y,s);b.r.push(R(),R(),R(),c??R());b.m.push(m[0],m[1],m[2],m[3])};
+const ln=(a,b,m,c,step=2)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),k=Math.max(1,Math.ceil(L/step)),q=ck((a[2]+b[2])/2).ln;
+  for(let i=0;i<k;i++){const r0=R(),r1=R(),r2=R(),c1=c??R();for(let e=0;e<2;e++){const t=(i+e)/k;q.p.push(mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t));q.r.push(r0,r1,r2,c1);q.m.push(m[0],m[1],m[2],m[3])}}
+  for(let i=0,n=L*7*DENS*(c>.7?1:.35);i<n;i++){const t=R(),j=.035;pt(mix(a[0],b[0],t)+RR(-j,j),mix(a[1],b[1],t)+RR(-j,j),mix(a[2],b[2],t)+RR(-j,j),m,.6+.35*R())}};   // grain along every line
+const rect=(a,b,c,d,m,k,st)=>{ln(a,b,m,k,st);ln(b,c,m,k,st);ln(c,d,m,k,st);ln(d,a,m,k,st)};
+// one prism: centre of its top face, size, and a turn
+const prism=(hex,x,y,s,w,h,d,m,yaw=0)=>{const c=ck(s),b=hex?c.hx:c.bx;b.p.push(x,y,s);b.z.push(w,h,d,yaw);b.r.push(R(),R(),R(),R());b.m.push(m[0],m[1],m[2],m[3])};
+// cut a rectangle into uneven pieces, and cut some of those again
+function split(x0,s0,x1,s1,min,out){const w=x1-x0,l=s1-s0,big=Math.max(w,l);
+  if(big<min*1.7||(big<min*3.4&&R()<.32)){out.push([x0,s0,x1,s1]);return out}
+  const r=RR(.3,.7);if(w>l*RR(.8,1.25)){const c=x0+w*r;split(x0,s0,c,s1,min,out);split(c,s0,x1,s1,min,out)}else{const c=s0+l*r;split(x0,s0,x1,c,min,out);split(x0,c,x1,s1,min,out)}return out}
+const HX=.56;
+function hexes(x0,s0,x1,s1,f){const dx=HX*1.5,dz=HX*Math.sqrt(3);let i=0;for(let x=x0+HX*.5;x<x1+HX*.3;x+=dx,i++)for(let z=s0+(i%2?dz/2:0)+HX*.4;z<s1+HX*.2;z+=dz)f(x,z)}
+let form=3;
+function emit(p){
+  const m=[p.amp,p.ph,p.disp,p.kind],L=p.s1-p.s0,x0=p.x-p.w/2,x1=p.x+p.w/2,y=p.y;
+  if(p.kind===3){                              // looks like a hole, holds if you trust it
+    for(let i=0;i<900*DENS;i++)pt(RR(x0,x1),y-R()*.1,RR(p.s0,p.s1),m);
+    for(let i=0;i<7;i++){const s=RR(p.s0,p.s1);ln([x0,y,s],[x1,y,s],m,.9,.4)}return}
+  const cells=p.cells=[];
+  if(p.block){                                 // an obstacle is a fist of merged pieces
+    const hex=R()<.45;
+    if(hex)hexes(x0,p.s0,x1,p.s1,(x,z)=>prism(1,x,y-R()*.14,z,HX,p.h+.4,HX,m));
+    else for(const c of split(x0,p.s0,x1,p.s1,.6,[]))prism(0,(c[0]+c[2])/2,y-R()*.16,(c[1]+c[3])/2,c[2]-c[0],p.h+.4,c[3]-c[1],m);
+    for(let i=0;i<4;i++){const sz=RR(.4,.9);prism(0,RR(x0,x1),y-RR(.25,p.h*.8),R()<.5?p.s0-.02:p.s1+.02,sz*1.3,RR(.3,.8),sz*.5,m,RR(-.2,.2))}
+    for(let i=0;i<120*DENS;i++)pt(RR(x0,x1),y-R()*p.h,R()<.5?p.s0-.03:p.s1+.03,m);return}
+  // which shape grows this platform: cuboids, hexagon columns, or one turning into the other
+  const kind=form++%5,cutAt=kind===3?p.s0+L*RR(.35,.65):kind===1||kind===4?p.s0:p.s1,mid=(p.s0+p.s1)/2,ns=R()*99;
+  const deep=(x,z)=>{const e=1-Math.max(Math.abs(x-p.x)/(p.w/2+.6),Math.abs(z-mid)/(L/2+.6));return .5+Math.pow(Math.max(0,e),.7)*RR(1.2,5.2)};
+  const lift=(x,z)=>.10*Math.sin(x*1.3+ns)+.12*Math.sin(z*.8+ns*2)+RR(-.15,.13)-.08;
+  if(cutAt>p.s0+.5)for(const c of split(x0,p.s0,x1,cutAt,L>30?1.1:.85,[])){const x=(c[0]+c[2])/2,z=(c[1]+c[3])/2,dy=lift(x,z);cells.push([x,z,(c[2]-c[0])/2,(c[3]-c[1])/2,dy]);prism(0,x,y+dy,z,c[2]-c[0],deep(x,z),c[3]-c[1],m)}
+  if(cutAt<p.s1-.5)hexes(x0,cutAt,x1,p.s1,(x,z)=>{const dy=lift(x,z);cells.push([x,z,HX*.86,HX*.86,dy]);prism(1,x,y+dy,z,HX,deep(x,z)*1.2,HX,m);if(R()<.22){const r=HX*RR(.3,.6);prism(R()<.6?1:0,x+RR(-.2,.2),y+dy+RR(.02,.07),z+RR(-.2,.2),r,.5,r,m,R()<.5?0:.5)}});
+  // broken outline: pieces that sit lower, stick out and cut into their neighbours
+  for(let i=0,n=(L+p.w)*1.5;i<n;i++){const end=R()<p.w/(L+p.w),sd=R()<.5?-1:1,hex=cutAt<p.s1-.5&&R()<.6,q=RR(.35,1.15);
+    const x=end?RR(x0,x1):p.x+sd*(p.w/2+RR(-.15,.5)),z=end?(sd<0?p.s0-RR(-.1,.35):p.s1+RR(-.1,.35)):RR(p.s0,p.s1);
+    prism(hex?1:0,x,y-RR(.28,1.6),z,hex?HX*RR(.6,1):q*RR(.7,1.5),RR(.3,2.6),hex?HX*RR(.6,1):q*RR(.7,1.5),m,hex?0:(R()<.7?0:RR(-.5,.5)))}
+  for(let i=0;i<L*.5;i++){const q=RR(.12,.34);prism(R()<.4?1:0,RR(x0-1.6,x1+1.6),y-RR(1.5,7),RR(p.s0,p.s1),q,RR(.15,.7),q,m,RR(0,3))}      // crumbs hanging underneath
+  for(let i=0,k=L*p.w*20*DENS;i<k;i++)pt(RR(x0,x1),y+.06+R()*R()*R()*.4,RR(p.s0,p.s1),m,R()*.85);
+  for(let i=0,k=L*80*DENS;i<k;i++)pt(R()<.5?(R()<.5?x0:x1)+RR(-.4,.4):RR(x0,x1),y-Math.pow(R(),2)*6,RR(p.s0,p.s1),m,R()*.6);
+  for(let i=0;i<L*.4;i++){const X=RR(x0,x1),s=RR(p.s0,p.s1);ln([X,y-1,s],[X,y-RR(2,7),s],m,R()*.35,.9)}
+}
+// the height of the piece under a point
+function relief(p,x,s){if(!p||!p.cells)return 0;for(const c of p.cells)if(Math.abs(x-c[0])<=c[2]&&Math.abs(s-c[1])<=c[3])return c[4];return 0}
+// a building is a mass that kept growing out of itself
+// scenery never grows into the walking lane
+const solidAt=(hex,x,y,s,w,h,d,m,yaw=0)=>{const b=pathAt(s),e=pathAt(s+d/2),a=pathAt(s-d/2),hw=(hex?w:w/2)*(yaw?1.4:1),lo=Math.min(a.x,b.x,e.x)-5.2,hi=Math.max(a.x,b.x,e.x)+5.2;
+  if(y>b.y-3.5&&y-h<b.y+13&&x+hw>lo&&x-hw<hi){if(x>=b.x)x=hi+hw;else x=lo-hw}prism(hex,x,y,s,w,h,d,m,yaw)};
+function mass(X,top,s,w,d,h,m){
+  const hex=R();
+  if(hex<.34){const r=RR(.7,1.5),n=Math.ceil(w/r/1.5),k=Math.ceil(d/r/1.73);for(let i=0;i<n;i++)for(let j=0;j<k;j++){if(R()<.12)continue;const x=X-w/2+i*r*1.5,z=s-d/2+j*r*1.732+(i%2?r*.866:0);solidAt(1,x,top-Math.pow(R(),1.6)*h*.55,z,r,h*RR(.6,1.1),r,m)}}
+  else{solidAt(0,X,top-h*.12,s,w*.62,h,d*.62,m);
+    let px=X,pz=s,py=top,pw=w*.6,pd=d*.6;for(let i=0;i<13;i++){const k=RR(.35,.8),a=pw*k+.3,b=pd*k+.3;const nx=px+(R()<.5?-1:1)*pw*RR(.2,.6),nz=pz+(R()<.5?-1:1)*pd*RR(.2,.6),ny=top-R()*h*.75;
+      solidAt(R()<.12?1:0,nx,ny,nz,a,RR(.6,h*.4),b,m,R()<.12?RR(-.6,.6):0);if(R()<.45){px=nx;pz=nz;pw=Math.max(1.2,a);pd=Math.max(1.2,b)}else{px=X;pz=s;pw=w*.7;pd=d*.7}}}
+}
+// memories around the path: blocks of city, stairs, windows, doorways you walk through
+function scenery(i){
+  cur=i;const S0=i*CL;
+  for(let j=0;j<6;j++){const s=S0+(j+.5)*CL/6,I=depthI(s),b=pathAt(s);
+    for(const sd of[-1,1]){if(R()<.12)continue;
+      const m=[0,0,0,R()<I*.6?2:1],w=RR(4,9),d=RR(4,8),X=b.x+sd*(RR(7.5,11)+w/2+(R()<.45?RR(6,20):0)),top=b.y+(R()<.7?RR(-9,1.5):RR(2,11)),y0=top-RR(9,20);
+      mass(X,top,s,w,d,top-y0,m);
+      for(let q=0,k=1000*DENS;q<k;q++)pt(X+RR(-w,w)*.62,mix(top+.6,y0,Math.pow(R(),1.7)),s+RR(-d,d)*.62,m,R()*.9);
+    }
+    if(R()<.42){const sd=R()<.5?-1:1,m=[0,0,0,1],w=RR(1.8,3),X=b.x+sd*RR(5,7.5)-w/2,y=b.y+RR(-5,3.5),n=9,u=R()<.7?1:-1;   // stairs that go nowhere
+      let sk=0;for(let q=0;q<n;q++){if(R()<.12)continue;sk+=RR(-.22,.22);const a=y+q*.45*u,c=s-3+q*.6;prism(0,X+w/2+sk,a,c+.3,w*RR(.7,1.15),RR(.45,1.1),.62,m);for(let k=0;k<22*DENS;k++)pt(X+R()*w,a-R()*.45,c-.01,m,.3+R()*.4)}}
+    if(R()<.3){const sd=R()<.5?-1:1,m=[0,0,0,1],X=b.x+sd*RR(5,12),y=b.y+RR(1,9),w=RR(1.4,2.6);
+      const j=()=>RR(-.3,.3);rect([X+j(),y+j(),s],[X+w+j(),y+j(),s+j()],[X+w+j(),y+w*1.3+j(),s],[X+j(),y+w*1.3+j(),s+j()],m,.95,2);ln([X+w*RR(.3,.7),y,s],[X+w*RR(.3,.7),y+w*1.3,s],m,.6)}
+  }
+  // the parts of the mind too large to walk around: cliffs either side, and weight hanging overhead
+  for(const sd of[-1,1]){const s=S0+RR(6,34),b=pathAt(s),w=RR(13,20),m=[0,0,0,1],top=b.y+RR(8,30),h=RR(38,60);mass(b.x+sd*(RR(17,26)+w/2),top,s,w,RR(12,18),h,m);
+    for(let q=0;q<1100*DENS;q++)pt(b.x+sd*RR(16,40),top-R()*h,s+RR(-9,9),m,R()*.8)}
+  if(R()<.6){const s=S0+RR(8,32),b=pathAt(s);mass(b.x+RR(-6,6),b.y+RR(42,50),s,RR(12,18),RR(9,14),RR(15,19),[0,0,0,1])}
+  const s=S0+RR(6,30);if(s-OFF>20&&zoneAt(s,s,-6)!=='side'){const b=pathAt(s),k=3+Math.floor(R()*3),m=[0,0,0,1];
+    for(let q=0;q<k;q++){const w=3.3+q*.3,h=5+q*.4,S=s+q*.8;const j=()=>RR(-.35,.35)*(1+q*.4);rect([b.x-w-Math.abs(j()),b.y-1.5+j(),S],[b.x+w+Math.abs(j()),b.y-1.5+j(),S],[b.x+w+j(),b.y+h+j(),S+j()],[b.x-w+j(),b.y+h+j(),S+j()],m,.93,.9)}}
+  cur=null;
+}
+const arr=(b,g)=>{g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(b.p),3));g.setAttribute('aRnd',new THREE.BufferAttribute(new Float32Array(b.r),4));g.setAttribute('aMeta',new THREE.BufferAttribute(new Float32Array(b.m),4));return g};
+const shuffle=b=>{const n=b.p.length/3,sw=(a,i,j)=>{const t=a[i];a[i]=a[j];a[j]=t};for(let i=n-1;i>0;i--){const j=Math.floor(R()*(i+1));for(let c=0;c<3;c++)sw(b.p,i*3+c,j*3+c);for(let c=0;c<4;c++){sw(b.r,i*4+c,j*4+c);sw(b.m,i*4+c,j*4+c)}}};
+function finishChunk(i){
+  scenery(i);const b=ck(i*CL+1);shuffle(b.pt);bufs.delete(i);
+  const o=[new THREE.Mesh(instGeo(b.bx,boxG),mI),new THREE.LineSegments(arr(b.ln,new THREE.BufferGeometry()),mL),new THREE.Points(arr(b.pt,new THREE.BufferGeometry()),mP),new THREE.Mesh(instGeo(b.hx,hexG),mI)];
+  o.forEach((m,k)=>{m.frustumCulled=false;m.renderOrder=k%3;scene.add(m)});const n=b.pt.p.length/3;nPts+=n;live.set(i,{o,n});
+}
+const freeChunk=(i,c)=>{for(const m of c.o){scene.remove(m);m.geometry.dispose()}nPts-=c.n;live.delete(i)};
+function dropChunks(){for(const[i,c]of[...live])freeChunk(i,c);bufs.clear()}
+const AHEAD=112;
+function stream(s,all){                       // keep the void written ahead, forget it behind
+  for(let n=0;n<(all?99:1);n++){
+    if(gen.ck*CL>s+AHEAD)break;
+    while(gen.s<(gen.ck+1)*CL+24)grow();
+    finishChunk(gen.ck++);
+  }
+  for(const[i,c]of[...live])if((i+1)*CL<s-90)freeChunk(i,c);
+  if(P.length>70){const k=s-150;const cut=(a,f)=>{let n=0;while(n<a.length-1&&f(a[n])<k)n++;if(n)a.splice(0,n)};cut(P,p=>p.s1);cut(HINGES,h=>h.s);cut(FRAC,f=>f.s1);cut(ZONES,z=>z[1])}
+}
+
+/* ---------- shaders ---------- */
+const NOISE=`
+float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){return vn(p)*.55+vn(p*2.1+7.)*.28+vn(p*4.3+3.)*.17;}`;
+const U={uP:{value:new THREE.Vector3()},uT:{value:0},uI:{value:0},uTilt:{value:new THREE.Vector3()},uShard:{value:.1},uCol:{value:-99},uForm:{value:100},uOrtho:{value:0},uBreak:{value:0},
+  uStretch:{value:0},uSway:{value:0},uTwist:{value:0},uH:{value:[0,1,2,3].map(()=>new THREE.Vector4(0,0,0,0))},uHA:{value:[0,1,2,3].map(()=>new THREE.Vector2())},
+  uC1:{value:new THREE.Vector3(...ST[0].c1)},uC2:{value:new THREE.Vector3(...ST[0].c2)},uPS:{value:600},uPx:{value:1},uCamD:{value:8},uWalk:{value:0},uGrav:{value:0}};
+const WARP=`
+uniform vec3 uP;uniform float uT,uI,uCol,uForm,uOrtho,uBreak,uStretch,uSway,uTwist,uPS,uPx,uCamD,uWalk,uGrav;
+uniform vec3 uTilt;uniform vec4 uH[4];uniform vec2 uHA[4];
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+vec3 fold(vec3 r,float s,int i){
+  bool on=i<2?s>uH[i].z:s<uH[i].z;
+  if(on&&uH[i].w>.5){vec3 c=uH[i].xyz-uP;r-=c;r.zy=rot(uHA[i].x)*r.zy;r.xy=rot(uHA[i].y)*r.xy;r+=c;}
+  return r;}
+vec3 warp(vec3 p){
+  vec3 r=p-uP;float s=p.z;
+  r=fold(r,s,1);r=fold(r,s,0);r=fold(r,s,3);r=fold(r,s,2);
+  float a=length(r),k=smoothstep(5.,60.,a);
+  r.x+=uSway*k*14.;r.xy=rot(uTwist*k*sign(r.z))*r.xy;
+  r*=1.+uStretch*k;r.zy=rot(-uTilt.x)*r.zy;r.xy=rot(-uTilt.y)*r.xy;return r;}
+`;
+const vert=WARP+`
+attribute vec4 aRnd,aMeta;
+varying float vA,vK,vC,vD,vF,vRed;varying vec3 vW;
+void main(){
+  vec3 p=position;float kd=aMeta.w,rw=aRnd.w;bool env=kd>.5&&kd<2.5,fr=kd>2.5;
+  vec3 q=aRnd.xyz-.5;float Ip=clamp(uI+(p.z-uP.z)*.0012,0.,1.);
+  p.x+=aMeta.x*sin(uT*.9+aMeta.y);
+  if(kd>1.5&&kd<2.5)p.z=2.*uP.z-p.z;             // these slide away with you instead of past you
+  if(env)p.y-=uOrtho*13.*smoothstep(2.,6.,p.x-uP.x);
+  float ds=p.z-uP.z,b,f;
+  if(env){b=Ip*(.25+.25*sin(uT*.35+aRnd.x*6.28));f=smoothstep(uForm*1.2,uForm*1.2+50.,ds+rw*20.);}
+  else{b=1.-smoothstep(uCol-1.,uCol+6.,p.z+(aRnd.x-.5)*4.);f=smoothstep(uForm,uForm+34.,ds+(aRnd.y-.5)*22.);}
+  vW=p;
+  vec3 dd=aMeta.z>0.?vec3(-.577,-.577,.577):vec3(-1.,-.1,0.);
+  p+=dd*abs(aMeta.z)*(1.-smoothstep(.5,.97,uOrtho));
+  float k=max(b,f);
+#ifndef SRF
+  p+=q*k*k*(env?12.:10.);
+  p.y+=b*b*(aRnd.z<uI*1.1?1.:-1.)*(env?2.:11.)*(.4+rw);
+  p.y+=uBreak*uBreak*(2.+aRnd.y*24.);p+=q*uBreak*12.;
+#endif
+#ifdef PTS
+  float j=(env?.10:.02)+Ip*(env?.5:.12);
+  p+=j*vec3(sin(uT*.8+aRnd.x*40.),sin(uT*.7+aRnd.y*40.),sin(uT*.6+aRnd.z*40.));
+  if(fr)p.y+=pow(fract(uT*.22+aRnd.x),1.4)*4.5*(1.-.7*smoothstep(7.,1.,abs(ds))*step(.4,aRnd.y));
+#endif
+  vec3 r=warp(p);
+  vec4 cp=projectionMatrix*viewMatrix*vec4(r.x,r.y,-r.z,1.);
+  float d=length(r);vD=d;vK=max(k,uBreak*.9);vC=rw;vF=kd;
+  vRed=.34/(1.+d*d*.4);
+  vA=exp(-d*d/(env?6200.:7000.))*(1.-b*(env?.5:.92))*(1.-f*.45);
+  vA*=smoothstep(.12,.5,cp.w/uCamD)*(1.-uBreak*.35);
+#ifdef PTS
+  float sz=(env?.048:.034)*(.6+aRnd.z*1.1)*(fr?1.5:1.)*uPS/cp.w;
+  float mn=1.15*uPx;vA*=min(1.,sz*sz/(mn*mn)+.18);
+  gl_PointSize=clamp(sz,mn,7.*uPx);
+#endif
+  gl_Position=cp;
+}`;
+const COL=`uniform vec3 uC1,uC2;varying float vA,vK,vC,vD,vF,vRed;varying vec3 vW;const vec3 RED=vec3(1.,.07,.05),WARN=vec3(1.,.72,.2);`;
+const fragP=COL+`void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;
+  vec3 c=mix(uC1,uC2,vC*vC);if(vF>2.5)c=WARN*1.4;
+  c=c*(.55+.9*step(.93,vC)+.6*vC)+RED*vRed*.9;gl_FragColor=vec4(c*vA*smoothstep(.5,.1,d),1.);}`;
+const fragL=COL+`void main(){vec3 c=mix(uC1*1.15,uC2,vC*vC*.6);if(vF>2.5)c=WARN;float env=step(.5,vF)*step(vF,2.5);
+  c=c*(.05+vC*vC*mix(1.7,1.15,env))+RED*vRed*.6;gl_FragColor=vec4(c*vA*(1.-vK*.45),1.);}`;
+const mat=(def,fs,o)=>new THREE.ShaderMaterial({uniforms:U,vertexShader:vert,fragmentShader:fs,defines:{[def]:1},side:THREE.DoubleSide,...o});
+const ADD={transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor};
+const mP=mat('PTS',fragP,ADD),mL=mat('LIN',fragL,ADD),mS=null;
+// merged masses: every platform and building is a pile of prisms, each one its own chunk
+const vertI=WARP+`
+attribute vec2 aE;attribute vec3 iPos;attribute vec4 iSize,aRnd,aMeta;
+varying float vA,vK,vC,vD,vF,vRed,vT;varying vec3 vW;varying vec2 vE,vS;varying vec3 vCut,vTun;
+void main(){
+  vec3 c=iPos,q=aRnd.xyz-.5;float kd=aMeta.w,w=iSize.x,h=iSize.y,d=iSize.z;bool env=kd>.5;
+  float Ip=clamp(uI+(c.z-uP.z)*.0012,0.,1.),b,f;
+  c.x+=aMeta.x*sin(uT*.9+aMeta.y);if(kd>1.5)c.z=2.*uP.z-c.z;
+  float ds=c.z-uP.z;
+  if(env){b=Ip*Ip*.35*aRnd.x;f=smoothstep(uForm*1.2,uForm*1.2+50.,ds+aRnd.y*20.);c.y-=uOrtho*13.*smoothstep(2.,6.,c.x-uP.x)*step(c.y-uP.y,13.);c.y+=uOrtho*34.*step(13.,iPos.y-uP.y);}
+  else{b=1.-smoothstep(uCol-1.,uCol+6.,c.z+q.x*5.);f=smoothstep(uForm,uForm+34.,ds+q.y*24.);}
+  // pieces slide against each other in slow jerks, and settle where you stand
+  float ph=uT*.22+aRnd.x*7.,hv=(floor(ph)+smoothstep(.65,1.,fract(ph)))*2.4+aRnd.y*6.;
+  c.y+=sin(hv)*(env?.35+Ip*2.4:Ip*.9*smoothstep(5.,16.,abs(ds)));
+  vec3 dd=aMeta.z>0.?vec3(-.577,-.577,.577):vec3(-1.,-.1,0.);c+=dd*abs(aMeta.z)*(1.-smoothstep(.5,.97,uOrtho));
+  float k=max(b,f);
+  vec3 l=position*vec3(w,h,d);l.xz=rot(iSize.w)*l.xz;vW=iPos+l-vec3(0.,h*.5,0.);
+  float an=k*k*2.6+uBreak*(1.2+aRnd.z*3.);l.xy=rot(an*q.x*3.)*l.xy;l.zy=rot(an*q.y*3.)*l.zy;
+  l*=(1.-.45*k)*(1.-b*b)*(1.-.45*min(uBreak,1.));if(env)l*=mix(1.,min(1.,2.4/max(w,max(h,d))),clamp(uBreak*2.5,0.,1.));   // huge pieces crumble instead of filling the view
+ l.y-=h*.5;
+  c+=q*k*k*(env?16.:11.);c.y+=b*b*(aRnd.z<uI*1.1?1.:-1.)*(env?2.:9.)*(.4+aRnd.w);
+  c.y+=uBreak*uBreak*(1.+aRnd.y*22.);c+=q*uBreak*13.;
+  if(env||abs(ds)>7.){                           // nothing may stand between the eye and the figure
+    vec3 m=warp(c-vec3(0.,h*.5,0.));vec4 e=viewMatrix*vec4(m.x,m.y,-m.z,1.);float rad=max(w,max(h,d))*.55;
+    l*=1.-smoothstep(1.,6.,uCamD+e.z+rad*.3)*smoothstep(rad+6.,rad+1.5,length(e.xy))*step(3.5,uCamD);}
+  vec3 r=warp(c+l);vec4 cp=projectionMatrix*viewMatrix*vec4(r.x,r.y,-r.z,1.);
+  vec4 ve=viewMatrix*vec4(r.x,r.y,-r.z,1.),he=viewMatrix*vec4(0.,1.,0.,1.);vCut=vec3(ve.xy-he.xy,(env||abs(ds)>7.)&&uCamD>3.5?ve.z-he.z:-99.);
+  vTun=vec3(r.xy,env?r.z:999.);if(env&&uH[0].w>.5)vTun.z+=max(0.,45.-max(8.,uH[0].z-uP.z))*step(0.,r.z);   // folded city keeps out of the lane up to the next fold
+  float dl=length(r);vD=dl;vK=k;vC=aRnd.w;vF=kd;vRed=.34/(1.+dl*dl*.4);vT=normal.y>.5?1.:normal.y<-.5?-1.:0.;vE=aE;
+  vS=abs(normal.y)>.5?vec2(w,d):vec2(abs(normal.x)>.5?d:w,h);
+  vA=exp(-dl*dl/(env?6200.:7000.))*(1.-b*.8)*(1.-f*.4);gl_Position=cp;
+}`;
+const fragI=NOISE+COL+`uniform float uT,uI,uWalk;uniform vec3 uP,uTilt;varying float vT;varying vec2 vE,vS;varying vec3 vCut,vTun;
+float line(float v,float w){float g=fwidth(v)+1e-4;return (1.-smoothstep(w,w+1.3,abs(fract(v-.5)-.5)/g))*clamp(.5/g,0.,1.);}
+void main(){
+  vec3 fog=uC1*.24*(1.-exp(-vD*.028));float gr=h1(gl_FragCoord.xy+floor(uT*12.)),grain=step(.5,gr)*gr,env=step(.5,vF);
+  if(vTun.z>-14.&&vTun.z<45.&&vTun.y>-1.5&&vTun.y<15.&&abs(vTun.x)<4.6+vn(vW.yz*1.5)*.9)discard;
+  if(vCut.z>1.5&&length(vCut.xy*vec2(1.,.75))<8.+vn(vW.xz*2.)*2.)discard;   // cut a window through whatever stands in front
+  if(vT<-.5){gl_FragColor=vec4(fog*.4,1.);return;}
+  vec2 fw=fwidth(vE)+1e-5,e=min(vE,1.-vE)/fw;float ed=1.-smoothstep(.7,2.,min(e.x,e.y));
+  // each face splits into smaller faces, and those split again
+  vec2 a=vec2(0.),z=vec2(1.);float sub=0.,id=vC*91.+vT*7.;
+  for(int i=0;i<4;i++){vec2 s=vS*z;float r=.28+.44*h1(vec2(id,float(i)));if(max(s.x,s.y)<.55)break;
+    bool X=s.x>s.y;float p=X?a.x+z.x*r:a.y+z.y*r,v=X?vE.x:vE.y,g=X?fw.x:fw.y;
+    sub=max(sub,(1.-smoothstep(.4,1.5,abs(v-p)/g))*(1.-.2*float(i)));
+    if(v<p){if(X)z.x*=r;else z.y*=r;id+=3.1;}else{if(X){a.x=p;z.x*=1.-r;}else{a.y=p;z.y*=1.-r;}id+=7.7;}}
+  float tone=h1(vec2(id,5.));sub*=clamp(1.5-max(fw.x,fw.y)*9.,0.,1.)*step(.3,vC);
+  float top=max(vT,0.),cl=fbm(vW.xz*.7+vW.y*.6+3.),cd=smoothstep(.38,.75,cl);
+  float pulse=smoothstep(.93,1.,fract(vW.z*.05-uWalk*.05+tone))*step(.6,tone);
+  vec3 col=mix(uC1,uC2,.12+.55*cl);
+  vec3 c=col*(.015+.045*tone*tone+grain*(cd*.42+.05)*mix(.45,1.,top)*mix(1.,.6,env));
+  c+=mix(uC1*1.1,uC2,.25+.6*top)*(ed*mix(.55,.95,top)*(.35+.9*fract(vC*7.3))*mix(1.,.8,env)+sub*mix(.16,.26,top)+(ed+sub)*pulse*.9);
+  if(vF<.5&&uTilt.z>.01){float dp=length(vW.xz-uP.xz);c+=col*(max(line(vW.x,.35),line(vW.z,.35))*.4+line(dp*1.1-uT*.4,.35)*exp(-dp*.22))*uTilt.z*top;}
+  c=c*vA+fog*(.55+.6*tone);c+=RED*vRed*(.07+.32*grain*(.3+cd)+.75*ed+.4*sub);
+  gl_FragColor=vec4(c,1.);
+}`;
+const mI=new THREE.ShaderMaterial({uniforms:U,vertexShader:vertI,fragmentShader:fragI,side:THREE.DoubleSide});
+// box and hexagonal prism, both one unit, each face carrying its own edge coordinates
+const boxG=new THREE.BoxGeometry(1,1,1);boxG.setAttribute('aE',boxG.attributes.uv);
+const hexG=(()=>{const p=[],n=[],e=[];const v=(x,y,z,nx,ny,nz,a,b)=>{p.push(x,y,z);n.push(nx,ny,nz);e.push(a,b)};
+  for(let i=0;i<6;i++){const a=i*Math.PI/3,b=a+Math.PI/3,m=a+Math.PI/6,A=[Math.cos(a),Math.sin(a)],B=[Math.cos(b),Math.sin(b)],N=[Math.cos(m)*.4,Math.sin(m)*.4];
+    for(const[q,y,u,w]of[[A,-.5,0,0],[B,-.5,1,0],[B,.5,1,1],[A,-.5,0,0],[B,.5,1,1],[A,.5,0,1]])v(q[0],y,q[1],N[0],0,N[1],u,w);
+    for(const y of[.5,-.5]){v(0,y,0,0,y*2,0,.5,.5);v(A[0],y,A[1],0,y*2,0,0,.5);v(B[0],y,B[1],0,y*2,0,0,.5)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('aE',new THREE.Float32BufferAttribute(e,2));return g})();
+const instGeo=(b,src)=>{const g=new THREE.InstancedBufferGeometry();for(const k of['position','normal','aE'])g.setAttribute(k,src.attributes[k]);if(src.index)g.index=src.index;g.instanceCount=b.p.length/3;
+  for(const[k,a,n]of[['iPos',b.p,3],['iSize',b.z,4],['aRnd',b.r,4],['aMeta',b.m,4]])g.setAttribute(k,new THREE.InstancedBufferAttribute(new Float32Array(a),n));return g};
+
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.1,400);scene.add(cam);
+// dust that drifts the wrong way
+{const n=Math.floor(3600*DENS),b=mk();for(let i=0;i<n;i++){b.p.push(RR(-30,30),RR(-18,18),RR(0,90));b.r.push(R(),R(),R(),R())}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('aRnd',new THREE.Float32BufferAttribute(b.r,4));
+ const m=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:U,...ADD,vertexShader:WARP+`attribute vec4 aRnd;varying float vA;varying float vC;void main(){vec3 r=position;
+  r.z=mod(r.z+uWalk*(.3+uI*1.4)*(.5+aRnd.x),90.)-30.;r.y=mod(r.y+18.+uT*(.15+uGrav*6.)*(aRnd.y)+uBreak*20.*aRnd.z,36.)-18.;r.x+=sin(uT*.3+aRnd.z*9.);
+  vec4 c=projectionMatrix*viewMatrix*vec4(r.x,r.y,-r.z,1.);float s=.04*(.5+aRnd.w)*uPS/c.w;gl_PointSize=clamp(s,uPx,5.*uPx);
+  vA=smoothstep(60.,30.,r.z)*smoothstep(-30.,-10.,r.z)*.5*smoothstep(.1,.4,c.w/uCamD);vC=aRnd.w;gl_Position=c;}`,
+  fragmentShader:`uniform vec3 uC1,uC2;varying float vA,vC;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(mix(uC1,uC2,vC)*vA*smoothstep(.5,.1,d),1.);}`}));
+ m.frustumCulled=false;m.renderOrder=3;scene.add(m)}
+
+const R0=i=>{const v=Math.sin(i*91.7+3.1)*43758.5;return v-Math.floor(v)};
+// rubble: one instanced box, tumbled entirely on the graphics card
+{const n=LOW?170:280,g=new THREE.InstancedBufferGeometry(),b=new THREE.IcosahedronGeometry(.62,0);{const p=b.attributes.position,k=[];for(let i=0;i<p.count;i++){const h=R0(Math.round((p.getX(i)*7+p.getY(i)*13+p.getZ(i)*29)*20)),e=.5+h*.85;p.setXYZ(i,p.getX(i)*e,p.getY(i)*e,p.getZ(i)*e);k.push(i%3===0?1:0,i%3===1?1:0,i%3===2?1:0)}g.setAttribute('aB',new THREE.Float32BufferAttribute(k,3))}g.setAttribute('position',b.attributes.position);g.instanceCount=n;
+ const a=new Float32Array(n*4),r=new Float32Array(n*4);for(let i=0;i<n;i++){a.set([RR(-17,17),RR(-15,15),RR(0,62),R()],i*4);r.set([R(),R(),R(),R()],i*4)}
+ g.setAttribute('aRnd',new THREE.InstancedBufferAttribute(a,4));g.setAttribute('aMeta',new THREE.InstancedBufferAttribute(r,4));
+ const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:U,vertexShader:WARP+`uniform float uShard;attribute vec3 aB;attribute vec4 aRnd,aMeta;varying vec3 q;varying float vR,vA,vC;
+ void main(){vec3 c=aRnd.xyz;c.z=mod(c.z+uWalk*(.25+uI)*(aMeta.x-.35)*1.6-uP.z*.0,62.)-14.;c.y=mod(c.y+15.+uT*(.1+uGrav*5.)*aMeta.y+uBreak*9.*aMeta.y,30.)-15.;
+  float cl=smoothstep(7.,2.,abs(c.z+1.));c.x+=sign(c.x)*cl*4.5;if(c.z<2.)c.x+=sign(c.x)*4.;
+  float on=smoothstep(aRnd.w,aRnd.w+.12,uShard)*smoothstep(48.,30.,c.z)*smoothstep(-14.,-9.,c.z);
+  vec3 s=(.35+aMeta.zwx*aMeta.zwx*2.3)*on*(1.+uBreak*.7);s.y*=.35+aMeta.y;vec3 p=position*s;float t=uT*(.15+uBreak*.9)*(aMeta.w-.5)*2.+aMeta.z*6.28;
+  p.xy=rot(t)*p.xy;p.yz=rot(t*.7+aMeta.x*6.)*p.yz;p+=c;p.zy=rot(-uTilt.x)*p.zy;p.xy=rot(-uTilt.y)*p.xy;
+  q=aB;vR=1./(1.+dot(c,c)*.05);vC=aMeta.y;vA=exp(-dot(c,c)/1500.);vec4 w=projectionMatrix*viewMatrix*vec4(p.x,p.y,-p.z,1.);vA*=smoothstep(.2,.6,w.w/uCamD);gl_Position=w;}`,
+ fragmentShader:`uniform vec3 uC1,uC2;uniform float uT;varying vec3 q;varying float vR,vA,vC;void main(){vec3 e=q/fwidth(q);float l=1.-smoothstep(.5,1.6,min(e.x,min(e.y,e.z)));float g=fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2))+floor(uT*12.))*43758.5);
+  gl_FragColor=vec4(mix(uC1,uC2,vC)*(l*.85+.02+.10*step(.8,g))*vA+vec3(1.,.07,.05)*vR*.35*(.12+l*.7),1.);}`}));m.frustumCulled=false;m.renderOrder=0;scene.add(m)}
+// panic: a tunnel of turning frames, rushing at the eyes
+const tunU={uPan:{value:0},uC1:U.uC1,uC2:U.uC2,uT:U.uT,uWalk:U.uWalk};
+{const N=30,p=[],k=[],q=[[-1,-1],[1,-1],[1,1],[-1,1]];for(let i=0;i<N;i++)for(let e=0;e<4;e++)for(const j of[e,(e+1)%4]){p.push(q[j][0],q[j][1],i/N);k.push(R0(i),R0(i+99))}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('aK',new THREE.Float32BufferAttribute(k,2));
+ const m=new THREE.LineSegments(g,new THREE.ShaderMaterial({uniforms:tunU,...ADD,vertexShader:`attribute vec2 aK;uniform float uPan,uT,uWalk;varying float a,b;void main(){float z=1.-fract(position.z+uT*.05+uWalk*.012);float d=.8+z*42.;float r=z*3.6+sin(uT*.5)*.5+(aK.x-.5)*.5,c=cos(r),s=sin(r);vec2 q=mat2(c,s,-s,c)*(position.xy*(3.2+aK.y*1.8)*vec2(.85,1.15));
+  gl_Position=projectionMatrix*viewMatrix*vec4(q.x+sin(z*4.+uT*.6)*z*5.,q.y+1.5+cos(z*3.+uT*.4)*z*3.,-d,1.);a=uPan*smoothstep(0.,.08,z)*smoothstep(1.,.7,z);b=aK.x;}`,
+ fragmentShader:`uniform vec3 uC1,uC2;varying float a,b;void main(){gl_FragColor=vec4(mix(uC1,uC2,b)*a*1.5,1.);}`}));m.frustumCulled=false;m.renderOrder=3;scene.add(m);tunU.mesh=m}
+
+/* ---------- the red figure ---------- */
+const hero=new THREE.Group();scene.add(hero);
+const hU={uT:U.uT,uI:U.uI,uBreak:U.uBreak};
+/* One person, three stages: a coat, then cracked plates, then unwound thread.
+   FORMS holds the distance in metres where each stage begins. Reorder or edit it freely. */
+const FORMS=[[0,0],[220,1],[480,2]];        // [from metres, stage]  0 coat, 1 plates, 2 threads
+Object.assign(hU,{uSt:{value:0},uRun:{value:0},uPx:U.uPx});
+const SKN=`uniform float uT,uSt;varying vec3 vN,vV,vL;varying float vLift,vU;
+ float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+ float ln1(float v,float w){float g=fwidth(v)+1e-4;return (1.-smoothstep(w,w+1.2,abs(fract(v-.5)-.5)/g))*clamp(.75/g,.0,1.);}
+ float stage(vec2 p){return uSt+(n2(p*34.)-.5)*1.2*(1.-abs(fract(uSt)*2.-1.));}`;
+const skin=(d={})=>new THREE.ShaderMaterial({uniforms:hU,defines:d,transparent:true,blending:THREE.NoBlending,side:THREE.DoubleSide,vertexShader:`attribute float aLift;uniform float uT,uI,uBreak,uRun;varying vec3 vN,vV,vL;varying float vLift,vU;
+ float h(float n){return fract(sin(n)*43758.5);}
+ void main(){vec3 p=position;vL=position;vLift=aLift;vU=uv.x;
+#ifdef SKIRT
+ float v=uv.y,a=uv.x*6.2832;p.xz*=1.+v*.10*sin(a*9.+1.)+v*.05*sin(uT*3.+a*4.);p.z+=v*v*(.05+uRun*.42)+v*v*sin(uT*4.2+a*2.+v*3.)*(.02+.05*uRun);p.y+=v*v*uRun*.16;p.x+=v*v*sin(uT*2.3+v*4.)*.05-v*v*.07;
+#endif
+ vec4 w=modelMatrix*vec4(p,1.);float sl=floor(w.y*14.);w.x+=(step(.95-.12*uI,h(sl+floor(uT*7.)))*(h(sl)-.5))*(.02+.16*uI+uBreak*.3);
+ vec4 m=viewMatrix*w;vV=normalize(-m.xyz);vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*m;}`,
+ fragmentShader:SKN+`void main(){float nv=abs(dot(normalize(vN),vV)),rim=pow(1.-nv,2.6),an=atan(vL.z,vL.x),r=length(vL.xz);
+ vec2 q=vec2(an*max(r,.035),vL.y);float st=stage(q);vec3 LINE=vec3(.74,.055,.042),c;
+ float g=fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2))+floor(uT*12.))*43758.5);
+#if defined(COAT)||defined(HOOD)||defined(SKIRT)
+ if(st>.5)discard;
+#endif
+#ifdef SKIRT
+ float v=vU,hem=.80+.2*n2(vec2(an*5.,1.))-.10*step(.6,n2(vec2(an*17.,7.)));if(vL.y<-hem*.70)discard;
+ float fo=ln1(an*4.4+sin(vL.y*7.)*.15,.45),he=smoothstep(.06,0.,vL.y+hem*.70);
+ c=vec3(.105,.006,.008)*(.6+.4*g)+LINE*(fo*.5+rim*.5+he*.8);if(!gl_FrontFacing)c*=.45;
+#elif defined(HOOD)
+ float o=length(vec2(vL.x/.070,(vL.y+.005)/.098));
+ if(vL.z<0.&&o<1.)c=vec3(.012,.001,.002);
+ else c=vec3(.11,.006,.008)*(.6+.4*g)+LINE*(ln1(vL.y*36.+sin(an*3.)*.35,.4)*.42+rim*.7+(vL.z<0.?smoothstep(.16,.0,o-1.)*1.1:0.));
+#else
+ if(st<.5)                                       // contour lines, like a map of someone
+  c=vec3(.11,.006,.008)*(.6+.4*g)+LINE*(ln1(vL.y*32.+sin(an*3.+vL.y*9.)*.45,.4)*.42+rim*.75);
+ else if(st<1.5){                                // plates: dark faces, light only in the cracks
+  vec2 u=q*vec2(17.,14.),i0=floor(u),f=u-i0,mg,mr;float md=9.;
+  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 b=vec2(x,y),o=vec2(h2(i0+b),h2(i0+b+7.)),d=b+o-f;float l=dot(d,d);if(l<md){md=l;mr=d;mg=b;}}
+  float e=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 b=mg+vec2(x,y),o=vec2(h2(i0+b),h2(i0+b+7.)),d=b+o-f;if(dot(mr-d,mr-d)>1e-4)e=min(e,dot(.5*(mr+d),normalize(d-mr)));}
+  float id=h2(i0+mg+3.);if(id<vLift*.95)discard;
+  float fw=fwidth(u.y)+1e-4,ck=1.-smoothstep(.008+fw*.35,.028+fw*1.2,e);c=vec3(.085,.005,.007)*(.5+id)+LINE*(ck*(.55+1.1*vLift)+rim*.28*id);}
+ else{                                           // thread wound round and round, coming loose
+  float t=vL.y*32.+an*(6./6.2832)+sin(vL.y*13.+an)*.5,k=floor(t);if(h2(vec2(k,3.))<vLift*.8)discard;
+  c=vec3(.05,.003,.005)+LINE*(ln1(t,.5)*(.22+.8*h2(vec2(k,9.)))+ln1(t*2.3+.3,.3)*.22+rim*.45);}
+#endif
+ gl_FragColor=vec4(c,1.);}`});
+const hM=skin(),mCoat=skin({COAT:1}),mHood=skin({HOOD:1}),mSkirt=skin({SKIRT:1});
+// a faint trace of the figure shows through anything in front of it
+const hX=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthFunc:THREE.GreaterDepth,blending:THREE.AdditiveBlending,vertexShader:`void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`void main(){gl_FragColor=vec4(.32,.015,.012,1.);}`});
+// how far each point has come loose: one shoulder, that arm, and that side of the head
+const loose=(g,f)=>{const p=g.attributes.position,a=new Float32Array(p.count);if(f)for(let i=0;i<p.count;i++)a[i]=clamp(f(p.getX(i),p.getY(i),p.getZ(i)));g.setAttribute('aLift',new THREE.BufferAttribute(a,1));return g};
+const part=(g,par,x,y,z,mt=hM)=>{if(!g.attributes.aLift)loose(g);const j=new THREE.Group();j.position.set(x,y,z);const m=new THREE.Mesh(g,mt);m.renderOrder=6;m.frustumCulled=false;j.add(m);const x2=new THREE.Mesh(g,hX);x2.renderOrder=5.5;x2.frustumCulled=false;m.add(x2);par.add(j);j.m=m;return j};
+const lathe=(p,zs=1,n=20)=>{const g=new THREE.LatheGeometry(new THREE.SplineCurve(p.map(a=>new THREE.Vector2(a[0],a[1]))).getPoints(26).map(v=>new THREE.Vector2(Math.max(0,v.x),v.y)),n);g.scale(1,1,zs);return g};
+const limb=(a,b,c,l)=>lathe([[0,-l-c],[c*.8,-l-c*.6],[c,-l],[b,-l*.45],[a,-.02],[a*.8,a*.5],[0,a*.9]],1,14);
+const hips=part(lathe([[0,-.13],[.09,-.11],[.158,-.03],[.15,.05],[.118,.15],[0,.17]],.72),hero,0,.93,0);
+const torso=part(loose(lathe([[0,-.02],[.11,0],[.112,.10],[.14,.26],[.182,.40],[.19,.47],[.13,.525],[.056,.55],[.05,.64],[0,.66]],.62),(x,y)=>ss(.02,-.16,x)*ss(.22,.46,y)),hips,0,.08,0);
+const head=part(loose(lathe([[0,-.13],[.05,-.12],[.082,-.05],[.098,.04],[.085,.115],[.045,.15],[0,.158]],1.12),(x,y)=>.25+ss(.03,-.08,x)*.55),torso,0,.745,-.015);
+const arm=x=>{const f=x<0?.62:0,lo=(g,k)=>loose(g,()=>f*k);const a=part(lo(limb(.056,.05,.038,.27),1),torso,x,.45,0);a.e=part(lo(limb(.04,.041,.026,.25),.8),a,0,-.29,0);part(lo(limb(.026,.034,.012,.13),.7),a.e,0,-.27,0);
+  part(limb(.098,.090,.074,.26),a,0,.0,0,mCoat);part(limb(.076,.086,.082,.20),a.e,0,.02,0,mCoat);return a};
+const leg=x=>{const a=part(limb(.088,.078,.052,.40),hips,x,-.05,0);a.e=part(limb(.053,.058,.032,.40),a,0,-.42,0);const f=part(limb(.04,.042,.028,.15),a.e,0,-.42,0);f.rotation.x=1.35;return a};
+const aL=arm(-.205),aR=arm(.205),lL=leg(-.088),lR=leg(.088);
+// the coat: a wide-shouldered top, a hood with nobody in it, and long open tails
+const coat=[part(lathe([[0,-.06],[.150,-.05],[.150,.06],[.172,.24],[.222,.40],[.226,.47],[.165,.545],[.095,.60],[0,.62]],.70),torso,0,0,0,mCoat),
+  part(lathe([[0,-.24],[.150,-.22],[.118,-.13],[.128,-.03],[.134,.05],[.115,.135],[.062,.182],[0,.19]],1.14,30),head,0,-.005,.005,mHood)];coat[1].scale.set(.93,.97,.93);
+{const N=46,M=12,p=[],u=[],n=[],ix=[];for(let j=0;j<=M;j++)for(let i=0;i<=N;i++){const v=j/M,a=-Math.PI/2+.38+(Math.PI*2-.76)*i/N,q=mix(.150,.265,Math.pow(v,.8));p.push(Math.cos(a)*q,-v*.70,Math.sin(a)*q*.8);n.push(Math.cos(a),.2,Math.sin(a));u.push(i/N,v);if(i<N&&j<M){const k=j*(N+1)+i;ix.push(k,k+1,k+N+2,k,k+N+2,k+N+1)}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(ix);const s=part(g,hips,0,.09,0,mSkirt);s.m.children.length=0;coat.push(s)}
+// plates that have already left
+const plates=(()=>{const n=LOW?110:190,g=new THREE.InstancedBufferGeometry(),p=[],e=[],a=[],r=[];const K=6,v=[...Array(K)].map((_,i)=>{const t=i/K*6.2832,q=.6+R0(i*5+2)*.6;return[Math.cos(t)*q,Math.sin(t)*q]});
+ for(let i=0;i<K;i++){const A=v[i],B=v[(i+1)%K];p.push(0,0,0,A[0],A[1],0,B[0],B[1],0);e.push(1,0,0)}
+ for(let i=0;i<n;i++){const k=R();if(k<.4){const t=R();a.push(-.205-RR(0,.05),1.44-t*.66,RR(-.05,.05))}else if(k<.75)a.push(RR(-.2,-.02),RR(1.24,1.52),RR(-.09,.09));else a.push(RR(-.10,.03),RR(1.62,1.9),RR(-.1,.1));r.push(R(),R(),R(),R())}
+ g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('aB',new THREE.Float32BufferAttribute(e,1));g.setAttribute('iP',new THREE.InstancedBufferAttribute(new Float32Array(a),3));g.setAttribute('aRnd',new THREE.InstancedBufferAttribute(new Float32Array(r),4));g.instanceCount=n;
+ const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:hU,side:THREE.DoubleSide,vertexShader:`attribute float aB;attribute vec3 iP;attribute vec4 aRnd;uniform float uT,uSt,uRun,uBreak;varying float vB,vF;mat2 ro(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+ void main(){float l=fract(uT*(.05+aRnd.x*.07)+aRnd.y),k=l*l;float on=max(0.,1.-abs(uSt-1.)*1.6);vec3 q=position*(.018+aRnd.z*.030)*on*smoothstep(1.,.7,l);float t=(aRnd.w-.5)*(4.+l*16.)+aRnd.x*6.;q.xy=ro(t)*q.xy;q.yz=ro(t*.8+aRnd.y*6.)*q.yz;
+ q+=iP+vec3(-.08-aRnd.z*.75,.10+aRnd.w*.65,.12+uRun*1.1)*k+(aRnd.xyz-.5)*(k*.6+uBreak);vB=aB;vF=1.-l;gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);}`,
+ fragmentShader:`varying float vB,vF;void main(){float e=1.-smoothstep(.6,1.8,vB/(fwidth(vB)+1e-4));gl_FragColor=vec4(vec3(.09,.005,.007)+vec3(.8,.06,.045)*e*(.25+.6*vF),1.);}`}));m.frustumCulled=false;m.renderOrder=6;return m})();hero.add(plates);
+// thread streaming away from whatever it used to hold together
+function strands(par,n,start,dir,len,amt){const S=20,p=[],a=[],r=[];for(let i=0;i<n;i++){const o=start(),q=[R(),R(),R(),R()];for(let j=0;j<S;j++)for(const t of[j/S,(j+1)/S]){p.push(...o);a.push(t);r.push(...q)}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('aT',new THREE.Float32BufferAttribute(a,1));g.setAttribute('aRnd',new THREE.Float32BufferAttribute(r,4));
+ const m=new THREE.LineSegments(g,new THREE.ShaderMaterial({...ADD,uniforms:{...hU,uDir:{value:new THREE.Vector3(...dir)},uLen:{value:len},uAmt:{value:amt}},vertexShader:`attribute float aT;attribute vec4 aRnd;uniform float uT,uSt,uRun,uLen,uAmt,uBreak;uniform vec3 uDir;varying float a;
+ void main(){float t=aT*(.35+aRnd.x*.65),b=floor(aRnd.w*5.);vec3 p=position+uDir*vec3(1.,1.-uRun*.35,1.+uRun*.9)*t*uLen;float w=t*uLen;
+ p+=vec3(sin(t*5.+b*1.7-uT*1.6),cos(t*4.3+b*2.3-uT*1.3),sin(t*3.7+b+uT))*.16*w+(aRnd.xyz-.5)*(.10+.5*w)*t*2.+vec3(0.,sin(t*17.+aRnd.y*30.-uT*3.),0.)*.012*w;p+=(aRnd.zxy-.5)*uBreak*w*2.;
+ a=smoothstep(1.35,1.9,uSt)*pow(1.-aT,1.3)*(.25+.75*aRnd.z)*uAmt;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,fragmentShader:`varying float a;void main(){gl_FragColor=vec4(vec3(1.,.08,.055)*a,1.);}`}));m.frustumCulled=false;m.renderOrder=7;par.add(m);return m}
+const streams=[strands(torso,LOW?170:280,()=>{const k=R();return k<.6?[RR(-.19,-.04),RR(.36,.54),RR(-.08,.08)]:k<.85?[RR(-.09,.04),RR(.70,.88),RR(-.05,.10)]:[-.21,RR(.0,.42),RR(-.03,.03)]},[-.55,.42,.75],1.9,.36)];
+// hands, for when the panic puts you behind its eyes
+const hands=new THREE.Group();cam.add(hands);const HD=[-1,1].map(q=>{const a=part(limb(.062,.055,.036,.42),hands,q*.24,-.42,-.38);const w=part(limb(.036,.052,.045,.07),a,0,-.46,0);w.m.scale.z=.5;w.f=[-1.5,-.5,.5,1.5].map((k,i)=>{const f=part(limb(.0125,.0125,.010,.055),w,k*.024,-.10,0);f.rotation.z=k*.10;f.e=part(limb(.011,.011,.008,.05-Math.abs(k)*.005),f,0,-.062,0);return f});
+  const t=part(limb(.015,.014,.011,.055),w,-q*.045,-.035,0);t.rotation.z=-q*.85;w.t=t;a.w=w;part(limb(.092,.098,.104,.33),a,0,.03,0,mCoat);streams.push(strands(w,LOW?46:70,()=>{const f=Math.floor(R()*4);return[(f-1.5)*.026,-.20+R()*.04,0]},[q*.12,-.55,.75],.9,.5));return a});
+function handPose(S,K,mv,tr){HD.forEach((a,i)=>{const q=i?1:-1,s=i?S:-S;a.position.set(q*.17,-.50+s*.03*mv,-.34);a.rotation.set(2.0+s*.12*mv+tr,0,q*-.03+Math.sin(G.t*1.1+i)*.04);a.w.rotation.x=.42+s*.1;a.w.f.forEach((f,k)=>{const c=-.18-.14*Math.sin(G.t*2.1+k*.7+i*2)-tr;f.rotation.x=c;f.e.rotation.x=c*1.3})})}
+hands.visible=false;
+
+// embers: a trail that remembers where you were
+const TR=24,trail=Array.from({length:TR},()=>new THREE.Vector3());
+{const n=Math.floor(3800*(LOW?.6:1)),p=[],r=[];for(let i=0;i<n;i++){p.push(RR(-1,1),R(),RR(-1,1));r.push(R(),R(),R(),R())}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('aRnd',new THREE.Float32BufferAttribute(r,4));
+ const m=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:{...U,uTr:{value:trail},uSt:hU.uSt},...ADD,vertexShader:WARP+`attribute vec4 aRnd;uniform float uSt;uniform vec3 uTr[${TR}];varying float vA;void main(){
+  float life=fract(uT*(.35+aRnd.x*.4)+aRnd.y),i=life*${TR-2}.*aRnd.w;int a=int(i);vec3 c=mix(uTr[a],uTr[a+1],fract(i));
+  float an=aRnd.z*6.28,w=.10+.14*sin(position.y*3.14)+life*.55;vec3 p=c+vec3(cos(an)*w*position.x,mix(.22+position.y*.35,position.y*1.75,clamp(uSt,0.,1.))+life*life*(.5+aRnd.x*1.6)*(1.+uGrav*4.),sin(an)*w*position.z);
+  p.x+=sin(life*7.+aRnd.x*20.)*.12*life;p+=(aRnd.xyz-.5)*uBreak*uBreak*8.;
+  vec3 r=warp(p);vec4 q=projectionMatrix*viewMatrix*vec4(r.x,r.y,-r.z,1.);float s=.034*(.5+aRnd.x)*uPS/q.w;gl_PointSize=clamp(s,uPx,6.*uPx);vA=(1.-life)*(1.-life)*.9;gl_Position=q;}`,
+  fragmentShader:`varying float vA;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vec3(.85,.07,.05)*vA*smoothstep(.5,.05,d),1.);}`}));
+ m.frustumCulled=false;m.renderOrder=7;scene.add(m)}
+
+// volumetric haze: a small ray march through noise lit from inside
+const haze=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({uniforms:{...hU,uWalk:U.uWalk,uHz:{value:3.4},uPow:{value:1}},...ADD,depthTest:false,defines:{N:LOW?6:10},
+ vertexShader:`uniform float uHz;varying vec2 q;void main(){q=position.xy*2.;vec4 m=viewMatrix*modelMatrix*vec4(0,0,0,1);m.xy+=q*uHz;gl_Position=projectionMatrix*m;}`,
+ fragmentShader:`uniform float uT,uWalk,uPow;varying vec2 q;
+ float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+ float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+ void main(){float r2=dot(q,q);if(r2>1.)discard;float z=sqrt(1.-r2),acc=0.,st=2.*z/float(N);
+  for(int i=0;i<N;i++){vec3 p=vec3(q,-z+(float(i)+.5)*st);float d=length(p*vec3(1.25,.8,1.));
+   float n=n3(p*3.2+vec3(0.,-uT*.45,uWalk*.25));acc+=st*n*n*max(0.,1.-length(p))/(.05+d*d*3.2);}
+  gl_FragColor=vec4(vec3(1.,.075,.04)*acc*.07*uPow,1.);}`}));
+haze.frustumCulled=false;haze.renderOrder=5;scene.add(haze);
+
+/* ---------- renderer, bloom, light shafts ---------- */
+const ren=new THREE.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'high-performance',stencil:false,depth:false});
+ren.autoClear=false;ren.setClearColor(0x000000,1);
+const HF=ren.extensions.has('EXT_color_buffer_float')||ren.extensions.has('EXT_color_buffer_half_float')?THREE.HalfFloatType:THREE.UnsignedByteType;
+const rt=(w,h,o={})=>new THREE.WebGLRenderTarget(w,h,{type:HF,depthBuffer:false,generateMipmaps:false,...o});
+const MIPS=5,rs=rt(4,4,{depthBuffer:true,samples:LOW?0:4}),dn=[...Array(MIPS)].map(()=>rt(4,4)),up=[...Array(MIPS-1)].map(()=>rt(4,4));
+const fsS=new THREE.Scene(),fsC=new THREE.Camera(),tri=new THREE.BufferGeometry();tri.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));
+const fsq=new THREE.Mesh(tri);fsq.frustumCulled=false;fsS.add(fsq);
+const pass=(fs,u,d={})=>new THREE.ShaderMaterial({uniforms:u,defines:d,depthTest:false,depthWrite:false,vertexShader:`varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}`,fragmentShader:`varying vec2 v;`+fs});
+const mD=pass(`uniform sampler2D t;uniform vec2 px;uniform float first;void main(){vec3 c=texture2D(t,v).rgb*4.;c+=texture2D(t,v+px).rgb+texture2D(t,v-px).rgb+texture2D(t,v+vec2(px.x,-px.y)).rgb+texture2D(t,v+vec2(-px.x,px.y)).rgb;c/=8.;
+ if(first>.5){c=min(c,vec3(8.));float l=max(c.r,max(c.g,c.b));c*=smoothstep(.12,.9,l);}gl_FragColor=vec4(c,1.);}`,{t:{value:null},px:{value:new THREE.Vector2()},first:{value:0}});
+const mU=pass(`uniform sampler2D t,b;uniform vec2 px;void main(){vec3 c=vec3(0.);c+=texture2D(t,v+vec2(-2.*px.x,0.)).rgb+texture2D(t,v+vec2(2.*px.x,0.)).rgb+texture2D(t,v+vec2(0.,2.*px.y)).rgb+texture2D(t,v+vec2(0.,-2.*px.y)).rgb;
+ c+=2.*(texture2D(t,v+px).rgb+texture2D(t,v-px).rgb+texture2D(t,v+vec2(px.x,-px.y)).rgb+texture2D(t,v+vec2(-px.x,px.y)).rgb);gl_FragColor=vec4(c/12.+texture2D(b,v).rgb*.75,1.);}`,{t:{value:null},b:{value:null},px:{value:new THREE.Vector2()}});
+const mC=pass(NOISE+`uniform sampler2D t,b,g;uniform vec2 L;uniform float uT,uI,uBreak,uFade,asp,uFp,uCut,uPan;uniform vec3 uC1;
+ void main(){vec2 u=v;float amt=uI*.3+uBreak*.8+uPan*.5+uCut*3.;
+  float row=floor(u.y*38.),tk=floor(uT*5.);float sl=step(1.-.06*uI-.3*uBreak,h1(vec2(row,tk)));u.x+=sl*(h1(vec2(row,tk+4.))-.5)*.05*amt;
+  vec2 d=(u-.5)*(.0012+.006*amt);
+  vec3 c=vec3(texture2D(t,u+d).r,texture2D(t,u).g,texture2D(t,u-d).b);
+  vec3 bl=texture2D(b,u).rgb;
+  vec2 s=(L-u)/float(N)*.85;vec2 q=u+s*h1(gl_FragCoord.xy*.37+fract(uT));float w=1.;vec3 ray=vec3(0.);
+  for(int i=0;i<N;i++){vec3 k=texture2D(g,q).rgb;ray+=max(k-vec3(k.g*.8,0.,0.),0.)*vec3(1.,.35,.35)*w;w*=.93;q+=s;}
+  ray/=float(N);float dl=length((u-L)*vec2(asp,1.));
+  vec3 bg=vec3(.006,.008,.014)+uC1*.30*exp(-dot((u-vec2(.5,.62))*vec2(1.3,1.),(u-vec2(.5,.62))*vec2(1.3,1.))*3.)*(.6+.7*fbm(u*3.+uT*.03));bg+=uC1*uFp*.5*exp(-dl*dl*7.);
+  c+=bg+bl*.62+ray*mix(.45,.2,uFp)*exp(-dl*2.1);
+  c=1.-exp(-c*1.35);
+  float vg=dot(v-.5,v-.5);c*=1.-vg*(1.1+uPan*.9);c+=(h1(gl_FragCoord.xy+fract(uT)*61.)-.5)*.05;
+  gl_FragColor=vec4(c*uFade,1.);}`,{t:{value:rs.texture},b:{value:up[0].texture},g:{value:up[1].texture},L:{value:new THREE.Vector2(.5,.5)},uT:U.uT,uI:U.uI,uBreak:U.uBreak,uFade:{value:1},uFp:{value:0},uCut:{value:0},uPan:{value:0},asp:{value:1},uC1:U.uC1},{N:LOW?10:20});
+const blit=(m,to)=>{fsq.material=m;ren.setRenderTarget(to);ren.render(fsS,fsC)};
+let scale=1,frac=1,W=1,H=1;
+function size(){
+  const el=$('stage');W=el.clientWidth||2;H=el.clientHeight||2;const d=Math.min(devicePixelRatio||1,LOW?1.5:1.75);
+  ren.setPixelRatio(d);ren.setSize(W,H,false);
+  const w=Math.max(2,Math.round(W*d*scale)),h=Math.max(2,Math.round(H*d*scale));rs.setSize(w,h);
+  for(let i=0;i<MIPS;i++){const a=Math.max(2,w>>i+1),b=Math.max(2,h>>i+1);dn[i].setSize(a,b);if(i<MIPS-1)up[i].setSize(a,b)}
+  U.uPx.value=Math.max(1,d*scale*.9);cam.aspect=W/H;mC.uniforms.asp.value=W/H;
+}
+addEventListener('resize',size);size();
+function draw(){
+  U.uPS.value=rs.height*cam.projectionMatrix.elements[5]*.5;
+  ren.setRenderTarget(rs);ren.clear();ren.render(scene,cam);
+  let src=rs;for(let i=0;i<MIPS;i++){mD.uniforms.t.value=src.texture;mD.uniforms.px.value.set(.5/dn[i].width,.5/dn[i].height);mD.uniforms.first.value=i?0:1;blit(mD,dn[i]);src=dn[i]}
+  for(let i=MIPS-2;i>=0;i--){mU.uniforms.t.value=src.texture;mU.uniforms.b.value=dn[i].texture;mU.uniforms.px.value.set(.5/src.width,.5/src.height);blit(mU,up[i]);src=up[i]}
+  blit(mC,null);
+}
+
+/* ---------- input ----------
+   Walking and tilting are separate on purpose. Walking moves the figure.
+   Tilting tips the world, and the figure is heavy. */
+const keys={},inp={x:0,y:0,tf:0,tr:0,jump:0,sh:0};
+const KM={KeyW:'u',KeyS:'d',KeyA:'l',KeyD:'r',ArrowUp:'tu',ArrowDown:'td',ArrowLeft:'tl',ArrowRight:'tr',KeyX:'sh'};
+addEventListener('keydown',e=>{if(!G.on)return;if(KM[e.code]){keys[KM[e.code]]=1;e.preventDefault()}if(e.code==='Space'){e.preventDefault();if(!e.repeat)inp.jump=.13}});
+addEventListener('keyup',e=>{if(KM[e.code])keys[KM[e.code]]=0});
+const pads={};
+for(const id of['walk','tilt']){const el=$(id),kn=el.querySelector('i');let pid=null;const o=pads[id]={x:0,y:0};
+  const mv=e=>{const r=el.getBoundingClientRect(),q=r.width*.36;let x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;const l=Math.hypot(x,y),k=l>q?q/l:1;o.x=x*k/q;o.y=-y*k/q;kn.style.transform=`translate(${x*k}px,${y*k}px)`};
+  const up=e=>{if(e&&e.pointerId!==pid)return;pid=null;o.x=o.y=0;kn.style.transform=''};o.up=()=>{pid=null;up()};
+  el.addEventListener('pointerdown',e=>{pid=e.pointerId;try{el.setPointerCapture(pid)}catch{}mv(e)});el.addEventListener('pointermove',e=>{if(e.pointerId===pid)mv(e)});for(const t of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(t,up)}
+$('jump').addEventListener('pointerdown',()=>inp.jump=.13);
+for(const t of['pointerdown','pointerup','pointercancel','pointerleave'])$('shake').addEventListener(t,()=>keys.sh=t==='pointerdown'?1:0);
+$('c').addEventListener('pointerdown',()=>{if(G.on)inp.jump=.13});
+const letGo=()=>{for(const k in keys)keys[k]=0;pads.walk.up();pads.tilt.up()};
+addEventListener('blur',letGo);addEventListener('contextmenu',e=>e.preventDefault());
+
+/* Motion sensor. Gravity gives the tilt. Steps and pushes give the walking:
+   a phone cannot measure how far it moved, but it feels each step clearly, and
+   the first push of a movement tells which way you set off. */
+const MO={on:false,seen:0,base:null,g:[0,0,0],vF:0,vR:0,dir:null,go:0,last:0,pk:0,hits:[],up:0,upS:0,sg:0,x:0,y:0,tf:0,tr:0};
+function onMotion(e){
+  const q=e.accelerationIncludingGravity;if(!q||q.x==null)return;const now=performance.now()/1000,dt=clamp(now-(MO.seen||now-.016),.004,.1);
+  if(!MO.sg)MO.sg=(q.y+q.z)<0?-1:1;                 // some phones report the opposite sign
+  const I=[q.x*MO.sg,q.y*MO.sg,q.z*MO.sg],k=MO.seen?1-Math.exp(-dt*5):1;
+  const a0=e.acceleration;let a;
+  if(a0&&a0.x!=null){a=[a0.x*MO.sg,a0.y*MO.sg,a0.z*MO.sg];for(let i=0;i<3;i++)MO.g[i]+=(I[i]-a[i]-MO.g[i])*Math.min(1,k*3)}
+  else{for(let i=0;i<3;i++)MO.g[i]+=(I[i]-MO.g[i])*k;a=I.map((v,i)=>v-MO.g[i])}
+  MO.seen=now;const g=MO.g,L=Math.hypot(...g)||9.8,u=g.map(v=>v/L);
+  const pitch=Math.atan2(u[1],u[2]),roll=Math.asin(clamp(-u[0],-1,1));
+  if(!MO.base){MO.base={p:pitch,r:roll};return}
+  const dz=v=>{const s=Math.sign(v),m=Math.abs(v);return s*clamp((m-.16)/.5)};     // small wobble is ignored
+  let dp=MO.base.p-pitch;dp=Math.atan2(Math.sin(dp),Math.cos(dp));MO.tf=dz(dp);MO.tr=dz(roll-MO.base.r);
+  // movement in the room: up, forward (away from you) and right
+  const dot=(p,q)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2],flat=v=>{const d=dot(v,u),w=v.map((c,i)=>c-d*u[i]),l=Math.hypot(...w)||1;return w.map(c=>c/l)};
+  const aU=dot(a,u),aF=dot(a,flat([0,1,-1])),aR=dot(a,flat([1,0,0])),mag=Math.hypot(...a);
+  const dec=Math.exp(-dt/.45);MO.vF=MO.vF*dec+aF*dt;MO.vR=MO.vR*dec+aR*dt;
+  const v=Math.hypot(MO.vF,MO.vR);
+  if(MO.go<=0&&v>.32){MO.dir=[MO.vR/v,MO.vF/v];MO.go=.55}
+  MO.up+=(aU-MO.up)*(1-Math.exp(-dt*18));
+  if(MO.up>1.15&&!MO.pk&&now-MO.last>.26){MO.pk=1;MO.last=now;if(!MO.dir)MO.dir=[0,1];MO.go=.58}else if(MO.up<.3)MO.pk=0;
+  if(mag>20){if(!MO.hits.length||now-MO.hits[MO.hits.length-1]>.09)MO.hits.push(now);MO.hits=MO.hits.filter(t=>now-t<1.1);if(MO.hits.length>=4&&G.on){MO.hits.length=0;shatter()}}
+  else if(mag>11&&G.on)G.panic+=dt*.5;
+}
+function moveMotion(dt){
+  if(!MO.on)return;MO.go-=dt;if(MO.go<=0){MO.go=0;if(performance.now()/1000-MO.last>.9)MO.dir=null}
+  const d=MO.go>0&&MO.dir?MO.dir:[0,0],k=Math.min(1,dt*7);
+  // snap to the main direction so a slightly crooked step still goes straight
+  let[x,y]=d;if(Math.abs(y)>Math.abs(x)*1.3)x=0;else if(Math.abs(x)>Math.abs(y)*1.3)y=0;MO.x+=(x-MO.x)*k;MO.y+=(y-MO.y)*k;
+}
+let modeWanted=false;
+const setMode=m=>{MO.on=m;MO.base=null;MO.go=0;MO.dir=null;MO.tf=MO.tr=MO.x=MO.y=0;$('stage').classList.toggle('motion',m);$('mode').textContent=m?'Use buttons':'Use motion';$('mode').setAttribute('aria-pressed',m)};
+async function askMotion(){
+  try{
+    if(!('DeviceMotionEvent'in window))return false;
+    const ios=DeviceMotionEvent.requestPermission;if(ios){if(await ios.call(DeviceMotionEvent)!=='granted')return false}
+    if(window.claude?.use){const p=await Promise.race([claude.use('permissions'),new Promise(r=>setTimeout(r,4000,null))]);
+      if(p?.request){try{await p.request(['motion'])}catch{}}}
+    MO.seen=0;removeEventListener('devicemotion',onMotion);addEventListener('devicemotion',onMotion);
+    for(let i=0;i<14&&!MO.seen;i++)await new Promise(r=>setTimeout(r,100));
+    try{sessionStorage.removeItem('motion')}catch{}
+    return !!MO.seen;
+  }catch{return false}
+}
+async function wantMotion(on){
+  if(!on){setMode(false);return}
+  $('mode').textContent='Asking';const ok=await askMotion();setMode(ok);
+  if(ok)say('Hold the phone how you like. That is level now.',3.4);
+  else say('Motion is not available here. Open this page in Chrome or Safari on your phone.',5.5);
+}
+$('mode').onclick=()=>{$('mode').blur();wantMotion(!MO.on)};
+
+/* ---------- sound, made from oscillators ---------- */
+let AC,A={},muted=false;
+function audio(){ if(AC){AC.resume();return}
+  try{AC=new (window.AudioContext||webkitAudioContext)();const o=AC.createGain();o.gain.value=.5;o.connect(AC.destination);A.out=o;
+   const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=320;f.Q.value=3;const g=AC.createGain();g.gain.value=.16;f.connect(g);g.connect(o);A.f=f;
+   A.osc=[55,82.5,110.3,164.8].map((h,i)=>{const s=AC.createOscillator();s.type=i%2?'triangle':'sawtooth';s.frequency.value=h;const q=AC.createGain();q.gain.value=i?.35:.6;s.connect(q);q.connect(f);s.start();s.h=h;return s});
+   const nb=AC.createBuffer(1,AC.sampleRate,AC.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;A.nb=nb;}catch{AC=null}}
+function noise(fr,t,v,to){if(!AC)return;const s=AC.createBufferSource();s.buffer=A.nb;s.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=fr;if(to)f.frequency.exponentialRampToValueAtTime(to,AC.currentTime+t);const g=AC.createGain();g.gain.value=v;g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+t);s.connect(f);f.connect(g);g.connect(A.out);s.start();s.stop(AC.currentTime+t)}
+function tone(a,b,t,v){if(!AC)return;const s=AC.createOscillator(),g=AC.createGain();s.type='sine';s.frequency.value=a;s.frequency.exponentialRampToValueAtTime(b,AC.currentTime+t);g.gain.value=v;g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+t);s.connect(g);g.connect(A.out);s.start();s.stop(AC.currentTime+t)}
+$('snd').onclick=()=>{muted=!muted;$('wave').style.display=muted?'none':'';if(A.out)A.out.gain.value=muted?0:.5;$('snd').blur()};
+
+/* ---------- game ---------- */
+const SPEED=7,JV=8.3,GR=20,TIP=.72;
+const G={on:false,x:0,y:0,s:0,vx:0,vy:0,vs:0,ground:null,coy:0,air:0,walk:0,col:-99,cp:null,cs:0,t:0,brk:0,brkT:0,gift:false,dead:0,falls:0,lastY:0,moved:false,ch:-1,face:0,ph:0,I:0,wait:0,
+  panic:0,fp:0,fpOn:false,fpT:0,roll:0,cool:0,aF:0,aR:0,tf:0,tr:0,heavy:0,tip:0,down:false,lie:0,sh:0,shK:0,push:0,climb:0,px:0,py:0,best:0};
+try{G.best=+localStorage.getItem('unmoored-best')||0}catch{}
+let sayT=0;const say=(t,d=3.6)=>{$('line').textContent=t;$('line').classList.add('on');sayT=d};
+const px=(p,t=G.t)=>p.x+p.amp*Math.sin(t*.9+p.ph);
+const near=()=>P.filter(p=>p.s1>G.s-6&&p.s0<G.s+26);
+let nearP=[],nearS=0;const cs={x:0,y:0,s:0};
+function spawn(s,h=0){const p=pathAt(s);G.cp=p;G.cs=s;Object.assign(G,{x:px(p),y:p.y+h,s,vx:0,vy:0,vs:0,ground:h?null:p,air:0,brk:h?G.brk:0,brkT:0,gift:false,dead:0,moved:false,col:s-34,lastY:p.y,down:false,tip:0,tf:0,tr:0,aF:0,aR:0,sh:0,push:0,climb:0,face:0});
+  for(const v of trail)v.set(G.x,G.y,G.s);nearP=near();nearS=s;cs.x=G.x;cs.y=G.y+h*.2;cs.s=G.s}
+function die(){if(G.dead)return;G.dead=.001;G.falls++;G.panic=Math.min(1,G.panic+.2);noise(900,.9,.25,90)}
+function shatter(){if(G.sh||G.dead||!G.on)return;G.sh=.001;G.fate=G.forced??(Math.random()<.5?'die':'fall');G.ground=null;G.vy=2.5;tone(240,30,1.8,.5);noise(200,1.8,.45,5000);say('You shook it loose.',1.6)}
+function fallThrough(){                       // out of this stage, into another part of the void
+  const k0=stageAt(G.s).k,o=[1,2,3,4].filter(k=>k!==k0),k=o[Math.floor(Math.random()*o.length)],d=G.s-OFF,s=Math.ceil((gen.s+200)/CL)*CL;
+  OFF=s-d;openVoid(s,k);stream(s,true);const pan=G.panic;spawn(s+2,15);G.panic=pan;G.ch=-1;G.brk=1;mC.uniforms.uFade.value=0}
+const seen={};
+function jump(){
+  const f=FRAC.find(f=>G.s>f.s0&&G.s<f.s1);inp.jump=0;G.coy=0;G.ground=null;G.vy=JV;
+  if(f){G.brkT=.001;G.gift=f.gift;G.panic=Math.min(1,G.panic+(f.gift?.05:.3));tone(180,34,1.6,.5);noise(300,1.6,.3,3000);if(!f.gift)say('Gravity let go.',2.4)}
+  else{tone(210,340,.16,.12);noise(1400,.1,.06)}
+}
+function step(dt){
+  G.t+=dt;inp.jump=Math.max(0,inp.jump-dt);moveMotion(dt);
+  if(G.dead){G.dead+=dt;G.y+=(G.brkT&&!G.gift?5:-9)*dt;if(G.dead>.75)spawn(G.cs);return}
+  let ix=(keys.r?1:0)-(keys.l?1:0)+pads.walk.x+MO.x,iy=(keys.u?1:0)-(keys.d?1:0)+pads.walk.y+MO.y;
+  let tf=(keys.tu?1:0)-(keys.td?1:0)+pads.tilt.y+MO.tf,tr=(keys.tr?1:0)-(keys.tl?1:0)+pads.tilt.x+MO.tr;
+  if(G.bot){ix=G.bot.x;iy=G.bot.y;tf=G.bot.tf||0;tr=G.bot.tr||0}
+  tf=clamp(tf,-1,1);tr=clamp(tr,-1,1);
+  // the world leans with you, then strains to level itself around the figure
+  G.aF+=(tf-G.aF)*dt/(Math.abs(tf)>.05?2.1:.7);G.aR+=(tr-G.aR)*dt/(Math.abs(tr)>.05?2.1:.7);
+  const kT=Math.min(1,dt*5);G.tf+=((tf-G.aF)*TIP*1.25-G.tf)*kT;G.tr+=((tr-G.aR)*TIP*1.25-G.tr)*kT;
+  const ang=Math.hypot(G.tf,G.tr);G.heavy=ss(.12,.42,ang);
+  if(G.ground&&ang>.34)G.tip+=dt;else G.tip=Math.max(0,G.tip-dt*2);
+  if(!G.down&&G.tip>.38){G.down=true;G.upT=0;noise(120,.35,.5);tone(70,40,.4,.4);if((seen.t=(seen.t||0)+1)<3)say('Too heavy to stand. Wait for the world to level.',2.8)}
+  if(G.down){G.upT=ang<.15?(G.upT||0)+dt:0;if(G.upT>.35){G.down=false;G.tip=0}}
+  G.panic+=G.heavy*.22*dt;G.col+=G.heavy*4*dt;
+  // hold to shake
+  if(keys.sh){G.shK+=dt;if(G.shK>.6){G.shK=0;keys.sh=0;shatter()}}else G.shK=Math.max(0,G.shK-dt*2);
+  if(G.sh){G.sh+=dt;G.vy-=(G.sh<.7?1:16)*dt;G.y+=G.vy*dt;G.s+=G.vs*dt*.4;if(G.sh>1.55){if(G.fate==='die'){G.sh=0;G.brkT=0;die()}else fallThrough()}return}
+  const side=C.side>.55&&G.fp<.5;if(side){iy=clamp(iy+ix,-1,1);ix=0}
+  const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}
+  if(Math.abs(ix)<.15)ix=0;if(l>.2||ang>.1)G.moved=true;
+  // sharp turns feed the panic
+  const pl=Math.hypot(G.px,G.py);if(l>.4&&pl>.4&&(ix*G.px+iy*G.py)/(Math.min(1,l)*pl)<-.1){G.panic+=.13;G.px=ix;G.py=iy}
+  const kp=Math.min(1,dt*6);G.px+=(ix-G.px)*kp;G.py+=(iy-G.py)*kp;
+  const lost=G.brkT&&!G.gift,grip=(1-G.heavy*.94)*(G.down?.35:1),ac=(G.ground?56:26)*dt*grip,pow=G.down?0:1-G.heavy*.75;
+  G.vs+=clamp(iy*SPEED*pow*(lost?.3:iy<0?.7:1)-G.vs,-ac,ac);
+  let tx=ix*5.4*pow;                            // with no sideways input the figure leans toward the next footing
+  if(!ix&&iy>.2&&!lost){const n=nearP.find(p=>!p.block&&p.s1>G.s+(G.ground?3.5:.5)&&p.s0<G.s+9);if(n){const e=px(n)-G.x,m=Math.max(0,n.w/2-1.1);if(Math.abs(e)>m||side)tx=clamp((e-Math.sign(e)*(side?0:m*.8))*3,-4,4)}}
+  G.vx+=clamp(tx-G.vx,-ac,ac);
+  const sl=(G.ground?1:.4)*GR*.62*dt*(G.heavy>.05?1:0);G.vs=clamp(G.vs+Math.sin(G.tf)*sl,-10,11);G.vx=clamp(G.vx+Math.sin(G.tr)*sl,-9,9);   // sliding down the lean
+  if(Math.abs(G.s-nearS)>3){nearP=near();nearS=G.s}
+  if(G.ground&&G.ground.amp)G.x+=px(G.ground)-px(G.ground,G.t-dt);
+  const os=G.s,ox=G.x;G.x+=G.vx*dt;G.s=Math.max(OFF-12,G.s+G.vs*dt);
+  // blocks: go round, jump, or push until you climb
+  let hit=false;
+  for(const b of nearP){if(!b.block||G.y>=b.y-.3||G.y<b.y-b.h-.6)continue;const hw=b.w/2+.26;
+    if(Math.abs(G.x-b.x)<hw&&G.s>b.s0-.3&&G.s<b.s1+.3){
+      const dF=G.s-b.s0+.3,dB=b.s1+.3-G.s,dX=hw-Math.abs(ox-b.x);if(dF<=dB&&dF<dX+.1){G.s=b.s0-.3;hit=true}else if(dB<dX){G.s=b.s1+.3;G.vs=0}else{G.x=b.x+Math.sign(ox-b.x||1)*hw;G.vx=0}}
+    if(hit){if(iy>.3&&!G.down){G.push+=dt;G.panic+=.16*dt;if(G.push>.22){G.climb=.12;G.vy=2.9;G.panic+=.10*dt;if(G.y+G.vy*dt>=b.y-.3){G.vy=0;G.y=b.y+.01;G.s=b.s0+.02;G.climb=0;G.push=0}}}G.vs=Math.min(G.vs,1.5);break}}
+  if(!hit)G.push=Math.max(0,G.push-dt*2);G.climb=Math.max(0,G.climb-dt);
+  G.walk+=G.s-os;if(G.brkT)G.brkT+=dt;
+  const gm=ST[stageAt(G.s).k].g,g=G.climb>0?0:lost?(G.brkT<.5?6:-7):G.gift?6.6:GR*gm*(1+G.heavy*.8);
+  G.vy-=g*dt;const oy=G.y,fall=G.vy;G.y+=G.vy*dt;
+  let on=null;
+  if(G.vy<=0&&!lost&&G.s>G.col)for(const p of nearP)if(G.s>p.s0-.25&&G.s<p.s1+.25&&Math.abs(G.x-px(p))<p.w/2+.25&&oy>=p.y-.32&&G.y<=p.y+.001&&(!on||p.y>on.y))on=p;
+  if(on){if(!G.ground&&G.air>.25){noise(240,.13,.22);G.land=1;if(fall<-9)G.panic+=.10}G.y=on.y;G.vy=0;G.lastY=on.y;G.coy=.1;G.air=0;if(G.gift){G.gift=false;G.brkT=0}
+    if(on!==G.cp&&!on.block&&!on.amp&&on.kind===0&&on.s1-on.s0>=8&&G.s>on.s0+1&&on.s0>G.cp.s0){G.cp=on;G.cs=on.s0+1.6}}
+  else{G.air+=dt;G.coy=Math.max(0,G.coy-dt)}
+  G.ground=on;
+  if(inp.jump&&(on||G.coy>0||G.climb>0)&&!G.brkT&&!G.down)jump();
+  if(lost&&G.brkT>2.5)die();
+  if(G.y<G.lastY-9&&G.vy<0)die();
+  // the world lets go behind you
+  const d=G.s-OFF,I=depthI(G.s);
+  if(G.moved&&d>150){G.col+=mix(2.6,5,I)*dt;G.col=Math.max(G.col,G.s-mix(46,22,I));if(G.s-G.col<9)G.panic+=.12*dt}
+  // panic: it has to pass a threshold, and even then the view may hold
+  G.panic=clamp(G.panic-.055*dt);
+  if(!G.fpOn){G.cool-=dt;if(G.panic>.6&&G.cool<=0){G.roll-=dt;if(G.roll<=0){G.roll=1.5;if(Math.random()<.2+(G.panic-.6)*.9){G.fpOn=true;G.fpT=0;say('Panic.',1.6);noise(500,.7,.3,2400)}}}}
+  else{G.fpT+=dt;if((G.fpT>5&&G.panic<.4)||G.fpT>11){G.fpOn=false;G.cool=9;G.panic=Math.min(G.panic,.45)}}
+  // words
+  const sg=stageAt(G.s);if(sg.s!==G.ch){G.ch=sg.s;$('chap').textContent=ST[sg.k].n;say(ST[sg.k].say,4.2)}
+  for(const f of FRAC){const e=f.s0-G.s;if(e<5&&e>0&&!f.said){const k=f.gift?'g':'f';f.said=1;if((seen[k]=(seen[k]||0)+1)<3)say(f.gift?'Too far to jump. Let gravity break.':'It looks like a hole. Do not jump. Walk.',3.4)}}
+  if(!seen.j&&d>31){seen.j=1;say(MO.on?'Tap the screen to jump the gaps.':TOUCH?'Press Jump to cross the gaps.':'Space to jump the gaps.',3.4)}
+  if(!seen.b&&nearP.some(b=>b.block&&b.s0>G.s&&b.s0-G.s<7)){seen.b=1;say('Jump on it, or push until you climb.',3.2)}
+}
+/* camera: walking changes the projection itself */
+const C={o:0,side:0,yaw:0,pit:0,hh:4};
+function projection(){
+  let o=0,yaw=0,pit=.42,hh=6.6,side=0;
+  for(const[a,b,k]of ZONES){const w=ss(a-9,a+7,G.s)*(1-ss(b-7,b+9,G.s));if(w>0){o=w;if(k==='iso'){yaw=Math.PI/4*w;pit=mix(.42,.6155,w);hh=mix(6.0,10.5,w)}else{yaw=Math.PI/2*w;pit=mix(.42,.10,w);hh=mix(6.0,10,w);side=w}}}
+  C.o=o;C.side=side;C.yaw=yaw;C.pit=pit;C.hh=hh;
+}
+const c1=[0,0,0],c2=[0,0,0],HUE={shift:[[.05,.60,.62],[.52,.98,.90]],brk:[[.88,.47,.07],[1,.80,.36]],tilt:[[.12,.62,.28],[.70,1,.52]],panic:[[.48,.12,1.0],[.95,.40,1]],col:[[.58,.60,.72],[1,.98,1]]};
+const tint=(h,w)=>{for(let i=0;i<3;i++){c1[i]=mix(c1[i],h[0][i],w);c2[i]=mix(c2[i],h[1][i],w)}};
+const tmp=new THREE.Vector3(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),pos1=new THREE.Vector3();
+function frame(dt){
+  const calm=$('calm').checked?.35:1,I=depthI(G.s);
+  projection();G.I+=(I-G.I)*Math.min(1,dt*2);
+  const lost=G.brkT&&!G.gift;
+  G.brk+=((G.sh?1.15:lost?1:G.gift?.28:0)-G.brk)*Math.min(1,dt*(G.sh?2:lost?1.1:2.2));
+  G.fp+=((G.fpOn&&!G.dead?1:0)-G.fp)*Math.min(1,dt*4);
+  const L=1-Math.exp(-dt*9);cs.x+=(G.x-cs.x)*L;cs.y+=(G.y-cs.y)*(1-Math.exp(-dt*6));cs.s+=(G.s-cs.s)*(1-Math.exp(-dt*12));
+  const rl=G.ground&&!G.ground.block?relief(G.ground,G.x-(G.ground.amp?px(G.ground)-G.ground.x:0),G.s):0;G.rl=(G.rl||0)+(rl-(G.rl||0))*Math.min(1,dt*14);
+  U.uP.value.set(G.x,G.y+G.rl,G.s);U.uT.value=G.t%1000;U.uI.value=G.I;U.uOrtho.value=C.o;U.uBreak.value=G.brk+G.shK*.25*(1+Math.sin(G.t*40)*.3);U.uWalk.value=G.walk;
+  U.uCol.value=G.col;U.uForm.value=mix(96,26,Math.pow(I,.8));U.uTilt.value.set(G.tf,G.tr,G.heavy);
+  U.uShard.value+=((.10+I*.30+G.brk*.9+G.heavy*.45+G.panic*.25)-U.uShard.value)*Math.min(1,dt*3);
+  const run=clamp(G.vs/SPEED,-1,1),mo=1-C.o*.8;
+  U.uStretch.value+=((run*(.05+I*.6)*calm*mo)-U.uStretch.value)*Math.min(1,dt*1.6);
+  U.uSway.value+=((-G.vx/5.6*(.15+I)*calm+Math.sin(G.walk*.045)*I*.5*calm)-U.uSway.value)*Math.min(1,dt*2);
+  U.uTwist.value=(Math.sin(G.walk*.031)*I*.8+G.fp*Math.sin(G.t*.7)*1.1)*calm*(1-C.o*.6);
+  const inF=FRAC.some(f=>G.s>f.s0-2&&G.s<f.s1+1);U.uGrav.value+=((inF||G.brkT||G.sh?1:0)-U.uGrav.value)*Math.min(1,dt*2);
+  const ah=HINGES.filter(h=>h.s>=G.s).slice(0,2),be=HINGES.filter(h=>h.s<G.s).slice(-2).reverse();   // folds not yet resolved
+  for(let i=0;i<4;i++){const h=i<2?ah[i]:be[i-2],v=U.uH.value[i],a=U.uHA.value[i];if(!h){v.w=0;continue}
+    const d=Math.abs(h.s-G.s),k=ss(3.5,i<2?30:34,d)*(i<2?1:-1);v.set(h.x,h.y,h.s,1);a.set(-h.pitch*k,h.roll*k)}
+  // colour follows the state of mind; red belongs to the figure alone
+  const sg=stageAt(G.s),pr=STG[Math.max(0,STG.indexOf(sg)-1)],ks=ss(0,24,G.s-sg.s);
+  for(let i=0;i<3;i++){c1[i]=mix(ST[pr.k].c1[i],ST[sg.k].c1[i],ks);c2[i]=mix(ST[pr.k].c2[i],ST[sg.k].c2[i],ks)}
+  tint(HUE.shift,C.o*.9);tint(HUE.tilt,G.heavy);tint(HUE.panic,Math.max(ss(.45,.8,G.panic)*.75,G.fp));tint(HUE.brk,G.sh?0:clamp(Math.max(G.brk,U.uGrav.value*.55)));tint(HUE.col,G.sh?clamp(G.brk):0);
+  const kc=Math.min(1,dt*5);U.uC1.value.lerp(tmp.set(...c1),kc);U.uC2.value.lerp(tmp.set(...c2),kc);
+  for(const[,v]of live)v.o[2].geometry.setDrawRange(0,Math.floor(v.n*frac));
+  G.wait+=dt;if(G.wait>.045){G.wait=0;for(let i=TR-1;i>0;i--)trail[i].copy(trail[i-1])}trail[0].set(G.x,G.y+G.rl,G.s);
+  // which stage of the person this is; strong panic shows the next one early
+  const dist0=G.s-OFF;let form=0;for(const[m,k]of FORMS)if(dist0>=m)form=k;if(G.panic>.72)form=Math.min(2,form+1);if(G.form!=null)form=G.form;
+  const sv=hU.uSt.value;hU.uSt.value=sv+clamp(form-sv,-dt*.45,dt*.45);hU.uRun.value+=(clamp(Math.abs(G.vs)/SPEED+Math.abs(G.vy)*.05)-hU.uRun.value)*Math.min(1,dt*4);
+  const sv2=hU.uSt.value;for(const c of coat)c.visible=sv2<1.2;plates.visible=sv2>.4&&sv2<1.65;for(const s of streams)s.visible=sv2>1.3;
+  // figure
+  const sp=Math.hypot(G.vs,G.vx),mv=clamp(sp/SPEED);if(sp>.4&&!G.down){const a=Math.atan2(-G.vx,G.vs);let d=a-G.face;d=Math.atan2(Math.sin(d),Math.cos(d));G.face+=d*Math.min(1,dt*11)}
+  const op=G.ph;G.ph+=(G.climb>0?5:sp)*dt*1.62;if(G.ground&&!G.down&&mv>.3&&Math.floor(op/Math.PI)!==Math.floor(G.ph/Math.PI))noise(500+400*Math.random(),.05,.07);
+  const S=Math.sin(G.ph),K=Math.cos(G.ph),trem=G.panic*G.panic*.05*Math.sin(G.t*47),idle=Math.sin(G.t*1.7)*.03+trem;G.land=(G.land||0)*Math.exp(-dt*9);
+  G.lie+=((G.down?1:0)-G.lie)*Math.min(1,dt*(G.down?9:4));
+  // it stays true to its own gravity, then topples down the lean
+  const an=Math.hypot(G.tf,G.tr)||1,lx=G.tr/an,lf=G.tf/an;if(G.down&&an>.2){G.lx=lx;G.lf=lf}
+  const spin=(lost?G.brkT*1.1:0)+(G.sh?G.sh*1.3:0);
+  tmp.set(-(G.lf||0),0,-(G.lx||0));if(tmp.lengthSq()<.01)tmp.set(-1,0,0);tmp.normalize();
+  q1.setFromAxisAngle(tmp,G.lie*1.45+(1-G.lie)*G.heavy*-.25);
+  q2.setFromAxisAngle(new THREE.Vector3(0,1,0),G.face);hero.quaternion.copy(q1).multiply(q2);
+  if(G.lie>.01){tmp.set(-G.tf*G.lie,0,-G.tr*G.lie);const t=tmp.length();if(t>.001)hero.quaternion.premultiply(q2.setFromAxisAngle(tmp.normalize(),t))}
+  if(spin){q2.setFromAxisAngle(tmp.set(1,.2,.45).normalize(),spin);hero.quaternion.premultiply(q2)}
+  if(spin){tmp.set(0,.95,0).applyQuaternion(hero.quaternion);hero.position.set(-tmp.x,.95-tmp.y,-tmp.z)}else hero.position.set(0,G.lie*.13,0);hero.visible=G.dead<.35&&G.fp<.55;
+  const air=G.climb>0?.5:G.ground?0:clamp(G.air*6),fl=clamp(spin*1.4);
+  hips.position.y=.93+Math.abs(K)*.05*mv-G.land*.14;hips.rotation.x=-(.05+.15*mv);
+  const lg=(j,s,k)=>{j.rotation.x=mix(mix(s*.85*mv+.15*mv,s>0?.95:-.35,air),.25*Math.sign(s||1),fl);j.rotation.z=(j===lL?-1:1)*(.02+fl*.35);j.e.rotation.x=mix(-(.1+Math.max(0,k)*1.25*mv)-G.land*.6,s>0?-1.2:-.5,air)*(1-fl*.7)};
+  lg(lL,S,K);lg(lR,-S,-K);
+  const ar=(j,s,q)=>{j.rotation.x=mix(mix(-s*.8*mv,G.climb>0?2.6+s*.4:.5,air),.2,fl)+G.lie*1.2;j.rotation.z=q*(.10+idle+(G.climb>0?0:air*.9)+fl*1.4);j.e.rotation.x=(.22+.75*mv)*(1-fl*.7)};ar(aL,S,-1);ar(aR,-S,1);
+  torso.rotation.y=S*.16*mv;head.rotation.x=.08+idle-G.panic*.2;
+  haze.position.set(0,mix(1.05,.35,G.lie),0);haze.material.uniforms.uPow.value=(G.dead?Math.max(0,1-G.dead*2):1+.12*Math.sin(G.t*2.1)+G.panic*.5)*(1-G.fp)*mix(1,.62,C.o);
+  // camera, outside the figure
+  const asp=W/H,ck=C.o*(1-G.fp),hh=Math.max(C.hh,mix(3.2,5.2,C.o)/asp),fov=Math.exp(mix(Math.log(62),Math.log(5),Math.pow(C.o,.8)));
+  let dist=hh/Math.tan(fov*Math.PI/360);
+  const yaw=C.yaw+Math.sin(G.walk*.027)*I*.28*calm*(1-C.o),pit=C.pit+Math.sin(G.walk*.021+1)*I*.10*calm*(1-C.o);
+  const ox=cs.x-G.x,oy=cs.y-G.y,oz=-(cs.s-G.s),tx=ox,ty=oy+mix(1.9,.9,C.o),tz=oz-mix(4.6,1.6,C.o);
+  cam.position.set(tx+dist*Math.sin(yaw)*Math.cos(pit),ty+dist*Math.sin(pit),tz+dist*Math.cos(yaw)*Math.cos(pit));cam.up.set(0,1,0);cam.lookAt(tx,ty,tz);
+  cam.rotateZ((Math.sin(G.walk*.023)*I*.13+G.brk*.22+G.panic*.03*Math.sin(G.t*3))*calm);
+  cam.fov=fov;cam.near=Math.max(.12,dist-130);cam.far=dist+230;let cd=dist;
+  // panic: behind its eyes
+  hands.visible=G.fp>.5;tunU.uPan.value=G.fp>.5?G.fp:0;tunU.mesh.visible=G.fp>.5;
+  if(G.fp>.5){const bob=Math.abs(K)*.07*mv,fy=clamp(G.face,-.7,.7)*.7;cam.position.set(Math.sin(G.t*2.3)*.03,mix(1.66,.4,G.lie)+bob-G.land*.2,0);cam.rotation.set(-.12+Math.sin(G.t*1.9)*.03*calm-(spin?spin*.5:0),fy,(Math.sin(G.t*1.3)*.09+S*.03*mv)*calm+G.lie*.9);
+    cam.fov=lerpFov(asp);cam.near=.05;cam.far=230;cd=3;handPose(S,K,mv,trem)}
+  cam.updateProjectionMatrix();cam.updateMatrixWorld();U.uCamD.value=cd;
+  tmp.set(0,1.1,0).project(cam);if(G.fp>.5)mC.uniforms.L.value.set(.5,.56);else mC.uniforms.L.value.set(tmp.x*.5+.5,tmp.y*.5+.5);
+  mC.uniforms.uFp.value=G.fp>.5?1-2*Math.abs(1-G.fp)*.5:0;mC.uniforms.uCut.value=G.fp>.05&&G.fp<.95?1-Math.abs(G.fp-.5)*2:0;mC.uniforms.uPan.value=G.panic;
+  mC.uniforms.uFade.value=G.dead?1-ss(.3,.72,G.dead)*.95:G.sh>1.2?1-ss(1.2,1.52,G.sh):Math.min(1,mC.uniforms.uFade.value+dt*1.8);
+  if(AC&&A.f){A.f.frequency.value=260+I*500+G.brk*900+G.panic*300;A.osc.forEach((o,i)=>o.detune.value=(i%2?1:-1)*(6+I*50*Math.sin(G.t*.5+i))-G.brk*900-G.heavy*500);
+    if(G.panic>.35){G.hb=(G.hb||0)-dt;if(G.hb<=0){G.hb=mix(1.0,.48,G.panic);tone(62,38,.16,.6*G.panic);setTimeout(()=>tone(54,34,.14,.4*G.panic),150)}}}
+  if(sayT>0){sayT-=dt;if(sayT<=0)$('line').classList.remove('on')}
+  const pc=Math.round(clamp(1-I*.62-G.panic*.36)*100),m=Math.max(0,Math.floor(G.s-OFF));
+  if(pc!==G.pc||m!==G.m){G.pc=pc;G.m=m;if(m>G.best)G.best=m;$('hold').textContent=`${m} m\nHolding together ${pc}%`;$('bar').firstElementChild.style.transform=`scaleX(${pc/100})`}
+}
+const lerpFov=a=>a<.8?84:72;
+const showMenu=()=>{G.on=false;letGo();$('stage').classList.remove('play');$('menu').classList.remove('off');$('txt').textContent=`You are ${Math.max(0,Math.floor(G.s-OFF))} m into the void and have fallen ${G.falls} ${G.falls===1?'time':'times'}. Your furthest is ${G.best} m.`;$('go').textContent='Keep walking';$('again').hidden=false;try{localStorage.setItem('unmoored-best',G.best)}catch{}};
+$('pause').onclick=showMenu;addEventListener('visibilitychange',()=>{if(document.hidden&&G.on)showMenu()});
+const play=()=>{audio();G.on=true;$('menu').classList.add('off');$('stage').classList.add('play');$('go').blur();if(TOUCH&&!seen.m){seen.m=1;wantMotion(true)}else if(MO.on)MO.base=null};
+$('go').onclick=play;
+$('again').onclick=()=>{begin();play()};
+function begin(){OFF=0;G.falls=0;G.panic=0;G.ch=-1;G.walk=0;hU.uSt.value=0;G.fpOn=false;G.brk=0;for(const k in seen)if(k!=='m')delete seen[k];openVoid(0,0);stream(0,true);spawn(0)}
+
+/* ---------- loop, with quality that follows the frame rate ---------- */
+let last=0,rest=0,n=0,sum=0,manual=false;
+function loop(now){
+  if(manual)return;requestAnimationFrame(loop);
+  const raw=(now-last)/1000;last=now;const dt=Math.min(.05,Math.max(0,raw));if(document.hidden)return;
+  advance(dt);draw();
+  if(raw<.25){sum+=raw;if(++n>=50){const ms=sum/n*1000;$('fps').textContent=`${Math.round(1000/ms)} fps`;n=sum=0;
+    if(ms>19.5){if(scale>.6){scale=Math.max(.6,scale*.86);size()}else frac=Math.max(.35,frac*.8)}}}
+}
+function advance(dt){
+  if(G.on){rest+=dt;const h=1/120;while(rest>=h){step(h);rest-=h}}else G.t+=dt;
+  stream(G.s);
+  frame(dt);
+}
+begin();
+const start=d=>{if(d&&d.k!=null){OFF=-(d.m||0);openVoid(0,d.k);stream(0,true);spawn(0)}$('go').disabled=false;$('go').textContent='Start walking';requestAnimationFrame(t=>{last=t;loop(t)})};
+window.claude?.hot?.snapshot?.(()=>({k:stageAt(G.s).k,m:Math.floor(G.s-OFF)}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+window.game={hU,cam,G,P,FRAC,HINGES,ZONES,STG,MO,inp,keys,gen,spawn,step,advance,projection,stream,shatter,begin,draw,ren,setMode,onMotion,off:()=>OFF,setOff(v){OFF=v},openVoid,info:()=>({scale,frac,nPts,live:live.size}),stop(){manual=true}};
+</script>
+</body>
+</html>

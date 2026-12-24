@@ -1,0 +1,4 @@
+Quiet {"m":"234","d":[],"st":["Quiet@0s","Doubt@38s"],"fp":"0","got":26,"mem":2,"hold":"100","panic":"0.00"}
+Quiet {"m":"538","d":[],"st":["Quiet@0s","Calm@43s"],"fp":"0","got":56,"mem":5,"hold":"100","panic":"0.00"}
+Quiet {"m":"837","d":[],"st":["Quiet@0s","Under@43s"],"fp":"0","got":82,"mem":8,"hold":"100","panic":"0.00"}
+Quiet {"m":"1138","d":[],"st":["Quiet@0s","Under@43s"],"fp":"0","got":112,"mem":11,"hold":"100","panic":"0.00"}

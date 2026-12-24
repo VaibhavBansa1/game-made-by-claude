@@ -1,0 +1,5 @@
+// node cam.js WxH tag 'x,y,z,tx,ty,tz,fov[,hx,hy,hz,yaw]' ...   free camera, no menu
+(async()=>{const fs=require('fs');const[w,h]=process.argv[2].split('x').map(Number),tag=process.argv[3];const{b,p}=await require('./t.js')({width:w,height:h},w<h);let i=0;await p.waitForFunction('game.SG.ready',null,{timeout:60000}).catch(()=>console.log('not ready'));
+for(const k of process.argv.slice(4)){const u=await p.evaluate(k=>{const g=game,G=g.G,V=g.V,a=k.split(',').map(Number);if(!G.sc0){g.SV=g.NEW();g.enter("c1");g.SCN.ph=3;G.sc0=1}g.closeMenu();document.querySelector('#hud').style.display='none';
+ if(a.length>7)g.place(V(a[7],a[8],a[9]),V(0,1,0),a[10]);for(let i=0;i<50;i++){G.bot={x:0,y:i<40?-.0:0};g.advance(1/60)}const c=g.C;const cam=g.cam;cam.position.set(a[0],a[1],a[2]);cam.up.set(0,1,0);cam.fov=a[6];cam.updateProjectionMatrix();cam.lookAt(a[3],a[4],a[5]);cam.updateMatrixWorld();G.fade=0;g.draw();return document.querySelector('#c').toDataURL('image/jpeg',.92)},k);
+ fs.writeFileSync(`/tmp/g5/${tag}_${i}.jpg`,Buffer.from(u.split(',')[1],'base64'));i++}await b.close()})()

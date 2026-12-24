@@ -1,0 +1,51 @@
+/* ---------- the void ----------
+   Endless. The path is written a little ahead of you and forgotten behind you.
+   Physics runs in a flat, sane space: x sideways, y up, s forward. The shaders
+   fold, tilt and flatten that space around the player, so the ground under the
+   feet is always honest even when the rest of the world is not. */
+const ST=[
+  {n:'Calm', c1:[.16,.66,.86],c2:[.74,.93,1.0],say:'Everything is where you left it.',g:1,obs:0,mv:0,w:1.1},
+  {n:'Doubt',c1:[.10,.62,.74],c2:[.62,.98,.92],say:'Was the floor always this way up?',g:1,obs:.35,mv:0,w:1},
+  {n:'Noise',c1:[.20,.54,.86],c2:[.80,.90,1.0],say:'Keep moving. It is letting go behind you.',g:1,obs:.5,mv:.35,w:.95},
+  {n:'Panic',c1:[.24,.46,.92],c2:[.80,.82,1.0],say:'The way ahead is still being decided.',g:1,obs:.75,mv:.4,w:.85},
+  {n:'Quiet',c1:[.34,.62,.80],c2:[.95,.98,1.0],say:'Almost nothing left. Even you weigh less.',g:.62,obs:.2,mv:.2,w:1}];
+const P=[],HINGES=[],FRAC=[],ZONES=[],STG=[];
+let OFF=0;                                   // distance already walked before this stretch of void
+const depthI=s=>{const d=s-OFF;return d<700?clamp(d/700):.88+.12*Math.cos((d-700)/90)};
+const stageAt=s=>{let r=STG[0];for(const g of STG)if(g.s<=s)r=g;return r};
+const zoneAt=(a,b,m=9)=>{const z=ZONES.find(z=>a>=z[0]+m&&b<=z[1]-m);return z?z[2]:null};
+const pathAt=s=>{let b=null;for(const p of P)if(!p.block&&p.s0<=s)b=p;return b||P[0]};
+const TURN=[[-1,0],[0,1],[1,0],[0,-1],[-1,0],[0,2]];
+const gen={s:0,x:0,y:0,since:0,sinceF:0,turn:0,n:0,end:0,k:-1,ck:0};
+function put(len,w,o={}){const p={x:gen.x,y:gen.y,s0:gen.s,s1:gen.s+len,w,kind:0,amp:0,ph:0,disp:0,...o};P.push(p);emit(p);gen.s+=len;return p}
+function newStage(k){
+  const s=gen.s;gen.k=k;gen.end=s+150;STG.push({s,k});
+  if(STG.length===1&&s<100)ZONES.push([62,136,'iso']);
+  else{ZONES.push([s+18,s+76,'iso']);if(k===1||R()<.6)ZONES.push([s+94,s+140,'side'])}
+}
+function openVoid(s,k){                       // start a fresh stretch
+  P.length=HINGES.length=FRAC.length=ZONES.length=STG.length=0;dropChunks();
+  Object.assign(gen,{s,since:0,sinceF:0,ck:Math.floor((s-60)/CL)});
+  newStage(k);gen.s=s-14;put(k?40:54,7);
+}
+function grow(){                              // one more piece of path
+  const s=gen.s;if(s>gen.end){const o=STG.length<5&&OFF===0?Math.min(4,gen.k+1):1+Math.floor(R()*4);newStage(o===gen.k?1+(o%4):o)}
+  const T=ST[gen.k],I=depthI(s),side=zoneAt(s,s+14,4)==='side';
+  gen.n++;gen.since++;gen.sinceF++;
+  if(gen.sinceF>=5&&s-OFF>120&&!side){         // a place where jumping breaks gravity
+    gen.sinceF=0;gen.s+=RR(2.2,3);gen.x+=RR(-1,1);
+    if(I>.5&&gen.gift){gen.gift=0;const a=put(13,5);gen.s+=15;gen.y-=.5;put(18,7);FRAC.push({s0:a.s1-7,s1:a.s1+.6,gift:true})}
+    else{gen.gift=1;const w=mix(5,3.8,I),a=put(11,w);put(3.6,w,{kind:3});const c=put(11,w);FRAC.push({s0:a.s1-5,s1:c.s0+4,gift:false})}
+    return;
+  }
+  const g=RR(1.8,mix(2.8,4,I)),e=s;gen.s+=g;
+  if(gen.since>=2&&!side&&s-OFF>44){            // the plane folds here
+    gen.since=0;const t=TURN[gen.turn++%TURN.length];HINGES.push({s:e+g/2,x:gen.x,y:gen.y,pitch:t[0]*Math.PI/2,roll:t[1]*Math.PI/2})}
+  gen.x+=side?0:RR(-1,1)*mix(1.2,2.6,I);gen.y+=RR(-.7,.7);
+  const ob=!!T.obs&&R()<T.obs,len=ob?RR(14,18):RR(mix(12,9,I),mix(17,12,I)),w=mix(5.2,3.2,I)*RR(.92,1.12)*T.w,z=zoneAt(gen.s,gen.s+len),o={};
+  if(z&&gen.n%2)o.disp=z==='iso'?13:-11;       // only touches when depth is flattened away
+  else if(!ob&&!side&&R()<T.mv){o.amp=RR(.5,1.2)*I;o.ph=RR(0,6)}
+  const p=put(len,w,o);
+  if(ob){const n=len>16&&R()<.5?2:1;let q=p.s0+RR(5.5,6.5);for(let i=0;i<n;i++){const h=R()<.6?RR(.9,1.25):RR(2,2.5),d=RR(1.3,2),full=side||R()<.5,bw=full?p.w:p.w*.6;
+    const b={x:p.x+(full?0:(R()<.5?-1:1)*p.w*.2),y:p.y+h,s0:q,s1:q+d,w:bw,kind:0,amp:0,ph:0,disp:p.disp,block:true,h};P.push(b);emit(b);q+=d+3.4;if(q+d>p.s1-4)break}}
+}

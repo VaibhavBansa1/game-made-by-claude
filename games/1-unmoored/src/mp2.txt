@@ -1,0 +1,52 @@
+/* Motion sensor. Gravity gives the tilt. Steps and pushes give the walking:
+   a phone cannot measure how far it moved, but it feels each step clearly, and
+   the first push of a movement tells which way you set off. */
+const MO={on:false,seen:0,base:null,g:[0,0,0],vF:0,vR:0,dir:null,go:0,last:0,pk:0,hits:[],up:0,upS:0,sg:0,x:0,y:0,tf:0,tr:0};
+function onMotion(e){
+  const q=e.accelerationIncludingGravity;if(!q||q.x==null)return;const now=performance.now()/1000,dt=clamp(now-(MO.seen||now-.016),.004,.1);
+  if(!MO.sg)MO.sg=(q.y+q.z)<0?-1:1;                 // some phones report the opposite sign
+  const I=[q.x*MO.sg,q.y*MO.sg,q.z*MO.sg],k=MO.seen?1-Math.exp(-dt*5):1;
+  const a0=e.acceleration;let a;
+  if(a0&&a0.x!=null){a=[a0.x*MO.sg,a0.y*MO.sg,a0.z*MO.sg];for(let i=0;i<3;i++)MO.g[i]+=(I[i]-a[i]-MO.g[i])*Math.min(1,k*3)}
+  else{for(let i=0;i<3;i++)MO.g[i]+=(I[i]-MO.g[i])*k;a=I.map((v,i)=>v-MO.g[i])}
+  MO.seen=now;const g=MO.g,L=Math.hypot(...g)||9.8,u=g.map(v=>v/L);
+  const pitch=Math.atan2(u[1],u[2]),roll=Math.asin(clamp(-u[0],-1,1));
+  if(!MO.base){MO.base={p:pitch,r:roll};return}
+  const dz=v=>{const s=Math.sign(v),m=Math.abs(v);return s*clamp((m-.16)/.5)};     // small wobble is ignored
+  {const k=dt*(Math.abs(MO.tf)+Math.abs(MO.tr)<.02?.5:.012);let d=pitch-MO.base.p;d=Math.atan2(Math.sin(d),Math.cos(d));MO.base.p+=d*k;MO.base.r+=(roll-MO.base.r)*k}   // level follows the way you hold it
+  let dp=MO.base.p-pitch;dp=Math.atan2(Math.sin(dp),Math.cos(dp));MO.tf=dz(dp);MO.tr=dz(roll-MO.base.r);
+  // movement in the room: up, forward (away from you) and right
+  const dot=(p,q)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2],flat=v=>{const d=dot(v,u),w=v.map((c,i)=>c-d*u[i]),l=Math.hypot(...w)||1;return w.map(c=>c/l)};
+  const aU=dot(a,u),aF=dot(a,flat([0,1,-1])),aR=dot(a,flat([1,0,0])),mag=Math.hypot(...a);
+  const dec=Math.exp(-dt/.45);MO.vF=MO.vF*dec+aF*dt;MO.vR=MO.vR*dec+aR*dt;
+  const v=Math.hypot(MO.vF,MO.vR);
+  if(MO.go<=0&&v>.32){MO.dir=[MO.vR/v,MO.vF/v];MO.go=.55}
+  MO.up+=(aU-MO.up)*(1-Math.exp(-dt*18));
+  if(MO.up>1.15&&!MO.pk&&now-MO.last>.26){MO.pk=1;MO.last=now;if(!MO.dir)MO.dir=[0,1];MO.go=.58}else if(MO.up<.3)MO.pk=0;
+  if(mag>20){if(!MO.hits.length||now-MO.hits[MO.hits.length-1]>.09)MO.hits.push(now);MO.hits=MO.hits.filter(t=>now-t<1.1);if(MO.hits.length>=4&&G.on){MO.hits.length=0;shatter()}}
+  else if(mag>11&&G.on)G.panic+=dt*.5;
+}
+function moveMotion(dt){
+  if(!MO.steps)return;MO.go-=dt;if(MO.go<=0){MO.go=0;if(performance.now()/1000-MO.last>.9)MO.dir=null}
+  const d=MO.go>0&&MO.dir?MO.dir:[0,0],k=Math.min(1,dt*7);
+  // snap to the main direction so a slightly crooked step still goes straight
+  let[x,y]=d;if(Math.abs(y)>Math.abs(x)*1.3)x=0;else if(Math.abs(x)>Math.abs(y)*1.3)y=0;MO.x+=(x-MO.x)*k;MO.y+=(y-MO.y)*k;
+}
+const MODES=['tilt','btn','motion'],MNAME={tilt:'Stick + tilt',btn:'Buttons only',motion:'Walk for real',pc:'Keyboard'};
+const setMode=m=>{m=m===true?'motion':m||'btn';device=m;MO.on=m==='tilt'||m==='motion';MO.steps=m==='motion';MO.base=null;MO.go=0;MO.dir=null;MO.tf=MO.tr=MO.x=MO.y=0;for(const k of['pc',...MODES])$('stage').classList.toggle('m-'+k,k===m);$('mode').textContent=MNAME[m];tipKey=' ';sheet()};
+async function askMotion(){
+  try{
+    if(!('DeviceMotionEvent'in window))return false;
+    const ios=DeviceMotionEvent.requestPermission;if(ios){if(await ios.call(DeviceMotionEvent)!=='granted')return false}
+    if(window.claude?.use){const p=await Promise.race([claude.use('permissions'),new Promise(r=>setTimeout(r,4000,null))]);
+      if(p?.request){try{await p.request(['motion'])}catch{}}}
+    MO.seen=0;removeEventListener('devicemotion',onMotion);addEventListener('devicemotion',onMotion);
+    for(let i=0;i<14&&!MO.seen;i++)await new Promise(r=>setTimeout(r,100));
+    try{sessionStorage.removeItem('motion')}catch{}
+    return !!MO.seen;
+  }catch{return false}
+}
+async function wantMotion(m){
+  if(m==='btn'){setMode(m);store('mode',m);return}
+  $('mode').textContent='Asking';const ok=MO.seen&&performance.now()/1000-MO.seen<1||await askMotion();setMode(ok?m:'btn');if(ok)store('mode',m);else say('No motion sensor here',2.5)}
+$('mode').onclick=()=>{$('mode').blur();wantMotion(MODES[(MODES.indexOf(device)+1)%3])};

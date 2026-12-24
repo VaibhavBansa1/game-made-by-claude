@@ -1,0 +1,4 @@
+Anger {"m":"254","d":[],"st":["Anger@0s","Under@34s"],"fp":"0","got":28,"mem":2,"hold":"100","panic":"0.00"}
+Anger {"m":"554","d":[],"st":["Anger@0s","Panic@41s"],"fp":"0","got":57,"mem":5,"hold":"100","panic":"0.00"}
+Anger {"m":"853","d":[],"st":["Anger@0s","Noise@40s"],"fp":"0","got":88,"mem":8,"hold":"100","panic":"0.00"}
+Anger {"m":"1158","d":[],"st":["Anger@0s","Noise@40s"],"fp":"0","got":120,"mem":12,"hold":"100","panic":"0.00"}
