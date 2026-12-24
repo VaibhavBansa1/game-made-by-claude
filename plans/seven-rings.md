@@ -1,6 +1,6 @@
 # Seven Rings: story and chapters
 
-> **This plan was replaced.** Claude wrote it on 24 December 2026 for a game of six closed chapters. Vaibhav played chapter one and rejected that direction the same day. The story and the styles are kept, and the new plan is [the open world](open-world.md). The text below is unchanged, and it gives away the puzzles.
+> **This plan was replaced.** Claude wrote it on 24 December 2026 for a game of six closed chapters. Vaibhav played chapter one and rejected that direction the same day. The story and the styles are kept, and the new plan is [the open world](open-world.md). This old plan also has [a page of its own](https://claude.ai/artifact/RgbiAjt63PHSPNt6ABoRJK). The text below is unchanged, and it gives away the puzzles.
 
 The runner is six chapters with an ending. Each chapter ends when you solve its last room. Chapter one can be played now as a [plain grey test version](../games/3-seven-rings/), before any art goes in.
 

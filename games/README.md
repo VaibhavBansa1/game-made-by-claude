@@ -1,6 +1,8 @@
 # The games
 
-All three run in a browser with nothing to install. Download the repository, open an `index.html` in Chrome, and stay online so it can load Three.js.
+All three run in a browser with nothing to install. Play them here: [Seven Rings](https://claude.ai/artifact/8qzyAEnzBUPzKXrkxSvy9X), [The Folded Rooms](https://claude.ai/artifact/CWpMFitKESdw33pmUth4pF), [Unmoored](https://claude.ai/artifact/89ceKHBtFHCMtbhdhQ8xVZ).
+
+You can also download the repository, open an `index.html` in Chrome, and stay online so it can load Three.js. That is the only way to play the older versions.
 
 1. [Unmoored](1-unmoored/): the endless walk, four versions
 2. [The Folded Rooms](2-the-folded-rooms/): the adventure with an ending

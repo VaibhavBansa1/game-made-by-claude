@@ -2,7 +2,7 @@
 
 ![Cards from the word guide, each with a picture you can slide between without and with](../docs/images/words-cards.jpg)
 
-Open `index.html` in a browser to use the website, or read [all 83 words on one page](WORDS.md).
+[**Open the website**](https://claude.ai/artifact/8yoB8Q3UM4LCR2HDbagR56), or read [all 83 words on one page](WORDS.md).
 
 Claude made this after Vaibhav asked for "a website first that lists the terminology for what I want to ask". Each word has a picture or a small moving drawing, a plain meaning, and a sentence you can copy. You can search in your own words, such as "shiny floor" or "stuck".
 

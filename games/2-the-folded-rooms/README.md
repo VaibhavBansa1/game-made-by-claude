@@ -4,7 +4,7 @@
 
 An adventure with an ending. From Home you go into Black, Green and White. Each has several rooms made by hand, enemies, treasure and a boss. The last boss is you.
 
-Open [`index.html`](index.html) to play.
+[**Play The Folded Rooms in your browser**](https://claude.ai/artifact/CWpMFitKESdw33pmUth4pF), or download the repository and open [`index.html`](index.html).
 
 | Action | Keyboard and mouse | What it does |
 | --- | --- | --- |

@@ -4,7 +4,7 @@
 
 An endless walk through a mind that is coming apart. It has seven regions (Calm, Doubt, Under, Noise, Panic, Quiet and Anger), each with its own physics, look and music. You start as the coat, crack into plates, and end up as threads.
 
-Open [`index.html`](index.html) for the newest version.
+[**Play Unmoored in your browser**](https://claude.ai/artifact/89ceKHBtFHCMtbhdhQ8xVZ), or download the repository and open [`index.html`](index.html) for the newest version.
 
 | Action | Keyboard | Phone |
 | --- | --- | --- |

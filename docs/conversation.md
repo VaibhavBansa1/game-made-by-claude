@@ -6,7 +6,7 @@ Everything Vaibhav wrote, in order and word for word, with Claude's replies and 
 - Much of what Vaibhav wrote reads like speech, and some words may have been heard wrong by dictation. For example, "floored room", "flowed room" and "flood room" all mean The Folded Rooms.
 - Two of Vaibhav's messages and some replies are in Hindi. An English translation follows each one.
 - The work was split between several Claude threads: one for the game, one for the art, one for the word guide. The label after "Claude" says which one is speaking, so some news appears twice.
-- Changed for this public copy: links to private pages now point to the same thing in this repository. Left out: automatic status messages, notes the Claude threads sent each other, and internal ids. The progress checklists are in [work-checklists.md](work-checklists.md).
+- Changed for this public copy: until the last section, links to the online pages point to the same thing in this repository. Left out: automatic status messages, notes the Claude threads sent each other, and internal ids. The progress checklists are in [work-checklists.md](work-checklists.md).
 
 ## 1. The first idea, and a first misunderstanding
 
@@ -1111,4 +1111,29 @@ Yes, there are games like this, with much better stories:
 Start with **Hellblade** for the feeling, or **Control** for the world.
 
 If you ever come back to this, I'd fix the story before adding any more features. Everything is saved, so you can pick it up any time.
+
+**Claude** (main chat) · 24 Dec, 19:43
+
+Your [GitHub showcase](https://github.com/VaibhavBansa1/game-made-by-claude) is complete, with the last version of the game, every earlier one and the full story of how we made it.
+
+Your verdict, "somewhat playable but cringe", is quoted on its public front page. I think it makes the record honest, but tell me if you want it taken off.
+
+
+## 17. Links for everyone
+
+### Vaibhav · 24 Dec, 19:51
+
+> You can add the artifacts link in the GitHub MD file. So if someone clicks on it, they can see those artifacts and make those artifacts public.
+
+**Claude** (main chat) · 24 Dec, 19:51
+
+I'm adding the links to the front page on GitHub now. Making them public is the one step I can't do, because only you can change who can open your pages.
+
+**Needs you:** open each of these, press **Share**, and let anyone with the link view it.
+- [Seven Rings](https://claude.ai/artifact/8qzyAEnzBUPzKXrkxSvy9X), the final game
+- [The Folded Rooms](https://claude.ai/artifact/CWpMFitKESdw33pmUth4pF)
+- [Words for your game](https://claude.ai/artifact/8yoB8Q3UM4LCR2HDbagR56)
+- [The story and rooms plan](https://claude.ai/artifact/RgbiAjt63PHSPNt6ABoRJK)
+
+You already made the first endless game, [Unmoored](https://claude.ai/artifact/89ceKHBtFHCMtbhdhQ8xVZ), public. Until you share the others, visitors who click those links won't be able to open them.
 

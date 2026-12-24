@@ -6,6 +6,20 @@ A person's mind is falling apart, and you walk around inside it. The further you
 
 Vaibhav had the idea and directed the game by playing it and saying what felt wrong. Claude, an AI made by Anthropic, did the rest: the code, the pictures, the sound, the story and the testing. This repository holds everything that was made, including the versions that were rejected and the conversation that led to them. The work stopped on 24 December 2026, after two days. The last verdict was "somewhat playable but cringe".
 
+## Open it in your browser
+
+Nothing to download. Click a name to open it.
+
+| Open | What it is |
+| --- | --- |
+| [**Words for your game**](https://claude.ai/artifact/8yoB8Q3UM4LCR2HDbagR56) | 83 words to ask for a better-looking game, with pictures |
+| [**Seven Rings**](https://claude.ai/artifact/8qzyAEnzBUPzKXrkxSvy9X) | The last game: an open world with a story, enemies and bosses |
+| [**The Folded Rooms**](https://claude.ai/artifact/CWpMFitKESdw33pmUth4pF) | The adventure where you fold the world and switch off gravity |
+| [**Unmoored**](https://claude.ai/artifact/89ceKHBtFHCMtbhdhQ8xVZ) | The first game: an endless walk through a breaking mind |
+| [**The story and rooms plan**](https://claude.ai/artifact/RgbiAjt63PHSPNt6ABoRJK) | The six-chapter plan for Seven Rings, later replaced by the open world |
+
+On a phone, open the games in Chrome, because tilting doesn't work inside the Claude app. If a link doesn't open for you, everything is also in this repository.
+
 ## Start here: Words for your game
 
 ![The word guide: one stone room, with a button for every graphics word](docs/images/words-room.jpg)
@@ -14,7 +28,7 @@ It is hard to ask for a better-looking game when you don't know what the things 
 
 - **Read them now:** [all 83 words on one page](words-for-your-game/WORDS.md)
 - **Use it for your next game:** [how to ask for something that looks good](words-for-your-game/README.md)
-- **See it move:** open [`words-for-your-game/index.html`](words-for-your-game/index.html) in a browser
+- **See it move:** [open the website](https://claude.ai/artifact/8yoB8Q3UM4LCR2HDbagR56)
 
 ## The games
 
@@ -24,7 +38,7 @@ It is hard to ask for a better-looking game when you don't know what the things 
 | [**The Folded Rooms**](games/2-the-folded-rooms/) | An adventure with enemies and loot. You fold the world flat, turn gravity onto a wall, or switch it off. Four places, three bosses. | Playable, with an ending. Tested part by part, not in one full run. |
 | [**Unmoored**](games/1-unmoored/) | An endless walk through a breaking mind, with seven regions. You tilt the world to get through it. | Playable. Set aside because it became repetitive. |
 
-To play, download this repository (green **Code** button, then **Download ZIP**), unzip it, and open a game's `index.html` in Chrome. You need to be online, because the games load Three.js from the internet.
+The names above lead to the files. To play, use [the links at the top](#open-it-in-your-browser), or download this repository (green **Code** button, then **Download ZIP**), unzip it, and open a game's `index.html` in Chrome. You need to be online, because the games load Three.js from the internet.
 
 ![Seven Rings: light falling into the blue land, a boss in the violet land, the green land, and home with puddles that reflect the wrong place](games/3-seven-rings/screens/open-world/new-places.jpg)
 

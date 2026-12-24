@@ -4,7 +4,9 @@
 
 His phone is ringing. It is the call he is afraid of, so he runs, and home breaks behind him. The five pieces fall in five places, and each place is a way he found not to answer. Bring the pieces back, then answer the phone.
 
-**This is the last game made here.** Work stopped with version 9 on 24 December 2026. Vaibhav's verdict was "somewhat playable but cringe", and they asked for games like it "with a better story obviously". Open [`index.html`](index.html) to play.
+**This is the last game made here.** Work stopped with version 9 on 24 December 2026. Vaibhav's verdict was "somewhat playable but cringe", and they asked for games like it "with a better story obviously".
+
+[**Play Seven Rings in your browser**](https://claude.ai/artifact/8qzyAEnzBUPzKXrkxSvy9X), or download the repository and open [`index.html`](index.html).
 
 | Place | How he avoided the call | What it gives back |
 | --- | --- | --- |
