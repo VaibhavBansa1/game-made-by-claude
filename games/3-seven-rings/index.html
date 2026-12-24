@@ -306,8 +306,8 @@ const skin=(d={},hU)=>new THREE.ShaderMaterial({uniforms:hU,defines:d,transparen
  if(st>.5)discard;
 #endif
 #ifdef SKIRT
- float v=vU,hem=.88+.12*n2(vec2(an*5.,1.))-.05*step(.6,n2(vec2(an*17.,7.)));if(vL.y<-hem*.60||vL.y<-.16&&abs(vU-.5278)<.024)discard;
- float fo=ln1(an*4.4+sin(vL.y*7.)*.15,.45),he=smoothstep(.06,0.,vL.y+hem*.60);
+ float v=vU,hem=.88+.12*n2(vec2(an*5.,1.))-.05*step(.6,n2(vec2(an*17.,7.)));if(vL.y<-hem*.56||vL.y<-.12&&abs(vU-.5278)<.012+.17*(-.12-vL.y))discard;
+ float fo=ln1(an*2.6+sin(vL.y*7.)*.15,.45),he=smoothstep(.06,0.,vL.y+hem*.56);
  c=vec3(.07,.004,.006)*(.6+.4*g)+LINE*(fo*.5+rim*.5+he*.8);if(!gl_FrontFacing)c*=.45;
 #elif defined(HOOD)
  float o=length(vec2(vL.x/.070,(vL.y+.005)/.098));
@@ -640,7 +640,13 @@ function moveBody(b,dt,step){const u=upA(b.up),su=ga(b.up,u),e=ext(b.up,b.w,b.h)
   for(let i=0;i<n;i++)for(const a of[(u+1)%3,(u+2)%3,u]){const v=ga(b.v,a);if(!v)continue;sa(b.p,a,ga(b.p,a)+v*dt);
     const s=hitAny(b.p,e);if(!s)continue;
     if(a!==u&&step){const o=ga(b.p,u),ft=o*su-b.h;let q=s,up=true;for(let t=0;q&&up;t++){const top=q.c[u]*su+q.h[u];if(t<4&&top-ft<.5&&top-ft>-.01){sa(b.p,u,(top+b.h+.004)*su);q=hitAny(b.p,e)}else up=false}if(up)continue;sa(b.p,u,o)}
-    sa(b.p,a,s.c[a]-Math.sign(v)*(s.h[a]+e[a]+.002));sa(b.v,a,0);if(a===u){if(v*su<0)b.ground=s;}else{b.wall=true;b.wallS=s}}}
+    sa(b.p,a,s.c[a]-Math.sign(v)*(s.h[a]+e[a]+.002));sa(b.v,a,0);if(a===u){if(v*su<0)b.ground=s;}else{b.wall=true;b.wallS=s}}
+  // standing is a fact about where you are, not about how far gravity pulled you this frame:
+  // on a fast screen one frame of falling is thinner than the gap left under the feet
+  if(!b.ground&&ga(b.v,u)*su<=0)settle(b,u,su,e,.03)}
+// the floor just below, if there is one within reach, and down onto it
+function settle(b,u,su,e,reach){const y=ga(b.p,u),ft=y*su-b.h;let T=-1e9,f=null;for(const s of SOL){if(!live(s))continue;let ok=true;for(let i=0;i<3&&ok;i++)if(i!==u&&Math.abs(ga(b.p,i)-s.c[i])>=s.h[i]+e[i]-.002)ok=false;if(!ok)continue;const t=s.c[u]*su+s.h[u];if(t<=ft+.004&&t>=ft-reach&&t>T){T=t;f=s}}
+  if(!f)return false;sa(b.p,u,(T+b.h+.004)*su);if(hitAny(b.p,e)){sa(b.p,u,y);return false}sa(b.v,u,0);b.ground=f;return true}
 // the first solid a body would meet going one way
 function cast(p,dir,e,max=80){const a=upA(dir),s=ga(dir,a);let best=null,bd=max;for(const q of SOL){if(!live(q))continue;let ok=true;for(let i=0;i<3;i++)if(i!==a&&Math.abs(ga(p,i)-q.c[i])>q.h[i]+e*.4)ok=false;if(!ok)continue;const d=(q.c[a]-ga(p,a))*s-q.h[a];if(d>-.3&&d<bd){bd=d;best=q}}return best?{s:best,d:bd}:null}
 
@@ -810,6 +816,8 @@ function stepHero(dt){if(L.w&&WS.fin){IN.x=IN.y=0;G.buf=0}
   G.v.copy(h).addScaledVector(G.up,vu);
   if(!IN.jump&&G.buf<=.1)G.held=0;const was=G.ground,vy=vu;
   if(G.fold)moveFlat(dt,u,su);else{moveBody(G,dt,true);
+    // a low step down is walked, not fallen
+    if(was&&!G.ground&&!G.free&&!G.gfall&&G.jumps===0&&G.dash<=0&&G.v.dot(G.up)<=0)settle(G,u,su,ext(G.up,G.w,G.h),.52);
     // walk into something low, or just miss a ledge, and you climb it
     if(G.wallS&&(wl>.3||!G.ground)&&G.dash<=0&&!G.free&&!G.wallS.gate)grab(u,su,wl)}
   if(G.ground){if(!was&&G.air>.14){const f=clamp(-vy/18);G.land=f;FX.land(.3+f);if(f>.35){pulseAt(feet());sparks(feet(),Math.round(10+f*24),4+f*4,CW,.6,1)}
@@ -977,7 +985,9 @@ function reach(j,A,B,t,side){const v=a1.copy(t).sub(j.position),d=clamp(v.length
 function under(p,base){const u=upA(G.up),su=ga(G.up,u);let b=null;for(const s of SOL){if(!live(s))continue;let ok=true;for(let i=0;i<3;i++)if(i!==u&&Math.abs(ga(p,i)-s.c[i])>s.h[i]+.03)ok=false;if(!ok)continue;const T=s.c[u]*su+s.h[u]-base;if(T<.5&&T>-.42&&(b===null||T>b))b=T}return b}
 const spring=(o,k,x,to,w,z,dt)=>{o[k]+=(-(o[x]-to)*w*w-2*z*w*o[k])*dt;o[x]+=o[k]*dt};
 function animate(dt){
-  const r=HR,N=AN,g=!!G.ground,u=upA(G.up),su=ga(G.up,u),vu=G.v.dot(G.up);if(dt<=0)return;
+  const r=HR,N=AN,u=upA(G.up),su=ga(G.up,u),vu=G.v.dot(G.up);if(dt<=0)return;
+  // a moment without floor is still walking: only a jump or a real drop takes the feet away
+  const g=!!G.ground||N.wasG&&G.jumps===0&&G.air<.11&&!G.free&&!G.gfall&&!G.mant&&vu<=.5;
   const vh=a5.copy(G.v).addScaledVector(G.up,-vu).clone(),h=vh.length();N.sp+=(h-N.sp)*Math.min(1,dt*12);const sp=N.sp,run=ss(2.2,6,sp),go=ss(.25,1.4,sp);
   aF.copy(G.face).addScaledVector(G.up,-G.face.dot(G.up)).normalize();aR.crossVectors(aF,G.up).normalize();
   // moved further than anyone can in a frame: start again from here
@@ -985,7 +995,7 @@ function animate(dt){
   // stepping up or down a low edge is a step, not a jump cut
   const b=ga(G.p,u)*su-G.h;if(g&&N.wasG&&!far&&N.pu===u*su){const d=b-N.pb;if(Math.abs(d)>.035)N.sm-=d}N.pb=b;N.pu=u*su;N.sm=clamp(N.sm*Math.exp(-dt*13),-.5,.5);if(!g)N.sm*=Math.exp(-dt*20);
   // landing: the hips keep falling and the legs catch them
-  if(g&&!N.wasG){const f=clamp(-N.vu/22);N.hv-=1.2+f*4.6;N.land=Math.max(N.land,f);N.cyc=0;for(const f of N.f)f.st=true,f.t=1,f.need=1}
+  if(g&&!N.wasG){const f=clamp(-N.vu/22);N.hv-=.3+f*5.4;N.land=Math.max(N.land,f*ss(.12,.5,f));N.cyc=0;for(const f of N.f)f.st=true,f.t=1,f.need=1}
   if(!g&&N.wasG&&vu>3){N.st=.16}N.st=Math.max(0,(N.st||0)-dt);
   if(G.jumps===2&&N.j2!==2){N.flip=.001}N.j2=G.jumps;if(N.flip){N.flip+=dt/.46;if(N.flip>=1||g)N.flip=0}
   N.wasG=g;N.vu=vu;N.land*=Math.exp(-dt*5);
@@ -1005,7 +1015,7 @@ function animate(dt){
   const LEN=.75+.387*sp,rate=sp/LEN,duty=mix(.62,.25,ss(1.6,5.2,sp)),stT=duty/Math.max(rate,.2);
   if(g)N.cyc=(N.cyc+rate*dt*(sp>.25?1:0))%1;
   const c2=Math.cos(N.cyc*6.2832),s2=Math.sin(N.cyc*6.2832);let pel=0;
-  const rest=(f,o)=>o.copy(G.p).addScaledVector(G.up,-G.h).addScaledVector(aR,f.s*(mix(.125,.07,run))).addScaledVector(aF,(f.i?-.05:.06)*(1-go));
+  const rest=(f,o)=>o.copy(G.p).addScaledVector(G.up,-G.h).addScaledVector(aR,f.s*(mix(.125,.105,run))).addScaledVector(aF,(f.i?-.05:.06)*(1-go));
   const drop=o=>{const y=under(o,b);sa(o,u,(b+(y===null?0:y))*su);return y};
   for(const f of N.f){const p=(N.cyc+f.i*.5)%1;
     if(far||f.need&&g){rest(f,f.at);if(sp>1)f.at.addScaledVector(aF,(f.i?-.12:.22));drop(f.at);f.from.copy(f.at);f.to.copy(f.at);f.st=true;f.t=1;f.need=0;if(far)f.out.set(f.s*.1,.05,0)}
@@ -1052,7 +1062,7 @@ function animate(dt){
   if(M){aM.copy(r.torso.matrixWorld).invert();const w=ss(0,.12,mk)*(1-ss(.80,1,mk));for(const[j,s]of[[r.aL,-1],[r.aR,1]]){a5.copy(M.e).addScaledVector(aR,s*.21).addScaledVector(G.up,.03).applyMatrix4(aM);aQ.copy(j.quaternion);const e0=j.e.rotation.x;reach(j,.29,.30,a5,-1);j.quaternion.slerp(aQ,1-w);j.e.rotation.x=mix(e0,j.e.rotation.x,w)}}
   hero.updateMatrixWorld(true);cloth(dt,far)}
 /* ---------- the coat ---------- */
-const CL=(()=>{const X=19,Y=7,n=X*Y,rest=[],p=new Float32Array(n*3),o=new Float32Array(n*3);for(let j=0;j<Y;j++)for(let i=0;i<X;i++){const v=j/(Y-1),a=-Math.PI/2+.38+(Math.PI*2-.76)*i/(X-1),q=mix(.158,.310,Math.pow(v,.85));rest.push(V(Math.cos(a)*q,-v*.62,Math.sin(a)*q*.8))}
+const CL=(()=>{const X=19,Y=7,n=X*Y,rest=[],p=new Float32Array(n*3),o=new Float32Array(n*3);for(let j=0;j<Y;j++)for(let i=0;i<X;i++){const v=j/(Y-1),a=-Math.PI/2+.38+(Math.PI*2-.76)*i/(X-1),q=mix(.158,.255,Math.pow(v,.85));rest.push(V(Math.cos(a)*q,-v*.62,Math.sin(a)*q*.8))}
   const con=[];const D=(a,b,k)=>con.push([a,b,rest[a].distanceTo(rest[b]),k]);for(let j=0;j<Y;j++)for(let i=0;i<X;i++){const k=j*X+i;if(j)D(k-X,k,1);const cut=j>1&&i===10,cu2=j>1&&(i===10||i===11);if(i&&j&&!cut)D(k-1,k,.75);if(i&&j&&!cut)D(k-X-1,k,.25),D(k-X,k-1,.25);if(j>1)D(k-2*X,k,.12);if(i>1&&j&&!cu2)D(k-2,k,.12)}
   return{X,Y,n,rest,p,o,con,acc:0,on:false}})();
 function cloth(dt,far){const S=HR.skirt;if(!S)return;const m=S.matrixWorld,{X,Y,n,rest,p,o,con}=CL;
@@ -1819,7 +1829,7 @@ const thr=(()=>{const n=LOW?420:900,p=[],r=[];for(let i=0;i<n;i++){p.push(0,0,0)
 const ringM=()=>{const m=new THREE.Mesh(rings[0].geometry,rings[0].material.clone());m.material.uniforms={...U,uA:{value:.1},uK:{value:V(1,.62,.14)}};m.u=m.material.uniforms;m.frustumCulled=false;m.renderOrder=8;m.visible=false;scene.add(m);return m},chM=ringM();
 const aimM=(()=>{const m=new THREE.Mesh(rings[0].geometry,rings[0].material.clone());m.material.uniforms={...U,uA:{value:.1},uK:{value:V(1,.13,.08)}};m.u=m.material.uniforms;m.frustumCulled=false;m.renderOrder=8;m.visible=false;scene.add(m);return m})();
 {const n=Math.floor(1700*DENS),p=[],r=[];for(let i=0;i<n;i++){p.push(RR(-1,1),R(),RR(-1,1));r.push(R(),R(),R(),R())}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('aRnd',new THREE.Float32BufferAttribute(r,4));
- const m=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:{...U,uTr:{value:trail},uLit:HL.on},...ADD,vertexShader:UN+`attribute vec4 aRnd;uniform float uLit;uniform vec3 uTr[${TR}];varying float vA;void main(){float life=fract(uT*(.35+aRnd.x*.4)+aRnd.y),i=life*${TR-2}.*aRnd.w;int a=int(i);vec3 p=mix(uTr[a],uTr[a+1],fract(i))+position*vec3(.2,.0,.2)+uUp*(.2+position.y*.6+life*life*(.4+aRnd.x))+(aRnd.xyz-.5)*life*.6;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);gl_PointSize=clamp(.034*(.5+aRnd.x)*uPS/gl_Position.w,uPx,6.*uPx);vA=(1.-life)*(1.-life)*.8*(1.-.75*uLit);${FRONT}}`,fragmentShader:`varying float vA;void main(){gl_FragColor=vec4(vec3(.85,.07,.05)*vA*smoothstep(.5,.05,length(gl_PointCoord-.5)),1.);}`}));m.frustumCulled=false;m.renderOrder=7;scene.add(m)}
+ const m=new THREE.Points(g,new THREE.ShaderMaterial({uniforms:{...U,uTr:{value:trail},uLit:HL.on},...ADD,vertexShader:UN+`attribute vec4 aRnd;uniform float uLit;uniform vec3 uTr[${TR}];varying float vA;void main(){float life=fract(uT*(.35+aRnd.x*.4)+aRnd.y),i=life*${TR-2}.*aRnd.w;int a=int(i);vec3 p=mix(uTr[a],uTr[a+1],fract(i))+position*vec3(.2,.0,.2)+uUp*(.2+position.y*.6+life*life*(.4+aRnd.x))+(aRnd.xyz-.5)*life*.6;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);gl_PointSize=clamp(.034*(.5+aRnd.x)*uPS/gl_Position.w,uPx,6.*uPx);vA=smoothstep(.16,.42,life)*(1.-life)*(1.-life)*1.1*(1.-.75*uLit);${FRONT}}`,fragmentShader:`varying float vA;void main(){gl_FragColor=vec4(vec3(.85,.07,.05)*vA*smoothstep(.5,.05,length(gl_PointCoord-.5)),1.);}`}));m.frustumCulled=false;m.renderOrder=7;scene.add(m)}
 
 /* ---------- menus ---------- */
 const UPS={dmg:['Sharper','Your strike cuts deeper.',[30,60,110,180]],hp:['Another thread','One more mistake.',[35,70,120,180]],focus:['Deeper breath','Fold for longer.',[25,55,95]],slot:['Open hand','Carry one more relic.',[60,140]]},SHOP={coat:70,wound:80,cup:65,clock:0,mirror:0};

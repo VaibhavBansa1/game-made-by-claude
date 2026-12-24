@@ -960,3 +960,36 @@ Does it match your direction now, and which land looks weakest?
 
 Attached: [six-places.jpg](../games/3-seven-rings/screens/open-world/six-places.jpg), [concept-vs-game.jpg](../games/3-seven-rings/screens/open-world/concept-vs-game.jpg)
 
+
+## 14. "He is just floating in air"
+
+### Vaibhav · 24 Dec, 18:07
+
+> Character is not moving correctly. He is just floating in air with his Crotched legs.
+
+**Claude** (main chat) · 24 Dec, 18:07
+
+Sorry, that's the same problem coming back, so my earlier fixes missed the real cause. It's now the top priority, ahead of everything else in the world. This time it gets tested with real key presses at normal speed in every land, and I'll show you him walking so you can judge it yourself.
+
+One thing would help: does he float **everywhere**, or only in some lands or on the cracking ground?
+
+**Claude** (game build) · 24 Dec, 18:17
+
+You were right, and I found the real cause this time. He now walks and runs with his legs moving in every land, and the [game link](../games/3-seven-rings/) is updated. Reload the page if you have it open.
+
+The game kept losing the floor on screens that don't run at exactly 60 frames a second. He was falling and landing many times a second, so he froze in the bent-leg landing pose. My tests only ran at exactly 60, which is why I missed it twice. I have now tested with real key presses at slow, uneven and very fast frame rates.
+
+I also made his coat shorter and split it at the back, because it was hiding his legs from behind. He still bends his knees briefly when he drops off a high block.
+
+Here is a 12-second clip of him in all six places. Does the walk look right to you?
+
+**Claude** (main chat) · 24 Dec, 18:17
+
+The floating is fixed, and this time I found the real cause. On any screen that doesn't run at exactly 60 frames a second, the game kept losing the floor under him. He was falling and landing many times a second, so he froze in the bent-leg landing pose. My tests only ran at exactly 60, which is why I missed it.
+
+He now walks and runs in every land, tested with real key presses at slow, uneven and very fast speeds. This 12-second clip shows him in all six places.
+
+Reload Seven Rings and try it on your PC. Does his walk look right to you?
+
+Attached: [walking.mp4](../games/3-seven-rings/screens/open-world/walking.mp4), [walking-frames.jpg](../games/3-seven-rings/screens/open-world/walking-frames.jpg)
+

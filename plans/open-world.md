@@ -34,9 +34,10 @@ A phone rings in each place, and the voice on it is his own. Someone walks in hi
 - ✓ The 2D/3D switch and turning gravity, each with a use
 - ✓ A world that cracks as you walk, and that only comes together as you get near
 - ✓ A story from the first ring to the ending
+- ✓ Him walking and running properly on any screen speed, in tests
 - ○ Debris as dense and light as soft as in the concept art
 - ○ Enemies and loot
 - ○ Breaking gravity by holding jump
-- ○ Vaibhav's reaction
+- ○ Vaibhav's view of the new walk and of the world
 
 ✓ done, ○ not done

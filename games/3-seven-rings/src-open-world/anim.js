@@ -14,7 +14,9 @@ function reach(j,A,B,t,side){const v=a1.copy(t).sub(j.position),d=clamp(v.length
 function under(p,base){const u=upA(G.up),su=ga(G.up,u);let b=null;for(const s of SOL){if(!live(s))continue;let ok=true;for(let i=0;i<3;i++)if(i!==u&&Math.abs(ga(p,i)-s.c[i])>s.h[i]+.03)ok=false;if(!ok)continue;const T=s.c[u]*su+s.h[u]-base;if(T<.5&&T>-.42&&(b===null||T>b))b=T}return b}
 const spring=(o,k,x,to,w,z,dt)=>{o[k]+=(-(o[x]-to)*w*w-2*z*w*o[k])*dt;o[x]+=o[k]*dt};
 function animate(dt){
-  const r=HR,N=AN,g=!!G.ground,u=upA(G.up),su=ga(G.up,u),vu=G.v.dot(G.up);if(dt<=0)return;
+  const r=HR,N=AN,u=upA(G.up),su=ga(G.up,u),vu=G.v.dot(G.up);if(dt<=0)return;
+  // a moment without floor is still walking: only a jump or a real drop takes the feet away
+  const g=!!G.ground||N.wasG&&G.jumps===0&&G.air<.11&&!G.free&&!G.gfall&&!G.mant&&vu<=.5;
   const vh=a5.copy(G.v).addScaledVector(G.up,-vu).clone(),h=vh.length();N.sp+=(h-N.sp)*Math.min(1,dt*12);const sp=N.sp,run=ss(2.2,6,sp),go=ss(.25,1.4,sp);
   aF.copy(G.face).addScaledVector(G.up,-G.face.dot(G.up)).normalize();aR.crossVectors(aF,G.up).normalize();
   // moved further than anyone can in a frame: start again from here
@@ -22,7 +24,7 @@ function animate(dt){
   // stepping up or down a low edge is a step, not a jump cut
   const b=ga(G.p,u)*su-G.h;if(g&&N.wasG&&!far&&N.pu===u*su){const d=b-N.pb;if(Math.abs(d)>.035)N.sm-=d}N.pb=b;N.pu=u*su;N.sm=clamp(N.sm*Math.exp(-dt*13),-.5,.5);if(!g)N.sm*=Math.exp(-dt*20);
   // landing: the hips keep falling and the legs catch them
-  if(g&&!N.wasG){const f=clamp(-N.vu/22);N.hv-=1.2+f*4.6;N.land=Math.max(N.land,f);N.cyc=0;for(const f of N.f)f.st=true,f.t=1,f.need=1}
+  if(g&&!N.wasG){const f=clamp(-N.vu/22);N.hv-=.3+f*5.4;N.land=Math.max(N.land,f*ss(.12,.5,f));N.cyc=0;for(const f of N.f)f.st=true,f.t=1,f.need=1}
   if(!g&&N.wasG&&vu>3){N.st=.16}N.st=Math.max(0,(N.st||0)-dt);
   if(G.jumps===2&&N.j2!==2){N.flip=.001}N.j2=G.jumps;if(N.flip){N.flip+=dt/.46;if(N.flip>=1||g)N.flip=0}
   N.wasG=g;N.vu=vu;N.land*=Math.exp(-dt*5);
@@ -42,7 +44,7 @@ function animate(dt){
   const LEN=.75+.387*sp,rate=sp/LEN,duty=mix(.62,.25,ss(1.6,5.2,sp)),stT=duty/Math.max(rate,.2);
   if(g)N.cyc=(N.cyc+rate*dt*(sp>.25?1:0))%1;
   const c2=Math.cos(N.cyc*6.2832),s2=Math.sin(N.cyc*6.2832);let pel=0;
-  const rest=(f,o)=>o.copy(G.p).addScaledVector(G.up,-G.h).addScaledVector(aR,f.s*(mix(.125,.07,run))).addScaledVector(aF,(f.i?-.05:.06)*(1-go));
+  const rest=(f,o)=>o.copy(G.p).addScaledVector(G.up,-G.h).addScaledVector(aR,f.s*(mix(.125,.105,run))).addScaledVector(aF,(f.i?-.05:.06)*(1-go));
   const drop=o=>{const y=under(o,b);sa(o,u,(b+(y===null?0:y))*su);return y};
   for(const f of N.f){const p=(N.cyc+f.i*.5)%1;
     if(far||f.need&&g){rest(f,f.at);if(sp>1)f.at.addScaledVector(aF,(f.i?-.12:.22));drop(f.at);f.from.copy(f.at);f.to.copy(f.at);f.st=true;f.t=1;f.need=0;if(far)f.out.set(f.s*.1,.05,0)}
@@ -89,7 +91,7 @@ function animate(dt){
   if(M){aM.copy(r.torso.matrixWorld).invert();const w=ss(0,.12,mk)*(1-ss(.80,1,mk));for(const[j,s]of[[r.aL,-1],[r.aR,1]]){a5.copy(M.e).addScaledVector(aR,s*.21).addScaledVector(G.up,.03).applyMatrix4(aM);aQ.copy(j.quaternion);const e0=j.e.rotation.x;reach(j,.29,.30,a5,-1);j.quaternion.slerp(aQ,1-w);j.e.rotation.x=mix(e0,j.e.rotation.x,w)}}
   hero.updateMatrixWorld(true);cloth(dt,far)}
 /* ---------- the coat ---------- */
-const CL=(()=>{const X=19,Y=7,n=X*Y,rest=[],p=new Float32Array(n*3),o=new Float32Array(n*3);for(let j=0;j<Y;j++)for(let i=0;i<X;i++){const v=j/(Y-1),a=-Math.PI/2+.38+(Math.PI*2-.76)*i/(X-1),q=mix(.158,.310,Math.pow(v,.85));rest.push(V(Math.cos(a)*q,-v*.62,Math.sin(a)*q*.8))}
+const CL=(()=>{const X=19,Y=7,n=X*Y,rest=[],p=new Float32Array(n*3),o=new Float32Array(n*3);for(let j=0;j<Y;j++)for(let i=0;i<X;i++){const v=j/(Y-1),a=-Math.PI/2+.38+(Math.PI*2-.76)*i/(X-1),q=mix(.158,.255,Math.pow(v,.85));rest.push(V(Math.cos(a)*q,-v*.62,Math.sin(a)*q*.8))}
   const con=[];const D=(a,b,k)=>con.push([a,b,rest[a].distanceTo(rest[b]),k]);for(let j=0;j<Y;j++)for(let i=0;i<X;i++){const k=j*X+i;if(j)D(k-X,k,1);const cut=j>1&&i===10,cu2=j>1&&(i===10||i===11);if(i&&j&&!cut)D(k-1,k,.75);if(i&&j&&!cut)D(k-X-1,k,.25),D(k-X,k-1,.25);if(j>1)D(k-2*X,k,.12);if(i>1&&j&&!cu2)D(k-2,k,.12)}
   return{X,Y,n,rest,p,o,con,acc:0,on:false}})();
 function cloth(dt,far){const S=HR.skirt;if(!S)return;const m=S.matrixWorld,{X,Y,n,rest,p,o,con}=CL;

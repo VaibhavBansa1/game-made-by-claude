@@ -24,20 +24,26 @@ His phone is ringing. It is the call he is afraid of, so he runs, and home break
 
 On a phone, the controls are on screen.
 
+## How he moves
+
+[![Frames of him walking and running in each place, with his legs moving](screens/open-world/walking-frames.jpg)](screens/open-world/walking.mp4)
+
+[Watch the 12-second clip](screens/open-world/walking.mp4). It was filmed in the current version, and Vaibhav hasn't judged this walk yet.
+
 ## Compared with the concept art
 
 The art is on top, and real shots from the game are below.
 
 ![Four pieces of concept art above four shots from the game in the same places](screens/open-world/concept-vs-game.jpg)
 
-It is much closer than any version before, but the art still has denser debris, softer light and a finer coat.
+It is much closer than any version before, but the art still has denser debris, softer light and a finer coat. These shots and the ones at the top are from v4, when his coat was longer.
 
 ## What is missing or not checked
 
 - There are no enemies and no loot.
 - Holding jump doesn't break gravity here. That is only in [The Folded Rooms](../2-the-folded-rooms/).
 - Home has simpler stone than the chapter in v2 and v3.
-- Only a test bot has finished it. Nobody has checked the difficulty, the sound or the frame rate, or tried it on a real phone.
+- Only a test bot has finished it. Nobody has confirmed the difficulty, the sound, the frame rate or how it runs on a real phone.
 
 ## Versions
 
@@ -45,8 +51,9 @@ It is much closer than any version before, but the art still has denser debris, 
 | --- | --- |
 | [`v1-three-rooms.html`](versions/v1-three-rooms.html) | The first three rooms of a seven-room plan: a blue hallway, a black room you fold, and a green room where your last lap runs beside you |
 | [`v2-stone.html`](versions/v2-stone.html) | Chapter one of a six-chapter plan, with stone walls and light worked out in advance. **Vaibhav rejected this one** |
-| [`v3-legs-and-camera.html`](versions/v3-legs-and-camera.html) | The same chapter after his legs, the camera and some glitches were fixed |
-| [`v4-open-world.html`](versions/v4-open-world.html) | One open world with every style in it. Same as `index.html` |
+| [`v3-legs-and-camera.html`](versions/v3-legs-and-camera.html) | The same chapter with a shorter coat, a closer camera and some glitches fixed. His legs were meant to be fixed too, but the real cause was only found in v5 |
+| [`v4-open-world.html`](versions/v4-open-world.html) | One open world with every style in it. On most screens he floated with bent legs |
+| [`v5-walking-fixed.html`](versions/v5-walking-fixed.html) | The same world, and now he walks and runs. The coat is shorter. Same as `index.html` |
 
 Between v1 and v2 there was a plain grey version of chapter one. It wasn't kept as a file, but its pictures are in [`screens/greybox`](screens/greybox/).
 
@@ -58,5 +65,5 @@ On the left is the stone room from the word guide, and on the right is the game 
 
 ## Source
 
-- [`src-open-world/`](src-open-world/) belongs to v4.
+- [`src-open-world/`](src-open-world/) belongs to v5. `base_fig.v4.js` is the figure as it was in v4.
 - [`src/`](src/) belongs to v3.

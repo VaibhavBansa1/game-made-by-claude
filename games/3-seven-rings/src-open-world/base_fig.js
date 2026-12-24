@@ -23,8 +23,8 @@ const skin=(d={},hU)=>new THREE.ShaderMaterial({uniforms:hU,defines:d,transparen
  if(st>.5)discard;
 #endif
 #ifdef SKIRT
- float v=vU,hem=.88+.12*n2(vec2(an*5.,1.))-.05*step(.6,n2(vec2(an*17.,7.)));if(vL.y<-hem*.60||vL.y<-.16&&abs(vU-.5278)<.024)discard;
- float fo=ln1(an*4.4+sin(vL.y*7.)*.15,.45),he=smoothstep(.06,0.,vL.y+hem*.60);
+ float v=vU,hem=.88+.12*n2(vec2(an*5.,1.))-.05*step(.6,n2(vec2(an*17.,7.)));if(vL.y<-hem*.56||vL.y<-.12&&abs(vU-.5278)<.012+.17*(-.12-vL.y))discard;
+ float fo=ln1(an*2.6+sin(vL.y*7.)*.15,.45),he=smoothstep(.06,0.,vL.y+hem*.56);
  c=vec3(.07,.004,.006)*(.6+.4*g)+LINE*(fo*.5+rim*.5+he*.8);if(!gl_FrontFacing)c*=.45;
 #elif defined(HOOD)
  float o=length(vec2(vL.x/.070,(vL.y+.005)/.098));

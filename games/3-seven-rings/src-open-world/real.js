@@ -1,0 +1,12 @@
+// the real loop, real clock, real keys. drawing is skipped so the frame rate can be high. PG=page node real.js [uncap]
+const {chromium}=require('/opt/node-tools/node_modules/playwright');const fs=require('fs');(async()=>{const un=process.argv[2]==='uncap';
+const b=await chromium.launch({executablePath:fs.existsSync('/opt/pw-browsers/chromium/chrome-linux/chrome')?'/opt/pw-browsers/chromium/chrome-linux/chrome':'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist',...(un?['--disable-frame-rate-limit','--disable-gpu-vsync']:[])]});
+const p=await(await b.newContext({viewport:{width:400,height:240}})).newPage();p.on('pageerror',e=>console.log('ERR',e.message));
+await p.addInitScript(()=>{for(const k of['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])WebGL2RenderingContext.prototype[k]=()=>{}});
+await p.route('**/*',r=>{const u=r.request().url();if(u.includes('/build/'))return r.fulfill({contentType:'text/javascript',body:fs.readFileSync('/tmp/game/lib/'+u.split('/').pop())});if(u.startsWith('http://g/'))return r.fulfill({contentType:'text/html',body:fs.readFileSync(process.env.PG||'/tmp/g6/index.html')});return r.abort()});
+await p.goto('http://g/');await p.waitForFunction('window.game');await p.waitForTimeout(800);await p.click('#go');await p.waitForTimeout(700);
+for(const land of[0,1,3,5]){await p.evaluate(l=>{const g=game,c=g.RC[l],G=g.G;g.SW().st=1;const X=c.x+(l?4:0),Z=c.z+(l?8:-12);G.p.set(X,30,Z);g.solids(true);let q=0;for(const s of g.SOL)if(Math.abs(X-s.c[0])<s.h[0]&&Math.abs(Z-s.c[2])<s.h[2]){const t=s.c[1]+s.h[1];if(t<30&&t>q)q=t}g.place(g.V(X,q+.02,Z),g.V(0,1,0),0);
+  window.R={n:0,on:0,l:0,w:1,hy:0,run:1,cy:0,c0:0,t0:performance.now(),x:G.p.x,z:G.p.z,d:0};const f=()=>{if(!R.run)return;const o=!!G.ground;R.n++;if(o)R.on++;if(o&&!R.w)R.l++;R.w=o;R.hy=Math.min(R.hy,g.AN.hy);if(g.AN.cyc<R.c0-.5)R.cy++;R.c0=g.AN.cyc;R.d+=Math.hypot(G.p.x-R.x,G.p.z-R.z);R.x=G.p.x;R.z=G.p.z;requestAnimationFrame(f)};f()},land);
+ await p.keyboard.down('w');await p.waitForTimeout(1500);await p.keyboard.press('Space');await p.waitForTimeout(2500);await p.keyboard.up('w');
+ console.log('land',land,await p.evaluate(()=>{R.run=0;const s=(performance.now()-R.t0)/1000;return`${Math.round(R.n/s)} fps, on the ground ${Math.round(R.on/R.n*100)}%, landings ${R.l}, full strides ${R.cy}, deepest crouch ${R.hy.toFixed(2)}, moved ${R.d.toFixed(0)} m`}))}
+await b.close()})().catch(e=>{console.log('FAIL',e.message);process.exit(1)})

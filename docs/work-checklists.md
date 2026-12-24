@@ -182,3 +182,13 @@ While working, Claude keeps a checklist for each piece of work. These are the li
 - ✓ A bot finishes the whole story on the PC and the phone version without falling
 - ✓ Compare real in-game shots with the concept art
 - ✓ Update the game link
+
+## Fix his walking
+
+*Game build, 24 Dec, 18:08 to 18:17*
+
+- ✓ Reproduce it: on a fast or uneven screen he "falls" and "lands" up to 60 times a second
+- ✓ Find the cause: the ground check missed the floor between frames, so he stuck in the bent-leg landing pose
+- ✓ Fix it, and shorten and split the coat so the legs show from behind
+- ✓ Check it in every land and at many frame rates, with real key presses
+- ✓ Update the link and make a clip of him walking

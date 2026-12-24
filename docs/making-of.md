@@ -16,7 +16,8 @@ This is the short version of two days of work. Times are UTC, and the quotes are
 | 24 Dec, 15:26 | 76 picks from the website | Chapter one in plain grey blocks |
 | 24 Dec, 15:44 | "It does not look like the concept arts" | New movement, and stone rooms with real-looking light |
 | 24 Dec, 16:46 | Rejected | Work stopped |
-| 24 Dec, 17:17 | "Keep all the styles", and "go for it" | His legs fixed, then one open world with every style in it |
+| 24 Dec, 17:17 | "Keep all the styles", and "go for it" | One open world with every style in it |
+| 24 Dec, 18:07 | "He is just floating in air" | The real cause of his broken walk, found and fixed |
 
 ## Unmoored: a world that was only pretty
 
@@ -58,7 +59,17 @@ About half an hour after the go-ahead, the closed rooms were gone. Home now stan
 
 This time the game was put [next to the concept art](../games/3-seven-rings/screens/open-world/concept-vs-game.jpg) before Vaibhav saw it, together with a list of what still falls short: less debris, harsher light, a plainer coat, and no enemies yet.
 
-Vaibhav hasn't reacted to it yet. What they say decides what happens next.
+The first thing Vaibhav said about it was not about the world:
+
+> Character is not moving correctly. He is just floating in air with his Crotched legs.
+
+Claude had already said twice that the legs were fixed. Both times the tests agreed, and both times they were missing the same thing. The game only found the floor reliably on a screen running at exactly 60 frames a second, and the tests only ever ran at that speed. On other screens he fell and landed many times a second, so he stayed stuck in the bent-leg landing pose.
+
+This time Claude first made the fault happen with real key presses, then fixed the floor check and tested slow, uneven and very fast screens. There is also [a clip of him walking](../games/3-seven-rings/screens/open-world/walking.mp4), so Vaibhav can judge it by eye.
+
+**Learned:** when a person sees a fault and the tests don't, the tests are wrong. Make the fault happen first, then fix it.
+
+Vaibhav hasn't said yet whether the walk looks right, or what they think of the world.
 
 ## What Claude can't check alone
 

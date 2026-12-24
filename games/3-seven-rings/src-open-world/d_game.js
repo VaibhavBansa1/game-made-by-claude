@@ -19,7 +19,13 @@ function moveBody(b,dt,step){const u=upA(b.up),su=ga(b.up,u),e=ext(b.up,b.w,b.h)
   for(let i=0;i<n;i++)for(const a of[(u+1)%3,(u+2)%3,u]){const v=ga(b.v,a);if(!v)continue;sa(b.p,a,ga(b.p,a)+v*dt);
     const s=hitAny(b.p,e);if(!s)continue;
     if(a!==u&&step){const o=ga(b.p,u),ft=o*su-b.h;let q=s,up=true;for(let t=0;q&&up;t++){const top=q.c[u]*su+q.h[u];if(t<4&&top-ft<.5&&top-ft>-.01){sa(b.p,u,(top+b.h+.004)*su);q=hitAny(b.p,e)}else up=false}if(up)continue;sa(b.p,u,o)}
-    sa(b.p,a,s.c[a]-Math.sign(v)*(s.h[a]+e[a]+.002));sa(b.v,a,0);if(a===u){if(v*su<0)b.ground=s;}else{b.wall=true;b.wallS=s}}}
+    sa(b.p,a,s.c[a]-Math.sign(v)*(s.h[a]+e[a]+.002));sa(b.v,a,0);if(a===u){if(v*su<0)b.ground=s;}else{b.wall=true;b.wallS=s}}
+  // standing is a fact about where you are, not about how far gravity pulled you this frame:
+  // on a fast screen one frame of falling is thinner than the gap left under the feet
+  if(!b.ground&&ga(b.v,u)*su<=0)settle(b,u,su,e,.03)}
+// the floor just below, if there is one within reach, and down onto it
+function settle(b,u,su,e,reach){const y=ga(b.p,u),ft=y*su-b.h;let T=-1e9,f=null;for(const s of SOL){if(!live(s))continue;let ok=true;for(let i=0;i<3&&ok;i++)if(i!==u&&Math.abs(ga(b.p,i)-s.c[i])>=s.h[i]+e[i]-.002)ok=false;if(!ok)continue;const t=s.c[u]*su+s.h[u];if(t<=ft+.004&&t>=ft-reach&&t>T){T=t;f=s}}
+  if(!f)return false;sa(b.p,u,(T+b.h+.004)*su);if(hitAny(b.p,e)){sa(b.p,u,y);return false}sa(b.v,u,0);b.ground=f;return true}
 // the first solid a body would meet going one way
 function cast(p,dir,e,max=80){const a=upA(dir),s=ga(dir,a);let best=null,bd=max;for(const q of SOL){if(!live(q))continue;let ok=true;for(let i=0;i<3;i++)if(i!==a&&Math.abs(ga(p,i)-q.c[i])>q.h[i]+e*.4)ok=false;if(!ok)continue;const d=(q.c[a]-ga(p,a))*s-q.h[a];if(d>-.3&&d<bd){bd=d;best=q}}return best?{s:best,d:bd}:null}
 
@@ -189,6 +195,8 @@ function stepHero(dt){if(L.w&&WS.fin){IN.x=IN.y=0;G.buf=0}
   G.v.copy(h).addScaledVector(G.up,vu);
   if(!IN.jump&&G.buf<=.1)G.held=0;const was=G.ground,vy=vu;
   if(G.fold)moveFlat(dt,u,su);else{moveBody(G,dt,true);
+    // a low step down is walked, not fallen
+    if(was&&!G.ground&&!G.free&&!G.gfall&&G.jumps===0&&G.dash<=0&&G.v.dot(G.up)<=0)settle(G,u,su,ext(G.up,G.w,G.h),.52);
     // walk into something low, or just miss a ledge, and you climb it
     if(G.wallS&&(wl>.3||!G.ground)&&G.dash<=0&&!G.free&&!G.wallS.gate)grab(u,su,wl)}
   if(G.ground){if(!was&&G.air>.14){const f=clamp(-vy/18);G.land=f;FX.land(.3+f);if(f>.35){pulseAt(feet());sparks(feet(),Math.round(10+f*24),4+f*4,CW,.6,1)}

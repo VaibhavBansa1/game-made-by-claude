@@ -1,0 +1,6 @@
+(async()=>{const fs=require('fs');const{b,p}=await require('./t.js')({width:800,height:450},false);let f=0;
+for(const[reg,x,z,yaw,bx,by,T,zoom]of[[1,4,8,0,.35,0,1.8,.6],[1,-10,8,0,1,0,1.6,.6],[0,0,-12,0,0,1,1.6,.8],[2,-4,20,1.2,0,1,1.6,.8],[3,4,8,0,0,1,1.8,.8],[4,4,8,0,0,1,1.8,.8],[5,4,8,0,0,1,1.8,.8]]){
+ await p.evaluate(([reg,x,z,yaw,bx,by,zoom])=>{const g=game,G=g.G,V=g.V;g.setScale(1,1);g.closeMenu();g.C.menu=0;document.querySelector('#hud').style.display='none';const c=g.RC[reg];g.SW().st=1;g.WS.look=0;const X=c.x+x,Z=c.z+z;G.up.set(0,1,0);G.p.set(X,30,Z);g.solids(true);let q=null;for(const s of g.SOL)if(Math.abs(X-s.c[0])<s.h[0]&&Math.abs(Z-s.c[2])<s.h[2]){const t=s.c[1]+s.h[1];if(t<30&&(q===null||t>q))q=t}
+ g.place(V(X,(q??0)+.02,Z),V(0,1,0),yaw);G.fade=0;g.C.zoom=zoom;window.go=n=>{while(n-->0){G.bot={x:bx,y:by,j:0};g.C.drag=0;g.advance(1/120)}};go(110);window.st=G.p.clone()},[reg,x,z,yaw,bx,by,zoom]);
+ for(let i=0;i<T*30;i++){const u=await p.evaluate(()=>{go(4);game.draw();return document.querySelector('#c').toDataURL('image/jpeg',.93)});fs.writeFileSync(`clip/${String(f++).padStart(4,'0')}.jpg`,Buffer.from(u.split(',')[1],'base64'))}
+ console.log(reg,f,await p.evaluate(()=>game.G.p.distanceTo(st).toFixed(1)))}await b.close()})().catch(e=>console.log('FAIL',e.message))
