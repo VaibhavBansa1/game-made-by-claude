@@ -78,7 +78,7 @@ function enter(id,lamp=0,fresh=true){
       scene.add(a.m);ENT.push(a);continue}
     if(a.t==='jar'&&gone[a.p.toArray().join()])continue;if(a.t==='seed'&&(cleared[a.tag]||SV.boss[id]))continue;
     if(a.t==='altar'&&SV.abil[a.gives])continue;
-    const m=a.m=creature(shape(a.t,SH[a.t]));a.u=m.u;scene.add(m);m.position.copy(a.p);
+    const m=a.m=creature(shape(a.shp||a.t,SH[a.shp||a.t]));a.u=m.u;scene.add(m);m.position.copy(a.p);
     let f=card(V(.1,.05,-1),upA(a.up));if(a.yaw!=null)f=V(-Math.sin(a.yaw),0,-Math.cos(a.yaw)).negate();if(a.t==='door')f.negate();orient(m,f.negate(),a.up);
     if(a.t==='chest'){a.id=id+':'+a.r;if(SV.open[a.id]){a.done=1;a.u.uOpen.value=.8}}
     if(a.t==='door'){a.open=!a.need||SV.boss[a.need];if(!a.open)a.u.uGhost.value=.8}
@@ -89,7 +89,7 @@ function enter(id,lamp=0,fresh=true){
   U.uC1.value.set(...L.c1);U.uC2.value.set(...L.c2);U.uForm.value=L.grey?900:46;U.uGrey.value=L.grey?1:0;U.uSee.value=0;
   SV.place=id;SV.lamp=lamp;save();const l=LAMP[lamp];
   const s=lamp>0&&l?[l.p.x+(l.p.x>0?-1.2:1.2),l.p.y,l.p.z+1]:L.start;place(V(...s),V(0,1,0),lamp?0:L.yaw);G.way=0;if(lamp)for(let i=0;i<L.way.length;i++)if(at(L.way[i]).distanceTo(l.p)<14)G.way=i;
-  G.hp=maxHp();G.fo=maxFo();G.fade=1;G.dead=0;G.boss=null;G.goal='';dress();if(L.grey)backTo(SV.cp||0,true);if(L.w)enterWorld();A.next=0;if(!L.w)say(L.name,2.6);SV.met[id]=1;hud()}
+  G.hp=maxHp();G.fo=maxFo();G.fade=1;G.dead=0;G.boss=null;G.goal='';dress();if(L.grey)backTo(SV.cp||0,true);if(L.w){enterWorld();lifeEnter()}A.next=0;if(!L.w)say(L.name,2.6);SV.met[id]=1;hud()}
 function drop(e){if(e.pt)scene.remove(e.pt);if(e.m){scene.remove(e.m);e.m.traverse?.(o=>{if(o.material&&o.material!==mI)o.material.dispose()})}if(e.rig)e.rig.hero.visible=false}
 function place(p,up,yaw){G.mant=null;G.up.copy(up);G.p.copy(p).addScaledVector(up,G.h+.02);G.v.set(0,0,0);if(yaw!=null){Qt.identity();C.yaw=yaw;Q.copy(Qt)}G.fold=null;G.flat=0;G.free=0;G.slam=0;U.uBreak.value=0;G.face.copy(fwd());C.f.copy(G.p);G.safe.p.copy(G.p);G.safe.up.copy(up);G.safe.q.copy(Qt);G.safe.yaw=C.yaw;trail.forEach(t=>t.copy(G.p));C.pit=L&&L.w?.08:.15;G.air=0;G.dash=0}
 function endDoor(){if(!L.end)return;const a={t:'door',to:'home',p:V(...L.end),up:V(0,1,0),open:true};a.m=creature(shape('door',SH.door));a.u=a.m.u;a.m.position.copy(a.p);scene.add(a.m);ENT.push(a)}
@@ -118,7 +118,7 @@ function gravBtn(){if(!SV.abil.grav)return;if(G.ground||G.air<.12||G.free){if(G.
   {const w=turnWay(G.face);if(w==='no'){FX.no();say('Face a side wall',1.2);return}turn(w||card(G.face,upA(G.up)))}}else turn(G.up.clone())}
 
 /* ---------- hurting and being hurt ---------- */
-function hurt(n,from){if(G.inv>0||G.dead||G.dash>0||G.scene)return false;if(has('coat'))n*=2;G.hp-=n;G.inv=1.1;HR.u.uHurt.value=1;G.stop=.09;G.shake=.8;FX.hurt();sparks(G.p,40,8,CR,.9,1);if(from){const d=flatV(G.p,from);d.addScaledVector(G.up,-d.dot(G.up));if(d.lengthSq()<.01)d.copy(G.face).negate();d.normalize();const ok=!!cast(t3.copy(G.p).addScaledVector(d,3.4),t2.copy(G.up).negate().clone(),.1,G.h+1.5);G.v.copy(d.multiplyScalar(G.fold||ok?7:1.5)).addScaledVector(G.up,ok?4:3)}
+function hurt(n,from){if(G.inv>0||G.dead||G.dash>0||G.scene)return false;if(has('coat'))n*=2;G.hp-=n;G.inv=TOUCH?1.7:1.1;HR.u.uHurt.value=1;G.stop=.09;G.shake=.8;FX.hurt();sparks(G.p,40,8,CR,.9,1);if(from){const d=flatV(G.p,from);d.addScaledVector(G.up,-d.dot(G.up));if(d.lengthSq()<.01)d.copy(G.face).negate();d.normalize();const ok=!!cast(t3.copy(G.p).addScaledVector(d,3.4),t2.copy(G.up).negate().clone(),.1,G.h+1.5);G.v.copy(d.multiplyScalar(G.fold||ok?7:1.5)).addScaledVector(G.up,ok?4:3)}
   if(G.hp<=0){G.hp=0;G.dead=.001;SV.deaths++;G.free=0;if(G.fold)foldOut();FX.die();say('Come apart. Begin again.',2)}hud();return true}
 function fellOut(){if(G.dead)return;if(L.grey){SCN.ft=(SCN.ft||[]).filter(t=>G.t-t<3);SCN.ft.push(G.t);if(SCN.ft.length>3){SCN.ft=[];backTo(SV.cp||0);return}}const s=G.safe;FX.hurt();G.fade=1;G.up.copy(s.up);G.p.copy(s.p);G.v.set(0,0,0);Qt.copy(s.q);C.yaw=s.yaw;Q.copy(Qt);C.f.copy(G.p);G.fold=null;G.free=0;G.slam=0;G.inv=1.5;G.air=0;G.gfall=0;for(const t of trail)t.copy(G.p);if(G.hp<=0){G.hp=0;G.dead=.001;SV.deaths++}hud()}
 function gift(p,n,up,heal){for(let i=0;i<n;i++)LOOT.push({p:p.clone(),v:V(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(7).addScaledVector(up,4),up:up.clone(),t:0,k:0});if(heal)LOOT.push({p:p.clone(),v:up.clone().multiplyScalar(5),up:up.clone(),t:0,k:1})}
@@ -187,7 +187,7 @@ function stepHero(dt){if(L.w&&WS.fin){IN.x=IN.y=0;G.buf=0}
     if(wl>.1&&G.atkT>.2){const f=G.face,a=Math.min(1,dt*14);f.lerp(t1.copy(w).normalize(),a);if(f.lengthSq()<.05)f.copy(w);f.addScaledVector(G.up,-f.dot(G.up)).normalize()}
     if(G.free){vu+=((G.free<.5?3.4:IN.jump?2.6:.45)-vu)*Math.min(1,dt*5)}else{vu-=GR*(vu<0?1.25:1)*dt;vu=Math.max(vu,G.gfall||G.slam?-30:-24)}}
   if(G.free){G.free+=dt;G.fo-=dt*(has('second')?1.7:3.2);if(G.buf>0||G.fo<=0){G.buf=0;G.fo=Math.max(0,G.fo);regain();vu=-15}}
-  else{G.chg=IN.jump&&G.held&&!G.gfall&&!G.slam&&G.fo>=1.2?(G.chg||0)+dt:0;G.chg=0}
+  else{G.chg=IN.jump&&G.held&&!G.gfall&&!G.slam&&G.fo>=1.2?(G.chg||0)+dt:0;if(!L.w)G.chg=0;else if(G.chg>.64){G.chg=0;letGo()}}
   if(!G.free&&(G.ground||G.air<.10)){if(G.buf>0){vu=JV;G.buf=0;G.air=1;G.ground=null;G.jumps=1;G.held=1;G.jv=1;G.chg=0;FX.jump();sparks(feet(),8,2.5,CW,.35,1);learn('jump');G.gfall=0}}
   else if(!G.free&&G.buf>0&&G.jumps<2&&!G.gfall&&!G.slam){vu=JV*.92;G.jumps=2;G.buf=0;G.held=1;G.chg=0;FX.jump();learn('jump2');sparks(feet(),14,4,CR,.4,0)}
   // let go early for a small jump

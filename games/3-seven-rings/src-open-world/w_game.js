@@ -57,7 +57,7 @@ const talk=(...L)=>{WS.q.push(...L)};
 const crackAt=(x,y,z,big)=>{WU.uCk.value[WS.cki++%4].set(x,y,z,U.uT.value);WS.gl=Math.max(WS.gl,big?.9:.5);if($('calm').checked)WS.gl*=.2;G.shake=Math.max(G.shake,big?.8:.42);if(big)FX.crash();else{burst(240,.5,.32,60);burst(2600,.12,.14,400,0,3)}};
 const ringV=v=>{if(!AC||v<.03)return;for(let r=0;r<2;r++)for(let i=0;i<14;i++)voice('sine',i%2?1245:1480,now()+r*.62+i*.032,.002,.10,.05*v,A.out,{wet:.8,fm:2.76,fa:.5,fd:.05})};
 function breakHome(){const s=SW();s.st=1;for(const a of ENT)if(a.home)a.sd=1;save();WS.look=5;HOME=[];solids(true);FX.crash();FX.boss();G.shake=1;WS.big=1.2;for(let i=0;i<4;i++)crackAt((i%2?1:-1)*3,0,(i>1?1:-1)*4,1);for(let i=0;i<4;i++)pulseAt(V(0,1,0));talk(['You ran, and home broke behind you.',3.4],['Its pieces fell in five places. Each one is a way you found not to answer.',5],['Bring them back.',2.6])}
-function answerCall(a){const s=SW(),k=a.k;if(s.got.includes(k))return;s.got.push(k);const n=s.got.length;a.dead=.001;scene.remove(a.pt);if(G.fold)foldOut();FX.find();pulseAt(a.p);sparks(t4.copy(a.p).addScaledVector(a.up,2).clone(),90,9,CW,1.6,-.6);WS.q=[];talk([PLC[k].m,4.6],[VOICE[n-1],3.2]);WS.lift=k;WS.liftT=k===5?0:-4.4;if(n===5)s.st=2;
+function answerCall(a){const s=SW(),k=a.k;if(s.got.includes(k))return;s.got.push(k);const n=s.got.length;s.kl=(s.kl||[]).filter(i=>Math.hypot(LF.nest[i].p.x-G.p.x,LF.nest[i].p.z-G.p.z)<75);a.dead=.001;scene.remove(a.pt);if(G.fold)foldOut();FX.find();pulseAt(a.p);sparks(t4.copy(a.p).addScaledVector(a.up,2).clone(),90,9,CW,1.6,-.6);WS.q=[];talk([PLC[k].m,4.6],[VOICE[n-1],3.2]);WS.lift=k;WS.liftT=k===5?0:-4.4;if(n===5)s.st=2;
   if(k===5){WS.fall=1;WU.uFallR.value=262;FX.boss();talk(['It is coming down. Run home.',2.6])}if(k===2)WS.down=5;s.p=null;save();hud()}
 const mark3=V();
 // the way on foot: out along a spoke, or round the ring. The thread and the marker follow it
@@ -65,6 +65,8 @@ function route(to){const x=G.p.x,z=G.p.z,r=Math.hypot(x,z),q=mark3.copy(to).clon
   if(B===null)return r<60?q:off<20||r<130?pt(sp,Math.max(36,r-24)):pt(A+Math.sign(wd(sp-A))*24/r,RR0);
   const k=wd(B-A);if(r<56)return Math.abs(k)*r>12?pt(B,40):pt(B,r+24);if(Math.abs(k)*r<20&&r<142)return pt(B,r+24);if(r<118)return pt(sp,r<88?Math.max(34,r-24):r+24);return pt(A+Math.sign(k)*Math.min(Math.abs(k),24/RR0),RR0)}
 function goalW(){const s=SW();if(WS.fin||WS.look>0)return{t:''};if(s.st===0)return{t:'The phone is ringing',p:mark3.set(-3.3,0,-1.5).clone()};
+  if(s.st>=2&&!WS.fall&&!s.duel&&BO&&BO.k==='you'&&Math.hypot(G.p.x,G.p.z)<70)return{t:BO.kneel?'Go to him, and stay':BO.awake?'He knows everything you know':'He is waiting outside the house',p:BO.p.clone()};
+  if(G.boss)return{t:G.boss.k==='crease'?'Fold the world while you face it. Then it can be hurt':G.boss.k==='weight'?'Let go of gravity, then slam it down to crack it':G.boss.boss.name,p:G.boss.p.clone()};
   if(s.st>=2)return{t:WS.fall?'Run':'Home is whole again. Go and answer the phone',p:Math.hypot(G.p.x,G.p.z)<34?V(-3.3,0,-1.5):route(V(0,0,0))};if(WS.fall)return{t:'Run home',p:route(V(0,0,0))};
   // the nearest call you have not taken, unless you are already walking into another
   let b=0,bd=1e9;for(let i=1;i<=5;i++)if(!s.got.includes(i)){const d=Math.hypot(G.p.x-RC[i].x,G.p.z-RC[i].z)-(i===WS.tg?34:0)-(s.got.length===0&&i===1&&Math.hypot(G.p.x,G.p.z)<70?60:0);if(d<bd){bd=d;b=i}}WS.tg=b;const P=PLC[b],n=s.got.length,near0=Math.hypot(G.p.x-RC[b].x,G.p.z-RC[b].z)<62;
@@ -76,6 +78,7 @@ function tipW(){const s=SW();if(WS.look>0||WS.fin)return null;if(!(SV.met.walk>1
   const r=Math.hypot(G.p.x-RC[WS.tg||0].x,G.p.z-RC[WS.tg||0].z);if(s.st===1&&!G.fold){if(WS.tg===1&&r<27&&G.p.y<RH[1]+7)return['f1','E','Fold','Flatten the world. The steps line up'];if(WS.tg===2&&r<20&&G.up.y>.5)return['g1','Q','Gravity','Face the tall wall. It becomes the floor'];
     if(WS.tg===4){const a=ENT.find(e=>e.wp&&!e.gone&&e.p.distanceTo(G.p)<9);if(a)return['f4','E','Fold','Look at it from the right side, then fold']}
     const a=ENT.find(e=>e.t==='pic'&&!e.wp&&!e.gone&&e.p.distanceTo(G.p)<7);if(a)return['f5','E','Fold','Something you lost. Fold to see it whole']}
+  if(s.st){const f=ENT.some(e=>e.t==='foe'&&!e.dead&&e.p.distanceTo(G.p)<11||e.t==='jar'&&e.p.distanceTo(G.p)<4);if(f&&!SV.tips.strike)return['strike','J or click','Strike','Strike'];const pl=ENT.some(e=>e.t==='pile'&&e.st===0&&e.p.distanceTo(G.p)<9);if(pl&&(SV.tips.free||0)<1)return['free','Hold Space','Hold Jump','Let go of gravity. Heavy things lift'];if(!SV.tips.free&&s.got.length&&G.ground)return['free','Hold Space','Hold Jump','Let go of gravity. Press again to slam it back']}
   if(s.st&&!SV.tips.dash&&(WS.fall||SV.tips.jump&&Math.hypot(G.p.x,G.p.z)>50))return['dash','Shift','Dash','A burst of speed'];return null}
 // folding looks along the side that matters here
 const foldHint=()=>{const f=fwd();const S=v=>v.dot(f)<0?v.negate():v;if(G.up.y<.5)return null;if(Math.hypot(G.p.x-RC[1].x,G.p.z-RC[1].z)<32)return V(0,0,f.z>0?1:-1);const a=ENT.filter(e=>e.t==='pic'&&!e.gone&&e.p.distanceTo(G.p)<8)[0];return a&&Math.abs(a.ax.dot(f))>.6?S(a.ax.clone()):null};
@@ -83,7 +86,7 @@ function stepWorldThing(a,dt){if(a.t!=='phone')return false;const s=SW();
   if(a.dead){a.dead+=dt*1.6;a.u.uDie.value=Math.min(1,a.dead);if(a.dead>1){drop(a);a.gone=1}return true}
   const ft=feet(),d=flatD(a.p,ft),rg=(WS.ringT||0)<1.3;a.u.uHit.value=rg&&(!a.home||s.st!==1)?.25+.25*Math.sin(G.t*50):0;
   if(a.pt){a.pt.position.copy(a.p).addScaledVector(a.up,2.7+Math.sin(G.t*1.1)*.15);a.pt.quaternion.setFromUnitVectors(t1.set(0,1,0),a.up);a.pt.rotateY(G.t*.5);a.u2.uOpen.value=0;a.u2.uHit.value=.05}
-  if(a.home){if(s.st===0&&d<2.3){talk(['You know who it is. You cannot answer.',2.2]);WS.run=1.7;s.st=.5}else if(s.st>=2&&!WS.fall&&d<2.4&&!WS.fin)WS.fin=.001;else if(s.st===1&&d<2.4&&!a.sd){a.sd=1;say('Not yet. Home is still in pieces.',2.4)}else if(d>6)a.sd=0;return true}
+  if(a.home){if(s.st===0&&d<2.3){talk(['You know who it is. You cannot answer.',2.2]);WS.run=1.7;s.st=.5}else if(s.st>=2&&!WS.fall&&d<2.4&&!WS.fin&&s.duel)WS.fin=.001;else if(s.st===1&&d<2.4&&!a.sd){a.sd=1;say('Not yet. Home is still in pieces.',2.4)}else if(d>6)a.sd=0;return true}
   if(a.k===3&&d<3&&WS.spot<2&&!a.mv){a.mv=1;WS.spot++;FX.lock();sparks(t4.copy(a.p).setY(a.p.y+1).clone(),40,6,CW,1,-.3);const q=SPOT[WS.spot];a.p.set(q.x,RH[3],q.z);a.m.position.copy(a.p);WS.ringT=-1;say(WS.spot===1?'It stops. Then it rings somewhere else.':'Once more. It cannot go far.',2.6);setTimeout(()=>a.mv=0,300);return true}
   if(d<(G.fold?1.6:2)&&!G.dead&&!G.mant)answerCall(a);return true}
 const lines3=[[.17,.20,.23],[.105,.250,.345],[.062,.230,.172],[.004,.005,.007],[1.55,1.50,1.38],[.165,.120,.300]],K1=[[.26,.32,.38],[.13,.40,.62],[.06,.42,.25],[.17,.185,.21],[.16,.19,.24],[.38,.28,.62]],K2=[[.86,.92,.96],[.72,.92,1],[.55,1,.72],[.90,.95,1],[.7,.76,.85],[.86,.76,1]],SNG=[5,0,2,4,5,3];
@@ -109,7 +112,7 @@ function stepWorld(dt){const s=SW(),p=G.p,calm=$('calm').checked;s.st===.5&&(WS.
   // home flies up, and later comes down again
   const nearH=Math.hypot(p.x,p.z)<34&&s.st>=2&&!WS.fall&&!WS.lift||WS.fin;const to=s.st<1?0:nearH?0:1;WS.bi+=(to>WS.bi?1:-1)*Math.min(Math.abs(to-WS.bi),dt*(to?.30:.36));WU.uBirth.value=WS.bi;if(s.st>=2&&WS.bi<=0&&!HOME.length&&Math.max(Math.abs(p.x),Math.abs(p.z))<5.4||s.st>=2&&WS.bi<=0&&!HOME.length&&Math.max(Math.abs(p.x),Math.abs(p.z))>8.5){HOME=WS.homeW;solids(true)}
   // the one who walks in your steps
-  stepOther(dt);if(WS.fin)stepEnd(dt);
+  stepLife(dt);lifeAfter(dt);if(BO&&BO.k==='you'||LF.gone){if(ECH)ECH.hero.visible=false}else stepOther(dt);if(WS.fin)stepEnd(dt);
   L.fig=WS.fin>13?0:Math.min(2,s.got.length*.5);
   s.sv=(s.sv||0)+dt;if(s.sv>6&&G.ground&&G.up.y>.9&&!G.fold&&!WS.fall&&!WS.fin&&s.st>=1){s.sv=0;s.p=G.safe.p.toArray().map(v=>+v.toFixed(2));s.y=+C.yaw.toFixed(2);save()}}
 const RRm=(a,b)=>a+(b-a)*Math.random();
@@ -123,7 +126,7 @@ const FIN=[[0,'You turn around.',2.6],[3.2,'He followed you the whole way. He ha
 function stepEnd(dt){const t0=WS.fin,t=WS.fin+=dt;if(t0<.01){G.scene={t:0,d:99,w:1};$('stage').classList.add('scene');WS.dp.set(.2,.02,-9);WS.path.length=0;G.v.set(0,0,0);WS.q=[]}
   for(const[a,l,d]of FIN)if(t0<=a&&t>a)say(l,d);WS.ov=0;const to=t<13?-3.4:-1.6;if(WS.dp.z<to&&t>1){WS.ov=1.6;WS.dp.z+=dt*1.6}G.face.lerp(t1.set(WS.dp.x-G.p.x,0,WS.dp.z-G.p.z).normalize(),Math.min(1,dt*3)).normalize();
   if(t0<=13.4&&t>13.4){FX.chord(.1,0);FX.find();for(let i=0;i<5;i++)pulseAt(V(0,1,0))}if(t>13.4){WU.uFr.value*=Math.exp(-dt*1.1);U.uForm.value+=dt*42;WU.uFallR.value+=dt*30;ECH.u.uBreak.value=clamp((t-16)/2.4);if(t>18.4)ECH.hero.visible=false}
-  if(t>21.5&&!WS.end){WS.end=1;SV.done=1;SV.w=null;SV.pics=[];save();G.scene=null;$('stage').classList.remove('scene');WS.fin=0;enter('w');WS.end=0;openMenu('wend')}}
+  if(t>21.5&&!WS.end){WS.end=1;SV.done=1;SV.w=null;SV.pics=[];SV.lamp=0;save();G.scene=null;$('stage').classList.remove('scene');WS.fin=0;enter('w');WS.end=0;openMenu('wend')}}
 function viewWorld(dt,fl){const w=WS.w,m=(K,o)=>{for(let j=0;j<3;j++){let v=0;for(let i=0;i<6;i++)v+=K[i][j]*w[i];o[j]=v}};m(K1,L.c1);m(K2,L.c2);const f=WS.fc||=[0,0,0];m(lines3,f);WU.uFogC.value.set(...f);mW.uniforms.uPap.value=ss(.3,.75,w[4]);mC.uniforms.uPaper.value=mW.uniforms.uPap.value;U.uDark.value=0;
   thr.u.uPp.value=w[4]>.5?1:0;thr.material.blendEquation=w[4]>.5?THREE.ReverseSubtractEquation:THREE.AddEquation;WU.uFeet.value.copy(G.p).addScaledVector(G.up,-G.h);
   skyM.scale.setScalar(cam.far*.9);skyM.position.copy(cam.position);const reach=fl>.5?90:TOUCH?235:330;

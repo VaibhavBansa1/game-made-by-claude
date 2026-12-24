@@ -54,7 +54,9 @@ h1{font-weight:600;font-size:clamp(38px,8vmin,66px);line-height:1.05;margin:0 0 
 @media (max-height:460px){h1{font-size:28px;margin-bottom:3px}#menu p{margin-bottom:6px;font-size:15px}.row button{min-height:44px}#line{top:26%}.touch #tip,.touch #use{top:14px;max-width:46vw;font-size:15px;padding:6px 11px}.touch #boss{top:12px;width:34vw;font-size:14px}.touch #boss.on~#tip{top:60px}#toast{top:22%}#b-strike{--b:22px}#b-jump{--b:14px}#b-dash{--b:98px}#b-fold{--b:120px}#b-grav{--r:188px;--b:84px}#stick{bottom:26px}}
 
 .touch #line{top:31%}@media (max-height:460px){.touch #line{top:26%}}
-#hp,#shn,#b-strike,#use,#tl{display:none!important}#b-jump{--r:20px!important;--b:44px!important;width:92px!important;height:92px!important;font-size:16px!important}#b-dash{--r:124px!important;--b:40px!important}#b-fold{--r:112px!important;--b:122px!important;width:76px!important;height:76px!important}#b-grav{--r:22px!important;--b:152px!important;width:76px!important;height:76px!important}
+#tl{display:none!important}
+#b-jump{--r:20px!important;--b:40px!important;width:88px!important;height:88px!important;font-size:16px!important}#b-strike{--r:118px!important;--b:32px!important;width:78px!important;height:78px!important;font-size:15px!important}#b-dash{--r:108px!important;--b:120px!important;width:66px!important;height:66px!important}#b-fold{--r:22px!important;--b:142px!important;width:72px!important;height:72px!important}#b-grav{--r:100px!important;--b:200px!important;width:68px!important;height:68px!important}
+#hp{gap:5px;padding:2px 3px}#hp i{width:3px;height:24px;transform:none;border:0;background:var(--dim);opacity:.35;clip-path:polygon(0 0,100% 0,100% 38%,0 46%)}#hp i.on{opacity:1;background:#ff3326;clip-path:none}
 </style>
 </head>
 <body>
@@ -343,7 +345,7 @@ const skin=(d={},hU)=>new THREE.ShaderMaterial({uniforms:hU,defines:d,transparen
   c+=vec3(.55,.03,.025)*ln1(vL.y*22.,.5)*.28;
 #endif
 }
- c+=uHurt*vec3(.9,.5,.4)*(.3+rim);c=mix(c,vec3(max(c.r*2.2,.0)),uInk);gl_FragColor=vec4(c,1.);}`});
+ c+=uHurt*vec3(.9,.5,.4)*(.3+rim);c=mix(c,uInk>1.5?vec3(.006)+vec3(.55,.60,.66)*smoothstep(.45,.95,rim)*.6+vec3(max(c.r-.35,0.)*.35):vec3(max(c.r*2.2,.0)),min(uInk,1.));gl_FragColor=vec4(c,1.);}`});
 // a faint trace of the figure shows through anything in front of it
 const hX=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthFunc:THREE.GreaterDepth,blending:THREE.AdditiveBlending,uniforms:{uFlat:U.uFlat},vertexShader:`uniform float uFlat;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=uFlat>.5?gl_Position.z*.05-.95*gl_Position.w:gl_Position.z;}`,fragmentShader:`void main(){gl_FragColor=vec4(.10,.005,.004,1.);}`});
 // how far each point has come loose: one shoulder, that arm, and that side of the head
@@ -699,7 +701,7 @@ function enter(id,lamp=0,fresh=true){
       scene.add(a.m);ENT.push(a);continue}
     if(a.t==='jar'&&gone[a.p.toArray().join()])continue;if(a.t==='seed'&&(cleared[a.tag]||SV.boss[id]))continue;
     if(a.t==='altar'&&SV.abil[a.gives])continue;
-    const m=a.m=creature(shape(a.t,SH[a.t]));a.u=m.u;scene.add(m);m.position.copy(a.p);
+    const m=a.m=creature(shape(a.shp||a.t,SH[a.shp||a.t]));a.u=m.u;scene.add(m);m.position.copy(a.p);
     let f=card(V(.1,.05,-1),upA(a.up));if(a.yaw!=null)f=V(-Math.sin(a.yaw),0,-Math.cos(a.yaw)).negate();if(a.t==='door')f.negate();orient(m,f.negate(),a.up);
     if(a.t==='chest'){a.id=id+':'+a.r;if(SV.open[a.id]){a.done=1;a.u.uOpen.value=.8}}
     if(a.t==='door'){a.open=!a.need||SV.boss[a.need];if(!a.open)a.u.uGhost.value=.8}
@@ -710,7 +712,7 @@ function enter(id,lamp=0,fresh=true){
   U.uC1.value.set(...L.c1);U.uC2.value.set(...L.c2);U.uForm.value=L.grey?900:46;U.uGrey.value=L.grey?1:0;U.uSee.value=0;
   SV.place=id;SV.lamp=lamp;save();const l=LAMP[lamp];
   const s=lamp>0&&l?[l.p.x+(l.p.x>0?-1.2:1.2),l.p.y,l.p.z+1]:L.start;place(V(...s),V(0,1,0),lamp?0:L.yaw);G.way=0;if(lamp)for(let i=0;i<L.way.length;i++)if(at(L.way[i]).distanceTo(l.p)<14)G.way=i;
-  G.hp=maxHp();G.fo=maxFo();G.fade=1;G.dead=0;G.boss=null;G.goal='';dress();if(L.grey)backTo(SV.cp||0,true);if(L.w)enterWorld();A.next=0;if(!L.w)say(L.name,2.6);SV.met[id]=1;hud()}
+  G.hp=maxHp();G.fo=maxFo();G.fade=1;G.dead=0;G.boss=null;G.goal='';dress();if(L.grey)backTo(SV.cp||0,true);if(L.w){enterWorld();lifeEnter()}A.next=0;if(!L.w)say(L.name,2.6);SV.met[id]=1;hud()}
 function drop(e){if(e.pt)scene.remove(e.pt);if(e.m){scene.remove(e.m);e.m.traverse?.(o=>{if(o.material&&o.material!==mI)o.material.dispose()})}if(e.rig)e.rig.hero.visible=false}
 function place(p,up,yaw){G.mant=null;G.up.copy(up);G.p.copy(p).addScaledVector(up,G.h+.02);G.v.set(0,0,0);if(yaw!=null){Qt.identity();C.yaw=yaw;Q.copy(Qt)}G.fold=null;G.flat=0;G.free=0;G.slam=0;U.uBreak.value=0;G.face.copy(fwd());C.f.copy(G.p);G.safe.p.copy(G.p);G.safe.up.copy(up);G.safe.q.copy(Qt);G.safe.yaw=C.yaw;trail.forEach(t=>t.copy(G.p));C.pit=L&&L.w?.08:.15;G.air=0;G.dash=0}
 function endDoor(){if(!L.end)return;const a={t:'door',to:'home',p:V(...L.end),up:V(0,1,0),open:true};a.m=creature(shape('door',SH.door));a.u=a.m.u;a.m.position.copy(a.p);scene.add(a.m);ENT.push(a)}
@@ -739,7 +741,7 @@ function gravBtn(){if(!SV.abil.grav)return;if(G.ground||G.air<.12||G.free){if(G.
   {const w=turnWay(G.face);if(w==='no'){FX.no();say('Face a side wall',1.2);return}turn(w||card(G.face,upA(G.up)))}}else turn(G.up.clone())}
 
 /* ---------- hurting and being hurt ---------- */
-function hurt(n,from){if(G.inv>0||G.dead||G.dash>0||G.scene)return false;if(has('coat'))n*=2;G.hp-=n;G.inv=1.1;HR.u.uHurt.value=1;G.stop=.09;G.shake=.8;FX.hurt();sparks(G.p,40,8,CR,.9,1);if(from){const d=flatV(G.p,from);d.addScaledVector(G.up,-d.dot(G.up));if(d.lengthSq()<.01)d.copy(G.face).negate();d.normalize();const ok=!!cast(t3.copy(G.p).addScaledVector(d,3.4),t2.copy(G.up).negate().clone(),.1,G.h+1.5);G.v.copy(d.multiplyScalar(G.fold||ok?7:1.5)).addScaledVector(G.up,ok?4:3)}
+function hurt(n,from){if(G.inv>0||G.dead||G.dash>0||G.scene)return false;if(has('coat'))n*=2;G.hp-=n;G.inv=TOUCH?1.7:1.1;HR.u.uHurt.value=1;G.stop=.09;G.shake=.8;FX.hurt();sparks(G.p,40,8,CR,.9,1);if(from){const d=flatV(G.p,from);d.addScaledVector(G.up,-d.dot(G.up));if(d.lengthSq()<.01)d.copy(G.face).negate();d.normalize();const ok=!!cast(t3.copy(G.p).addScaledVector(d,3.4),t2.copy(G.up).negate().clone(),.1,G.h+1.5);G.v.copy(d.multiplyScalar(G.fold||ok?7:1.5)).addScaledVector(G.up,ok?4:3)}
   if(G.hp<=0){G.hp=0;G.dead=.001;SV.deaths++;G.free=0;if(G.fold)foldOut();FX.die();say('Come apart. Begin again.',2)}hud();return true}
 function fellOut(){if(G.dead)return;if(L.grey){SCN.ft=(SCN.ft||[]).filter(t=>G.t-t<3);SCN.ft.push(G.t);if(SCN.ft.length>3){SCN.ft=[];backTo(SV.cp||0);return}}const s=G.safe;FX.hurt();G.fade=1;G.up.copy(s.up);G.p.copy(s.p);G.v.set(0,0,0);Qt.copy(s.q);C.yaw=s.yaw;Q.copy(Qt);C.f.copy(G.p);G.fold=null;G.free=0;G.slam=0;G.inv=1.5;G.air=0;G.gfall=0;for(const t of trail)t.copy(G.p);if(G.hp<=0){G.hp=0;G.dead=.001;SV.deaths++}hud()}
 function gift(p,n,up,heal){for(let i=0;i<n;i++)LOOT.push({p:p.clone(),v:V(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(7).addScaledVector(up,4),up:up.clone(),t:0,k:0});if(heal)LOOT.push({p:p.clone(),v:up.clone().multiplyScalar(5),up:up.clone(),t:0,k:1})}
@@ -808,7 +810,7 @@ function stepHero(dt){if(L.w&&WS.fin){IN.x=IN.y=0;G.buf=0}
     if(wl>.1&&G.atkT>.2){const f=G.face,a=Math.min(1,dt*14);f.lerp(t1.copy(w).normalize(),a);if(f.lengthSq()<.05)f.copy(w);f.addScaledVector(G.up,-f.dot(G.up)).normalize()}
     if(G.free){vu+=((G.free<.5?3.4:IN.jump?2.6:.45)-vu)*Math.min(1,dt*5)}else{vu-=GR*(vu<0?1.25:1)*dt;vu=Math.max(vu,G.gfall||G.slam?-30:-24)}}
   if(G.free){G.free+=dt;G.fo-=dt*(has('second')?1.7:3.2);if(G.buf>0||G.fo<=0){G.buf=0;G.fo=Math.max(0,G.fo);regain();vu=-15}}
-  else{G.chg=IN.jump&&G.held&&!G.gfall&&!G.slam&&G.fo>=1.2?(G.chg||0)+dt:0;G.chg=0}
+  else{G.chg=IN.jump&&G.held&&!G.gfall&&!G.slam&&G.fo>=1.2?(G.chg||0)+dt:0;if(!L.w)G.chg=0;else if(G.chg>.64){G.chg=0;letGo()}}
   if(!G.free&&(G.ground||G.air<.10)){if(G.buf>0){vu=JV;G.buf=0;G.air=1;G.ground=null;G.jumps=1;G.held=1;G.jv=1;G.chg=0;FX.jump();sparks(feet(),8,2.5,CW,.35,1);learn('jump');G.gfall=0}}
   else if(!G.free&&G.buf>0&&G.jumps<2&&!G.gfall&&!G.slam){vu=JV*.92;G.jumps=2;G.buf=0;G.held=1;G.chg=0;FX.jump();learn('jump2');sparks(feet(),14,4,CR,.4,0)}
   // let go early for a small jump
@@ -1277,18 +1279,20 @@ const footing=(e,d)=>{t3.copy(e.p).addScaledVector(d,e.w+.5);const c=cast(t3,t4.
 const near=(e,r)=>flatD(e.p,G.p)<r&&(G.fold||Math.abs(t1.copy(G.p).sub(e.p).dot(e.up))<2.4+e.h*.5);
 function stepFoe(e,dt){
   if(e.dead){e.dead+=dt*1.5;e.u.uDie.value=Math.min(1,e.dead);if(e.dead>1){drop(e);e.gone=1}return}
+  if(L.w&&!e.boss&&isFar(e)){e.u.uShow.value=e.show=Math.min(1,e.show+dt*1.6);e.m.visible=e.p.distanceTo(G.p)<90;pose1(e);return}e.m&&(e.m.visible=true);
   e.tm+=dt;e.inv=(e.inv||0)-dt;e.hit-=dt;e.u.uHit.value*=Math.exp(-dt*11);e.show=Math.min(1,e.show+dt*1.6);e.u.uShow.value=e.show;
   // nobody stands inside anybody
   if(!G.fold&&!G.dead&&G.dash<=0&&e.k!=='watcher'&&e.k!=='crease'&&!e.kneel&&G.up.dot(e.up)>.9){const d=t1.copy(G.p).sub(e.p),v=d.dot(e.up);if(Math.abs(v)<e.h+G.h*.8){d.addScaledVector(e.up,-v);const m=e.w*1.1+.4-d.length();if(m>0){if(d.lengthSq()<.001)d.copy(e.f);const o=G.p.clone();d.normalize();const st=Math.min(m,dt*9),dn=t2.copy(G.up).negate().clone();
     // they never shove you off an edge
     if(!G.ground||!cast(t3.copy(G.p).addScaledVector(d,.7),dn,.1,G.h+1)){const ep=e.p.clone();e.p.addScaledVector(d,-st);if(hitAny(e.p,ext(e.up,e.w,e.h)))e.p.copy(ep)}
     else{G.p.addScaledVector(d,st);if(hitAny(G.p,ext(G.up,G.w,G.h)))G.p.copy(o)}}}}
+  if(L.w&&e.boss&&!e.awake&&isFar(e)){e.v.set(0,0,0);if(e.rig){e.rig.hero.position.copy(e.p).addScaledVector(e.up,-e.h);orient(e.rig.hero,e.f,e.up)}else if(e.k!=='crease')pose1(e);return}
   if(e.boss){BOSS[e.k](e,dt);return}
   const to=flatV(G.p,e.p),ds=to.length(),lv=to.clone().addScaledVector(e.up,-to.dot(e.up)),ld=lv.length()||1;lv.multiplyScalar(1/ld);const same=G.up.dot(e.up)>.9,awake=ds<(e.k==='watcher'?30:15)&&!G.dead&&(same||e.k==='watcher');
   let sp=t2.set(0,0,0).clone(),W=e.u.uWarn;const vu=e.v.dot(e.up);
   if(e.st==='float'){e.v.multiplyScalar(Math.exp(-dt*.7)).addScaledVector(e.up,.5*dt);e.f.applyAxisAngle(t1.crossVectors(e.up,e.f).normalize(),e.spin*dt*1.6).normalize();W.value*=.9;moveBody(e,dt);pose1(e);return}
   if(e.st==='fall'){e.v.addScaledVector(e.up,-GR*1.2*dt);moveBody(e,dt,false);W.value*=.9;
-    if(e.ground){const h=e.from?e.from.distanceTo(e.p):0;e.st='rec';e.tm=e.k==='anvil'?-1.6:-.7;e.v.set(0,0,0);if(e.up.dot(e.f)>.3||e.up.dot(e.f)<-.3)e.f.copy(card(V(.3,.2,1),upA(e.up)));FX.land(1);sparks(e.p,24,7,CW,.7,1);const s=e.slam;e.slam=0;if(h>2.5||s){if(e.shell){e.shell=0;FX.crash();G.stop=.08}e.inv=0;const was=e.shell;hitFoe(e,e.k==='anvil'?1:s?1:2,V(),true);if(!e.dead){e.st='rec';e.tm=e.k==='anvil'?-1.6:-.7}}}
+    if(e.ground){const h=e.from?e.from.distanceTo(e.p):0;e.st='rec';e.tm=e.k==='anvil'?-1.6:-.7;e.v.set(0,0,0);if(e.up.dot(e.f)>.3||e.up.dot(e.f)<-.3)e.f.copy(card(V(.3,.2,1),upA(e.up)));FX.land(1);sparks(e.p,24,7,CW,.7,1);const s=e.slam;e.slam=0;if(h>2.5||s){if(e.shell){e.shell=0;FX.crash();G.stop=.08}e.inv=0;const was=e.shell;hitFoe(e,e.k==='anvil'?1:s?L.w?2:1:2,V(),true);if(!e.dead){e.st='rec';e.tm=e.k==='anvil'?-1.6:-.7}}}
     else if(e.tm>3.2||e.p.distanceTo(G.p)>75){e.hp=0;kill(e)}pose1(e);return}
   if(e.k==='watcher'){if(awake){const q=t3.copy(G.p).sub(e.home).dot(e.up)+2.1;if(Math.abs(q)>1.2)e.home.addScaledVector(e.up,Math.sign(q)*Math.min(Math.abs(q),dt*2.6))}const b=t3.copy(e.home).addScaledVector(e.up,Math.sin(G.t*1.1+e.home.x)*.5);e.p.lerp(b,Math.min(1,dt*1.5));e.p.addScaledVector(e.v,dt);e.v.multiplyScalar(Math.exp(-dt*4));if(ds>.1)e.f.lerp(t1.copy(to).normalize(),Math.min(1,dt*5)).normalize();
     if(awake){if(e.tm>2.3){W.value=ss(2.3,2.95,e.tm);if(e.tm>3){e.tm=Math.random()*.4;W.value=0;const v=to.clone().normalize().multiplyScalar(10.5);shoot(e.p,v,{own:e})}}}else{e.tm=Math.min(e.tm,1);W.value=0}pose1(e);return}
@@ -1302,11 +1306,11 @@ function stepFoe(e,dt){
   // walkers
   if(e.st==='idle'){if(awake&&near(e,14))e.st='go'}
   else if(e.st==='go'){if(!awake&&ds>20)e.st='idle';e.f.lerp(lv,Math.min(1,dt*6)).addScaledVector(e.up,-e.f.dot(e.up)).normalize();const r=e.k==='anvil'?3.1:2.7;if(near(e,r)&&e.tm>.5){e.st='wind';e.tm=0}else if(ld>r*.7)sp.copy(lv).multiplyScalar(e.k==='anvil'?2.1:4.1)}
-  else if(e.st==='wind'){const T=e.k==='anvil'?.85:.46;W.value=ss(0,T*.8,e.tm);if(e.k==='anvil'&&!e.rg)e.rg=ring(t4.copy(e.p).addScaledVector(e.up,-e.h),e.up,4.6,T,[1.1,.6,.14],{tele:1});if(e.tm>T){e.rg=null;e.tm=0;if(e.k==='anvil'){e.st='rec';e.tm=-.9;FX.crash();G.shake=Math.max(G.shake,.5);const m=ring(t4.copy(e.p).addScaledVector(e.up,-e.h),e.up,4.8,.4,[1.1,.6,.14]);if(ds<4.7&&G.ground&&same)hurt(1,e.p)}else{e.st='lunge';e.dir=lv.clone();FX.swing(1)}}}
+  else if(e.st==='wind'){const T=(e.k==='anvil'?.85:.46)*(TOUCH?1.45:1);W.value=ss(0,T*.8,e.tm);if(e.k==='anvil'&&!e.rg)e.rg=ring(t4.copy(e.p).addScaledVector(e.up,-e.h),e.up,4.6,T,[1.1,.6,.14],{tele:1});if(e.tm>T){e.rg=null;e.tm=0;if(e.k==='anvil'){e.st='rec';e.tm=-.9;FX.crash();G.shake=Math.max(G.shake,.5);const m=ring(t4.copy(e.p).addScaledVector(e.up,-e.h),e.up,4.8,.4,[1.1,.6,.14]);if(ds<4.7&&G.ground&&same)hurt(1,e.p)}else{e.st='lunge';e.dir=lv.clone();FX.swing(1)}}}
   else if(e.st==='lunge'){sp.copy(e.dir).multiplyScalar(11.5);if(near(e,1.25))hurt(1,e.p);if(e.tm>.3){e.st='rec';e.tm=-.35;W.value=0}}
   else if(e.st==='rec'){W.value*=.85;if(e.tm>.35){e.st='go';e.tm=.1}}
   if(sp.lengthSq()>.01&&!footing(e,t4.copy(sp).normalize().clone()))sp.set(0,0,0);
-  const h=e.v.clone().addScaledVector(e.up,-vu);h.lerp(sp,Math.min(1,dt*(e.st==='lunge'?25:9)));e.v.copy(h).addScaledVector(e.up,vu-GR*dt);moveBody(e,dt,true);e.u.uWalk.value+=h.length()*dt*4.5;
+  const h=e.v.clone().addScaledVector(e.up,-vu);h.lerp(sp,Math.min(1,dt*(e.st==='lunge'?25:9)));e.v.copy(h).addScaledVector(e.up,vu-GR*dt);moveBody(e,dt,true);if(L.w&&e.wall&&e.ground&&e.st==='go'&&e.k!=='anvil')e.v.addScaledVector(e.up,7.6);e.u.uWalk.value+=h.length()*dt*4.5;
   if(!e.ground){e.air=(e.air||0)+dt;if(e.air>.5&&!cast(e.p,t1.copy(e.up).negate().clone(),e.w,60)){e.st='fall';e.tm=1;e.from=e.p.clone()}}else e.air=0;pose1(e)}
 function pose1(e){const fl=e.k==='watcher'||e.k==='page';e.m.position.copy(e.p).addScaledVector(e.up,e.k==='watcher'?0:-e.h);const f=t2.copy(e.f);if(e.st!=='float'&&!(e.k==='watcher'))f.addScaledVector(e.up,-f.dot(e.up));if(f.lengthSq()<.01||Math.abs(f.dot(e.up))>.98&&f.normalize())f.copy(card(V(.3,.2,1),upA(e.up)));orient(e.m,f.normalize().clone(),e.up);if(e.k==='anvil')e.u.uOpen.value+=((e.shell?0:4)-e.u.uOpen.value)*.12;if(e.k==='page'&&!G.fold)e.m.rotateY(Math.sin(G.t*2.3+e.home.x)*.35)}
 
@@ -1321,7 +1325,7 @@ function bossHit(e,n){hud();if(e.hp<=0&&e.k!=='you'){bossDown(e);return}
   if(e.k==='crease'){e.n+=n;if(e.n>=7){e.n=0;e.phase++;e.sw=1;e.tm=-1.2;if(G.fold)foldOut();G.fo=Math.max(G.fo,3);ring(e.c,e.up,13,.8,[1.1,.6,.14]);FX.crash();G.shake=1;const d=flatV(G.p,e.p);d.addScaledVector(e.up,-d.dot(e.up));G.v.copy(d.lengthSq()>.1?d.normalize().multiplyScalar(13):V(0,0,13)).addScaledVector(e.up,5);for(let i=0;i<Math.min(3,e.phase+1);i++){const a=i*2.1+e.phase;adds(i===2?'watcher':'crawler',e.c.clone().add(V(Math.cos(a)*10,i===2?4:0,Math.sin(a)*10)),e.up)}}}
   if(e.k==='weight'){e.n+=n;if(e.n>=9){e.n=0;e.phase++;e.open=.01;for(let i=0;i<2;i++)adds('crawler',G.p.clone().addScaledVector(G.up,-G.h).addScaledVector(rgt(),i?3.5:-3.5),G.up)}}}
 function adds(k,p,up){if(ENT.filter(q=>q.t==='foe'&&!q.boss&&!q.dead).length>5)return;const q=spawnFoe(k,p,up);if(hitAny(q.p,ext(up,q.w,q.h))){drop(q);ENT.pop();return}q.st='go';sparks(p,30,6,CW,.8,-1)}
-function bossDown(e){if(e.dead)return;e.dead=.001;e.u.uWarn.value=0;SV.boss[L.id]=1;cleared.boss=1;gift(e.p,34,e.up,true);FX.bossDown();G.stop=.25;G.slow=.25;G.slowT=1.2;G.shake=1;$('boss').classList.remove('on');G.boss=null;for(const q of ENT)if(q.t==='foe'&&!q.boss&&!q.dead){q.hp=0;kill(q)}for(let i=0;i<4;i++)setTimeout(()=>pulseAt(e.p),i*350);
+function bossDown(e){if(e.dead)return;if(L.w)lifeBossDown(e);e.dead=.001;e.u.uWarn.value=0;if(!L.w)SV.boss[L.id]=1;cleared.boss=1;gift(e.p,34,e.up,true);FX.bossDown();G.stop=.25;G.slow=.25;G.slowT=1.2;G.shake=1;$('boss').classList.remove('on');G.boss=null;for(const q of ENT)if(q.t==='foe'&&!q.boss&&!q.dead){q.hp=0;kill(q)}for(let i=0;i<4;i++)setTimeout(()=>pulseAt(e.p),i*350);
   for(const s of SOL)if(s.gate)openGate(s);if(e.boss.gives){gainRelic(e.boss.gives)}endDoor();for(const b of BL)b.t=99;save();if(G.fold)foldOut()}
 const fan=(e,n,sp,wd)=>{const d=flatV(G.p,e.p);for(let i=0;i<n;i++){const v=d.clone().normalize().applyAxisAngle(G.fold?G.fold:e.up,(i-(n-1)/2)*wd).multiplyScalar(sp);shoot(e.p.clone().addScaledVector(v,.12),v,{own:e})}};
 const BOSS={
@@ -1334,8 +1338,8 @@ const BOSS={
     if(e.tm>T){e.tm=0;e.a=(e.a||0)+1;const k=e.a%3;if(k===0||(k===1&&e.phase>1)){const m=ring(e.c,e.up,17,1.9,[1.1,.62,.14],{wave:1});FX.crash()}else fan(e,e.see?1:3+e.phase,e.see?7:9,.3)}
     if(e.see&&flatD(e.p,G.p)<1.5)hurt(1,e.p)},
   // it obeys gravity as much as you do. Drop it from far enough and its shell comes off
-  weight(e,dt){const u=e.u;if(!e.awake){if(G.p.x>108.5&&G.p.distanceTo(e.p)<17)wakeBoss(e);pose1(e);return}
-    {const s=e.door||=SOL.find(s=>s.gate==='bossin'),i=G.p.x>108;if(s&&i!==s.on)(i?shutGate:openGate)(s)}
+  weight(e,dt){const u=e.u;if(!e.awake){if((L.w||G.p.x>108.5)&&G.p.distanceTo(e.p)<17)wakeBoss(e);pose1(e);return}
+    if(e.lifted){pose1(e);return}if(!L.w){const s=e.door||=SOL.find(s=>s.gate==='bossin'),i=G.p.x>108;if(s&&i!==s.on)(i?shutGate:openGate)(s)}
     const lo=t2.copy(G.p).sub(e.p),vu=e.v.dot(e.up);let sp=V();
     if(e.open>0){e.open-=dt;if(e.open<=0)FX.lock()}u.uOpen.value+=((e.open>0?1:0)-u.uOpen.value)*Math.min(1,dt*(e.open>0?12:5));
     if(e.st==='fall'||e.st==='air'){e.v.addScaledVector(e.up,-GR*(e.st==='air'?1.5:1.25)*dt);moveBody(e,dt,false);if(e.p.distanceTo(G.p)<2.5&&e.v.length()>6)hurt(1,e.p);
@@ -1352,14 +1356,14 @@ const BOSS={
     e.atkT+=dt;const vu=e.v.dot(e.up);let sp=V();if(!e.awake){if(ds<13)wakeBoss(e)}
     if(e.hp<=0&&!e.kneel){e.kneel=1;e.st='kneel';W.value=0;if(G.fold)foldOut();G.free=0;for(const b of BL)b.t=99;for(const q of ENT)if(q.t==='foe'&&q!==e&&!q.dead){q.hp=0;kill(q)}$('boss').classList.remove('on');G.boss=null;FX.chord(.05,0);G.slow=.4;G.slowT=1.5}
     if(e.kneel){e.kn=Math.min(1,(e.kn||0)+dt*.8);if(e.kn>=1&&!e.sd){e.sd=1;say('Stay with it',2.5)}if(ds<3.4&&G.ground&&IN.x===0&&IN.y===0&&!G.end){e.sit=(e.sit||0)+dt;if(e.sit>.9)finale(e)}else e.sit=0}
-    else if(e.awake&&!G.dead){const ph=e.hp>28?0:e.hp>14?1:2;if(ph>e.phase){e.phase=ph;e.st='rise';e.tm=0;say(ph===1?'It turns the room':'It folds the world',1.6);FX.boss();W.value=1}
+    else if(e.awake&&!G.dead){const ph=e.hp>e.max*.66?0:e.hp>e.max*.33?1:2;if(ph>e.phase){e.phase=ph;e.st='rise';e.tm=0;say(ph===1?'It turns the room':'It folds the world',1.6);FX.boss();W.value=1}
       if(e.st==='idle')e.st='go';
-      if(e.st==='rise'){W.value=1;if(e.tm>.9){W.value=0;e.st='go';e.tm=0;if(e.phase===1){if(G.fold)foldOut();const D=card(fwd().multiplyScalar(-1).addScaledVector(rgt(),(Math.random()-.5)*3),upA(G.up)),c=cast(G.p,D,G.w,60)||null;const dir=c?D:D.negate();turn(dir,true);e.up.copy(G.up);e.st='drop';e.v.copy(dir).multiplyScalar(8)}else{if(!G.fold){G.fo=Math.max(G.fo,6);foldIn()}}e.last=G.t}}
+      if(e.st==='rise'){W.value=1;if(e.tm>.9){W.value=0;e.st='go';e.tm=0;if(e.phase===1&&L.w){if(G.fold)foldOut();if(!G.free){G.fo=Math.max(G.fo,8);letGo()}e.v.addScaledVector(e.up,5);fan(e,7,8,.5)}else if(e.phase===1){if(G.fold)foldOut();const D=card(fwd().multiplyScalar(-1).addScaledVector(rgt(),(Math.random()-.5)*3),upA(G.up)),c=cast(G.p,D,G.w,60)||null;const dir=c?D:D.negate();turn(dir,true);e.up.copy(G.up);e.st='drop';e.v.copy(dir).multiplyScalar(8)}else{if(!G.fold){G.fo=Math.max(G.fo,6);foldIn()}}e.last=G.t}}
       else if(e.st==='drop'){if(e.ground){e.st='go';e.tm=0;FX.land(1)}}
       else if(e.st==='go'){const side=V().crossVectors(l,e.up).multiplyScalar(Math.sin(G.t*.7)>0?1:-1);if(G.fold)side.set(0,0,0);sp.copy(l).multiplyScalar(ds>4.6?4.6:ds<3?-2.5:0).addScaledVector(side,2.6);e.f.lerp(l,Math.min(1,dt*9)).normalize();
         if(e.phase>0&&G.t-(e.last||0)>13&&e.up.dot(G.up)>.9){e.st='rise';e.tm=0;e.phase===2&&Math.random()<.5&&(e.alt=1)}
         else if(e.tm>1.25-e.phase*.22){const r=Math.random();e.st=r<.55?'wind':r<.8?'throw':'guard';e.tm=0;e.cn=0}}
-      else if(e.st==='wind'){W.value=ss(0,.36,e.tm);e.f.lerp(l,Math.min(1,dt*8)).normalize();if(e.tm>(e.cn?.26:.5)){e.st='lunge';e.tm=0;e.dir=l.clone();e.atkT=0;FX.swing(e.cn%3)}}
+      else if(e.st==='wind'){W.value=ss(0,.36,e.tm);e.f.lerp(l,Math.min(1,dt*8)).normalize();if(e.tm>(e.cn?.26:.5)*(TOUCH?1.4:1)){e.st='lunge';e.tm=0;e.dir=l.clone();e.atkT=0;FX.swing(e.cn%3)}}
       else if(e.st==='lunge'){sp.copy(e.dir).multiplyScalar(17);W.value=.5;if(e.tm>.08&&!e.did){e.did=1;const m=take(arcs);m.position.copy(e.p).addScaledVector(e.up,.12);orient(m,e.dir,e.up);m.scale.setScalar(1);m.d=.28;m.u.uK.value.set(1.2,1.2,1.2)}if(near(e,1.7))hurt(1,e.p);if(e.tm>.26){e.did=0;W.value=0;e.cn++;if(e.cn<1+e.phase&&Math.random()<.8){e.st='wind';e.tm=0}else{e.st='rec';e.tm=0}}}
       else if(e.st==='throw'){W.value=ss(0,.5,e.tm);if(e.tm>.6){fan(e,3+e.phase*2,10,.24);W.value=0;e.st='rec';e.tm=.3}}
       else if(e.st==='guard'){W.value=.25;e.f.lerp(l,Math.min(1,dt*9)).normalize();if(e.tm>1.1){e.st='go';e.tm=.6;W.value=0}}
@@ -1398,7 +1402,7 @@ const ground=(x,z,w)=>{let h=0;for(let i=0;i<=NR;i++)h+=w[i]*RH[i];const r=Math.
 const DIR5X=RC[5].x/RR0,DIR5Z=RC[5].z/RR0;
 const LAND={cells:new Map(),big:[],inst:[],mesh:[],ready:false,cs:16};
 const LSH=`
-uniform vec3 uFogC,uRc[6];uniform vec4 uCk[4];uniform vec2 uFallD;uniform float uFr,uFallR,uSeg[5],uBirth,uNight;
+uniform vec3 uFogC,uRc[6];uniform vec4 uCk[4];uniform vec2 uFallD;uniform float uFr,uFallR,uSeg[5],uBirth,uNight,uLift;
 varying vec3 vW,vN,vL;varying vec2 vS;varying vec4 vI;varying vec3 vA1,vA2;varying float vG,vHx,vKd;
 void wts(vec3 p,out vec3 a,out vec3 b){float s=0.,w[6];for(int i=0;i<6;i++){vec2 d=p.xz-uRc[i].xz;w[i]=exp(-dot(d,d)/(i==0?2100.:2500.))+1e-9;s+=w[i];}a=vec3(w[0],w[1],w[2])/s;b=vec3(w[3],w[4],w[5])/s;}`;
 const landV=UN+LSH+`attribute vec3 iPos,iSize;attribute vec4 iR;attribute vec2 iK;attribute vec3 aF;
@@ -1410,8 +1414,9 @@ void main(){vec3 l=position*iSize,n=normal,c=iPos,q=iR.xyz-.5;float kd=iK.x;vec3
     float a=k*k*uFr*am;l.xy=rot(a*q.x*1.7)*l.xy;n.xy=rot(a*q.x*1.7)*n.xy;l.zy=rot(a*q.z*1.7)*l.zy;n.zy=rot(a*q.z*1.7)*n.zy;l*=1.-.22*k*uFr*am;
     // a crack runs through: the blocks jump, tear sideways, and settle
     for(int i=0;i<4;i++){float t=uT-uCk[i].w;if(t<0.||t>2.4)continue;float r=length(c.xz-uCk[i].xz),e=smoothstep(15.,2.,r)*smoothstep(0.,.05,t-r*.022)*exp(-max(t-r*.022,0.)*3.4);c.y+=e*(iR.x*1.5-.55);float s=fract(sin(floor(uT*16.)+iR.w*91.)*4375.);c.xz+=e*(vec2(s,fract(s*13.))-.5)*1.1*step(.4,iR.z);l.xy=rot(e*q.x*.7)*l.xy;vG=max(vG,e*step(.3,s));}
+    if(uLift>.002){float li=uLift*smoothstep(70.,14.,ds)*smoothstep(1.6,5.5,ds),z=iR.w*iR.w;c+=uUp*li*(.25+z*4.6+.35*sin(uT*1.3+iR.x*20.)*z);float a2=li*(.25+z);l.xy=rot(a2*q.x*1.5)*l.xy;n.xy=rot(a2*q.x*1.5)*n.xy;l.zy=rot(a2*q.z*1.5)*l.zy;n.zy=rot(a2*q.z*1.5)*n.zy;vG=max(vG,li*step(.93,h)*.8);}
     float fr=dot(c.xz,uFallD)-uFallR;if(fr>0.){float t=fr*.16+iR.x*.6;c.y-=t*t*4.;l.xy=rot(t*q.x*2.)*l.xy;l.zy=rot(t*q.y*2.)*l.zy;vG=max(vG,smoothstep(3.,0.,fr));}}
-  else if(kd<2.5){float s=uT*(.10+iR.x*.25);l.xy=rot(s*q.x*3.+iR.z*6.)*l.xy;n.xy=rot(s*q.x*3.+iR.z*6.)*n.xy;l.zy=rot(s*q.y*3.+iR.w*6.)*l.zy;n.zy=rot(s*q.y*3.+iR.w*6.)*n.zy;c.y+=sin(uT*.35+iR.w*20.)*1.2;l*=1.-uFlat;}
+  else if(kd<2.5){float s=uT*(.10+iR.x*.25);l.xy=rot(s*q.x*3.+iR.z*6.)*l.xy;n.xy=rot(s*q.x*3.+iR.z*6.)*n.xy;l.zy=rot(s*q.y*3.+iR.w*6.)*l.zy;n.zy=rot(s*q.y*3.+iR.w*6.)*n.zy;c.y+=sin(uT*.35+iR.w*20.)*1.2;c+=uUp*uLift*(1.+iR.x*7.)*smoothstep(120.,20.,ds);l*=1.-uFlat;}
   else if(kd>3.5){ // the room he ran from
     float t=max(0.,uBirth*1.5-iR.x*.35),e=t*t;vec3 o=normalize(vec3(c.x,1.5,c.z));c+=o*e*vec3(26.,0.,26.)+q*e*22.;c.y+=e*(30.+iR.w*26.);l.xy=rot(e*q.x*5.)*l.xy;l.zy=rot(e*q.z*5.)*l.zy;l*=1.-smoothstep(.75,1.25,t);vG=smoothstep(0.,.03,t)*step(.8,fract(sin(floor(uT*14.)+iR.w*50.)*999.));}
   else{ // the house in the sky
@@ -1469,7 +1474,7 @@ void main(){vec3 N=normalize(vN);vec3 E=cameraPosition-vW;float dist=length(E),d
   if(uFlat>.01){float dz=abs(dot(vW-uHero,uView)),fk=smoothstep(17.,46.,dz);vec3 bc=mix(uFogC,fg,.42);float tp=smoothstep(.30,.0,tpe)*(1.-abs(up));if(way)fk=0.;vec3 fb=mix(c*.8+lc*tp*.45*(1.-bl),bc*1.15,fk*.94);if(way)fb=mix(bc*.35+lc*(.25+.75*tp),vec3(.12,.14,.18),bl);c=mix(c,fb,uFlat);}
   float fd=dist*(1.-uFlat)+uFlat*8.,f=1.-exp(-max(fd-9.,0.)*(vKd>2.9&&vKd<3.9?.0021:.0145));vec3 fc=mix(uFogC,fg,.42)*(1.+.5*clamp(-E.y/dist*.0+.35*(1.-abs(E.y/dist)),0.,1.));f*=mix(1.,.55,da*(1.-uFogC.r));c=mix(c,fc,f)+lc*(ln*1.15+l2*.25)*f*exp(-fd*.0046)*(1.-bl)*(1.-uFlat)*mix(1.,.12,da)*mix(1.,.4,sw);
   if(!(dot(c,c)<1e8))c=vec3(0.);gl_FragColor=vec4(min(c,vec3(12.)),1.);}`;
-const WU={uFogC:{value:V(.13,.15,.17)},uRc:{value:RC},uCk:{value:[...Array(4)].map(()=>new THREE.Vector4(0,0,0,-99))},uFr:{value:1},uFallR:{value:1e4},uFallD:{value:new THREE.Vector2(0,1)},uSeg:{value:[0,0,0,0,0]},uBirth:{value:0},uNight:{value:0},uCt:SU.uCt,uFeet:SU.uFeet,uGl:{value:0},...U};
+const WU={uFogC:{value:V(.13,.15,.17)},uRc:{value:RC},uCk:{value:[...Array(4)].map(()=>new THREE.Vector4(0,0,0,-99))},uFr:{value:1},uFallR:{value:1e4},uFallD:{value:new THREE.Vector2(0,1)},uSeg:{value:[0,0,0,0,0]},uBirth:{value:0},uNight:{value:0},uLift:{value:0},uCt:SU.uCt,uFeet:SU.uFeet,uGl:{value:0},...U};
 const lG=(()=>{const b=new THREE.BufferGeometry();for(const k of['position','normal'])b.setAttribute(k,boxG.attributes[k]);b.setIndex(boxG.index);b.setAttribute('aF',new THREE.Float32BufferAttribute(new Float32Array(72),3));
   const p=[],n=[],f=[],v=(a,b,c,x,y,z,u,w,t)=>{p.push(a,b,c);n.push(x,y,z);f.push(u,w,t)};for(let i=0;i<6;i++){const a=i*Math.PI/3,q=a+Math.PI/3,m=a+Math.PI/6,A=[Math.cos(a)*.5,Math.sin(a)*.5],B=[Math.cos(q)*.5,Math.sin(q)*.5],N=[Math.cos(m),Math.sin(m)];
     for(const[P,y,u,w]of[[A,-.5,0,0],[B,.5,1,1],[B,-.5,1,0],[A,-.5,0,0],[A,.5,0,1],[B,.5,1,1]])v(P[0],y,P[1],N[0],0,N[1],u,w,0);v(0,.5,0,0,1,0,0,0,1);v(B[0],.5,B[1],0,1,0,0,0,1);v(A[0],.5,A[1],0,1,0,0,0,1);v(0,-.5,0,0,-1,0,0,0,1);v(A[0],-.5,A[1],0,-1,0,0,0,1);v(B[0],-.5,B[1],0,-1,0,0,0,1)}
@@ -1527,8 +1532,8 @@ const rift=new THREE.Mesh(new THREE.PlaneGeometry(1,1,1,1),new THREE.ShaderMater
 rift.scale.set(70,130,1);rift.position.set(P5X*1.17,52,P5Z*1.17);rift.rotation.y=Math.atan2(-P5X,-P5Z);rift.renderOrder=3;rift.visible=false;scene.add(rift);
 // only what is near you can be touched
 let solK='';
-function solids(force){const C=LAND.cs,i=Math.floor(G.p.x/C),j=Math.floor(G.p.z/C),k=i+','+j+(G.fold?'f'+upA(G.fold):'')+(WU.uFallR.value<900?Math.floor(G.t*6):'');if(k===solK&&!force)return;solK=k;const S=new Set(),w=G.fold?upA(G.fold):-1,a=w===0?3:1,b=w===2?3:1,F=WU.uFallR.value;for(let x=-a;x<=a;x++)for(let z=-b;z<=b;z++){const L0=LAND.cells.get((i+x)*4096+j+z);if(L0)for(const s of L0)if(s.r<F-.5)S.add(s)}
-  for(const s of LAND.big)if(!s.off&&Math.abs(s.c[0]-G.p.x)<s.h[0]+60&&Math.abs(s.c[2]-G.p.z)<s.h[2]+60)S.add(s);SOL=[...HOME,...S]}
+function solids(force){const C=LAND.cs,i=Math.floor(G.p.x/C),j=Math.floor(G.p.z/C),k=i+','+j+(G.fold?'f'+upA(G.fold):'')+(G.boss||G.up.y<.9?'b':'')+(WU.uFallR.value<900?Math.floor(G.t*6):'');if(k===solK&&!force)return;solK=k;const S=new Set(),w=G.fold?upA(G.fold):-1,n1=G.boss||G.up.y<.9?2:1,a=w===0?3:n1,b=w===2?3:n1,F=WU.uFallR.value;for(let x=-a;x<=a;x++)for(let z=-b;z<=b;z++){const L0=LAND.cells.get((i+x)*4096+j+z);if(L0)for(const s of L0)if(s.r<F-.5)S.add(s)}
+  for(const s of LAND.big)if(!s.off&&Math.abs(s.c[0]-G.p.x)<s.h[0]+60&&Math.abs(s.c[2]-G.p.z)<s.h[2]+60)S.add(s);SOL=[...HOME,...LF.dyn,...S]}
 let HOME=[];
 /* the sky takes its colour from the regions around you */
 const skyM=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.ShaderMaterial({uniforms:WU,side:THREE.BackSide,depthWrite:false,vertexShader:`varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`,fragmentShader:NOISE+UN+`uniform vec3 uFogC,uRc[6];uniform float uFlatS;varying vec3 d;
@@ -1603,7 +1608,7 @@ const talk=(...L)=>{WS.q.push(...L)};
 const crackAt=(x,y,z,big)=>{WU.uCk.value[WS.cki++%4].set(x,y,z,U.uT.value);WS.gl=Math.max(WS.gl,big?.9:.5);if($('calm').checked)WS.gl*=.2;G.shake=Math.max(G.shake,big?.8:.42);if(big)FX.crash();else{burst(240,.5,.32,60);burst(2600,.12,.14,400,0,3)}};
 const ringV=v=>{if(!AC||v<.03)return;for(let r=0;r<2;r++)for(let i=0;i<14;i++)voice('sine',i%2?1245:1480,now()+r*.62+i*.032,.002,.10,.05*v,A.out,{wet:.8,fm:2.76,fa:.5,fd:.05})};
 function breakHome(){const s=SW();s.st=1;for(const a of ENT)if(a.home)a.sd=1;save();WS.look=5;HOME=[];solids(true);FX.crash();FX.boss();G.shake=1;WS.big=1.2;for(let i=0;i<4;i++)crackAt((i%2?1:-1)*3,0,(i>1?1:-1)*4,1);for(let i=0;i<4;i++)pulseAt(V(0,1,0));talk(['You ran, and home broke behind you.',3.4],['Its pieces fell in five places. Each one is a way you found not to answer.',5],['Bring them back.',2.6])}
-function answerCall(a){const s=SW(),k=a.k;if(s.got.includes(k))return;s.got.push(k);const n=s.got.length;a.dead=.001;scene.remove(a.pt);if(G.fold)foldOut();FX.find();pulseAt(a.p);sparks(t4.copy(a.p).addScaledVector(a.up,2).clone(),90,9,CW,1.6,-.6);WS.q=[];talk([PLC[k].m,4.6],[VOICE[n-1],3.2]);WS.lift=k;WS.liftT=k===5?0:-4.4;if(n===5)s.st=2;
+function answerCall(a){const s=SW(),k=a.k;if(s.got.includes(k))return;s.got.push(k);const n=s.got.length;s.kl=(s.kl||[]).filter(i=>Math.hypot(LF.nest[i].p.x-G.p.x,LF.nest[i].p.z-G.p.z)<75);a.dead=.001;scene.remove(a.pt);if(G.fold)foldOut();FX.find();pulseAt(a.p);sparks(t4.copy(a.p).addScaledVector(a.up,2).clone(),90,9,CW,1.6,-.6);WS.q=[];talk([PLC[k].m,4.6],[VOICE[n-1],3.2]);WS.lift=k;WS.liftT=k===5?0:-4.4;if(n===5)s.st=2;
   if(k===5){WS.fall=1;WU.uFallR.value=262;FX.boss();talk(['It is coming down. Run home.',2.6])}if(k===2)WS.down=5;s.p=null;save();hud()}
 const mark3=V();
 // the way on foot: out along a spoke, or round the ring. The thread and the marker follow it
@@ -1611,6 +1616,8 @@ function route(to){const x=G.p.x,z=G.p.z,r=Math.hypot(x,z),q=mark3.copy(to).clon
   if(B===null)return r<60?q:off<20||r<130?pt(sp,Math.max(36,r-24)):pt(A+Math.sign(wd(sp-A))*24/r,RR0);
   const k=wd(B-A);if(r<56)return Math.abs(k)*r>12?pt(B,40):pt(B,r+24);if(Math.abs(k)*r<20&&r<142)return pt(B,r+24);if(r<118)return pt(sp,r<88?Math.max(34,r-24):r+24);return pt(A+Math.sign(k)*Math.min(Math.abs(k),24/RR0),RR0)}
 function goalW(){const s=SW();if(WS.fin||WS.look>0)return{t:''};if(s.st===0)return{t:'The phone is ringing',p:mark3.set(-3.3,0,-1.5).clone()};
+  if(s.st>=2&&!WS.fall&&!s.duel&&BO&&BO.k==='you'&&Math.hypot(G.p.x,G.p.z)<70)return{t:BO.kneel?'Go to him, and stay':BO.awake?'He knows everything you know':'He is waiting outside the house',p:BO.p.clone()};
+  if(G.boss)return{t:G.boss.k==='crease'?'Fold the world while you face it. Then it can be hurt':G.boss.k==='weight'?'Let go of gravity, then slam it down to crack it':G.boss.boss.name,p:G.boss.p.clone()};
   if(s.st>=2)return{t:WS.fall?'Run':'Home is whole again. Go and answer the phone',p:Math.hypot(G.p.x,G.p.z)<34?V(-3.3,0,-1.5):route(V(0,0,0))};if(WS.fall)return{t:'Run home',p:route(V(0,0,0))};
   // the nearest call you have not taken, unless you are already walking into another
   let b=0,bd=1e9;for(let i=1;i<=5;i++)if(!s.got.includes(i)){const d=Math.hypot(G.p.x-RC[i].x,G.p.z-RC[i].z)-(i===WS.tg?34:0)-(s.got.length===0&&i===1&&Math.hypot(G.p.x,G.p.z)<70?60:0);if(d<bd){bd=d;b=i}}WS.tg=b;const P=PLC[b],n=s.got.length,near0=Math.hypot(G.p.x-RC[b].x,G.p.z-RC[b].z)<62;
@@ -1622,6 +1629,7 @@ function tipW(){const s=SW();if(WS.look>0||WS.fin)return null;if(!(SV.met.walk>1
   const r=Math.hypot(G.p.x-RC[WS.tg||0].x,G.p.z-RC[WS.tg||0].z);if(s.st===1&&!G.fold){if(WS.tg===1&&r<27&&G.p.y<RH[1]+7)return['f1','E','Fold','Flatten the world. The steps line up'];if(WS.tg===2&&r<20&&G.up.y>.5)return['g1','Q','Gravity','Face the tall wall. It becomes the floor'];
     if(WS.tg===4){const a=ENT.find(e=>e.wp&&!e.gone&&e.p.distanceTo(G.p)<9);if(a)return['f4','E','Fold','Look at it from the right side, then fold']}
     const a=ENT.find(e=>e.t==='pic'&&!e.wp&&!e.gone&&e.p.distanceTo(G.p)<7);if(a)return['f5','E','Fold','Something you lost. Fold to see it whole']}
+  if(s.st){const f=ENT.some(e=>e.t==='foe'&&!e.dead&&e.p.distanceTo(G.p)<11||e.t==='jar'&&e.p.distanceTo(G.p)<4);if(f&&!SV.tips.strike)return['strike','J or click','Strike','Strike'];const pl=ENT.some(e=>e.t==='pile'&&e.st===0&&e.p.distanceTo(G.p)<9);if(pl&&(SV.tips.free||0)<1)return['free','Hold Space','Hold Jump','Let go of gravity. Heavy things lift'];if(!SV.tips.free&&s.got.length&&G.ground)return['free','Hold Space','Hold Jump','Let go of gravity. Press again to slam it back']}
   if(s.st&&!SV.tips.dash&&(WS.fall||SV.tips.jump&&Math.hypot(G.p.x,G.p.z)>50))return['dash','Shift','Dash','A burst of speed'];return null}
 // folding looks along the side that matters here
 const foldHint=()=>{const f=fwd();const S=v=>v.dot(f)<0?v.negate():v;if(G.up.y<.5)return null;if(Math.hypot(G.p.x-RC[1].x,G.p.z-RC[1].z)<32)return V(0,0,f.z>0?1:-1);const a=ENT.filter(e=>e.t==='pic'&&!e.gone&&e.p.distanceTo(G.p)<8)[0];return a&&Math.abs(a.ax.dot(f))>.6?S(a.ax.clone()):null};
@@ -1629,7 +1637,7 @@ function stepWorldThing(a,dt){if(a.t!=='phone')return false;const s=SW();
   if(a.dead){a.dead+=dt*1.6;a.u.uDie.value=Math.min(1,a.dead);if(a.dead>1){drop(a);a.gone=1}return true}
   const ft=feet(),d=flatD(a.p,ft),rg=(WS.ringT||0)<1.3;a.u.uHit.value=rg&&(!a.home||s.st!==1)?.25+.25*Math.sin(G.t*50):0;
   if(a.pt){a.pt.position.copy(a.p).addScaledVector(a.up,2.7+Math.sin(G.t*1.1)*.15);a.pt.quaternion.setFromUnitVectors(t1.set(0,1,0),a.up);a.pt.rotateY(G.t*.5);a.u2.uOpen.value=0;a.u2.uHit.value=.05}
-  if(a.home){if(s.st===0&&d<2.3){talk(['You know who it is. You cannot answer.',2.2]);WS.run=1.7;s.st=.5}else if(s.st>=2&&!WS.fall&&d<2.4&&!WS.fin)WS.fin=.001;else if(s.st===1&&d<2.4&&!a.sd){a.sd=1;say('Not yet. Home is still in pieces.',2.4)}else if(d>6)a.sd=0;return true}
+  if(a.home){if(s.st===0&&d<2.3){talk(['You know who it is. You cannot answer.',2.2]);WS.run=1.7;s.st=.5}else if(s.st>=2&&!WS.fall&&d<2.4&&!WS.fin&&s.duel)WS.fin=.001;else if(s.st===1&&d<2.4&&!a.sd){a.sd=1;say('Not yet. Home is still in pieces.',2.4)}else if(d>6)a.sd=0;return true}
   if(a.k===3&&d<3&&WS.spot<2&&!a.mv){a.mv=1;WS.spot++;FX.lock();sparks(t4.copy(a.p).setY(a.p.y+1).clone(),40,6,CW,1,-.3);const q=SPOT[WS.spot];a.p.set(q.x,RH[3],q.z);a.m.position.copy(a.p);WS.ringT=-1;say(WS.spot===1?'It stops. Then it rings somewhere else.':'Once more. It cannot go far.',2.6);setTimeout(()=>a.mv=0,300);return true}
   if(d<(G.fold?1.6:2)&&!G.dead&&!G.mant)answerCall(a);return true}
 const lines3=[[.17,.20,.23],[.105,.250,.345],[.062,.230,.172],[.004,.005,.007],[1.55,1.50,1.38],[.165,.120,.300]],K1=[[.26,.32,.38],[.13,.40,.62],[.06,.42,.25],[.17,.185,.21],[.16,.19,.24],[.38,.28,.62]],K2=[[.86,.92,.96],[.72,.92,1],[.55,1,.72],[.90,.95,1],[.7,.76,.85],[.86,.76,1]],SNG=[5,0,2,4,5,3];
@@ -1655,7 +1663,7 @@ function stepWorld(dt){const s=SW(),p=G.p,calm=$('calm').checked;s.st===.5&&(WS.
   // home flies up, and later comes down again
   const nearH=Math.hypot(p.x,p.z)<34&&s.st>=2&&!WS.fall&&!WS.lift||WS.fin;const to=s.st<1?0:nearH?0:1;WS.bi+=(to>WS.bi?1:-1)*Math.min(Math.abs(to-WS.bi),dt*(to?.30:.36));WU.uBirth.value=WS.bi;if(s.st>=2&&WS.bi<=0&&!HOME.length&&Math.max(Math.abs(p.x),Math.abs(p.z))<5.4||s.st>=2&&WS.bi<=0&&!HOME.length&&Math.max(Math.abs(p.x),Math.abs(p.z))>8.5){HOME=WS.homeW;solids(true)}
   // the one who walks in your steps
-  stepOther(dt);if(WS.fin)stepEnd(dt);
+  stepLife(dt);lifeAfter(dt);if(BO&&BO.k==='you'||LF.gone){if(ECH)ECH.hero.visible=false}else stepOther(dt);if(WS.fin)stepEnd(dt);
   L.fig=WS.fin>13?0:Math.min(2,s.got.length*.5);
   s.sv=(s.sv||0)+dt;if(s.sv>6&&G.ground&&G.up.y>.9&&!G.fold&&!WS.fall&&!WS.fin&&s.st>=1){s.sv=0;s.p=G.safe.p.toArray().map(v=>+v.toFixed(2));s.y=+C.yaw.toFixed(2);save()}}
 const RRm=(a,b)=>a+(b-a)*Math.random();
@@ -1669,7 +1677,7 @@ const FIN=[[0,'You turn around.',2.6],[3.2,'He followed you the whole way. He ha
 function stepEnd(dt){const t0=WS.fin,t=WS.fin+=dt;if(t0<.01){G.scene={t:0,d:99,w:1};$('stage').classList.add('scene');WS.dp.set(.2,.02,-9);WS.path.length=0;G.v.set(0,0,0);WS.q=[]}
   for(const[a,l,d]of FIN)if(t0<=a&&t>a)say(l,d);WS.ov=0;const to=t<13?-3.4:-1.6;if(WS.dp.z<to&&t>1){WS.ov=1.6;WS.dp.z+=dt*1.6}G.face.lerp(t1.set(WS.dp.x-G.p.x,0,WS.dp.z-G.p.z).normalize(),Math.min(1,dt*3)).normalize();
   if(t0<=13.4&&t>13.4){FX.chord(.1,0);FX.find();for(let i=0;i<5;i++)pulseAt(V(0,1,0))}if(t>13.4){WU.uFr.value*=Math.exp(-dt*1.1);U.uForm.value+=dt*42;WU.uFallR.value+=dt*30;ECH.u.uBreak.value=clamp((t-16)/2.4);if(t>18.4)ECH.hero.visible=false}
-  if(t>21.5&&!WS.end){WS.end=1;SV.done=1;SV.w=null;SV.pics=[];save();G.scene=null;$('stage').classList.remove('scene');WS.fin=0;enter('w');WS.end=0;openMenu('wend')}}
+  if(t>21.5&&!WS.end){WS.end=1;SV.done=1;SV.w=null;SV.pics=[];SV.lamp=0;save();G.scene=null;$('stage').classList.remove('scene');WS.fin=0;enter('w');WS.end=0;openMenu('wend')}}
 function viewWorld(dt,fl){const w=WS.w,m=(K,o)=>{for(let j=0;j<3;j++){let v=0;for(let i=0;i<6;i++)v+=K[i][j]*w[i];o[j]=v}};m(K1,L.c1);m(K2,L.c2);const f=WS.fc||=[0,0,0];m(lines3,f);WU.uFogC.value.set(...f);mW.uniforms.uPap.value=ss(.3,.75,w[4]);mC.uniforms.uPaper.value=mW.uniforms.uPap.value;U.uDark.value=0;
   thr.u.uPp.value=w[4]>.5?1:0;thr.material.blendEquation=w[4]>.5?THREE.ReverseSubtractEquation:THREE.AddEquation;WU.uFeet.value.copy(G.p).addScaledVector(G.up,-G.h);
   skyM.scale.setScalar(cam.far*.9);skyM.position.copy(cam.position);const reach=fl>.5?90:TOUCH?235:330;
@@ -1678,6 +1686,88 @@ function viewWorld(dt,fl){const w=WS.w,m=(K,o)=>{for(let j=0;j<3;j++){let v=0;fo
   // now and then, look up at what you have mended
   if(WS.look>0&&G.on){WS.look-=dt;const T=WS.lookT=(WS.lookT||0)+dt,k=ss(0,1.1,T)*ss(0,.9,WS.look),a=W/H;t1.set(0,WS.bi>.99?56:20+36*WS.bi,0);const e=cam.position.clone();const back=t2.copy(G.p).sub(t1).setY(0);if(back.length()<20)back.set(.35,0,1).normalize().multiplyScalar(46);else back.setLength(5);
       e.lerp(t3.copy(G.p).add(back).setY(G.p.y+(back.length()>20?7:3)),k);const q=cam.quaternion.clone();cam.position.copy(e);cam.up.set(0,1,0);cam.lookAt(t1);const q2=cam.quaternion.clone();cam.quaternion.copy(q).slerp(q2,k);const D=e.distanceTo(t1);cam.fov=mix(cam.fov,clamp(2*Math.atan(34/D/Math.min(1,a*.9))*57.3,16,82),k);cam.near=.2;cam.updateProjectionMatrix();cam.updateMatrixWorld()}else WS.lookT=0}
+/* ---------- what lives in the land ----------
+   Things that were in his way before he ran, and things he left behind. Groups wait in every place
+   and come back each time a piece of home goes up: the closer he is to answering, the less it wants him to.
+   Letting go of gravity (hold Space) works everywhere, and it is what lifts the heavy things off what he lost. */
+Object.assign(RELIC,{long:['Long thread','Your strike reaches much further.'],second:['Long breath','Gravity stays gone for twice as long.'],heavy:['Heavy landing','Coming down hard bursts everything near you.'],
+  paper:['Paper cut','Folding the world cuts everything in line with you.'],mirror:['Mirror','Dashing through a bolt sends it back.'],clock:['Slow clock','Dodge at the last moment and time slows down.'],
+  magnet:['Magnet','Shards come to you from far away.'],wound:['Open wound','Hit twice as hard when you have two threads or fewer.'],cup:['Warm cup','Every sixth thing you break mends one thread.'],
+  echo:['Echo','Your third strike throws a wave.'],coat:['Glass coat','Hit harder, but every hit on you counts double.'],feather:['Feather','You drift much faster while gravity is gone.']});
+const LF={nest:[],pile:[],lift:0,top:0,dyn:[],boss:[],t:0,free:0,duel:0};
+const loc=(i,x,z)=>V(RC[i].x+x,0,RC[i].z+z),spk1=(i,r,o=0)=>V(DIR[i].x*r-DIR[i].z*o,0,DIR[i].z*r+DIR[i].x*o),midr=(k,r=RR0,o=0)=>{const a=(k-.5)*Math.PI*2/NR+o/r;return V(Math.sin(a)*r,0,-Math.cos(a)*r)};
+// between the places, on the ring: two of them are waited for by something bigger
+const AR=[{k:'crease',id:'crease',name:'The one with no sides',gives:'echo',p:midr(2)},{k:'weight',id:'weight',name:'What you will not put down',gives:'heavy',p:midr(3)}];
+for(const a of AR)FLATS.push({x:a.p.x,z:a.p.z,r:15,h:0});FLATS.push({x:0,z:-29,r:11,h:0});for(const k of[4,5])FLATS.push({x:midr(k).x,z:midr(k).z,r:11,h:0});
+{const w=[];for(const f of FLATS.slice(-5)){f.h=0;for(let i=0;i<=NR;i++){rw(f.x,f.z,w)}let h=0;for(let i=0;i<=NR;i++)h+=w[i]*RH[i];f.h=Math.hypot(f.x,f.z)<40?0:h}}
+AR.forEach((a,i)=>a.p.y=FLATS[FLATS.length-5+i].h);
+const NEST=[ // where, who
+ [spk1(1,72),['crawler']],[spk1(1,118),['crawler','crawler']],[loc(1,33,12),['watcher','crawler']],[loc(1,-34,16),['crawler','page']],
+ [spk1(2,116),['crawler','crawler']],[loc(2,-29,14),['anvil','crawler']],[loc(2,24,24),['anvil','watcher']],
+ [spk1(3,116),['watcher']],[loc(3,-6,-26),['crawler','crawler']],[loc(3,14,18),['watcher','crawler']],
+ [spk1(4,116),['page']],[loc(4,-26,18),['page','page']],[loc(4,28,-20),['watcher','page']],
+ [spk1(5,112),['crawler','watcher']],[spk1(5,176,10),['anvil','crawler']],[spk1(5,190,-14),['watcher']],
+ [midr(4),['crawler','crawler','crawler','watcher']],[midr(5),['page','page','watcher']]];
+// heavy things. What is under them can only be reached when nothing weighs anything
+const PILES=[[spk1(1,31,5),''],[loc(1,-30,-6),'magnet'],[spk1(1,96,3),''],[loc(2,-24,-20),'feather'],[loc(2,30,2),''],[loc(3,28,-20),'clock'],[loc(3,-30,14),''],[loc(4,-30,-6),'mirror'],[loc(4,12,30),''],[loc(5,24,10),'second'],[loc(5,-22,-16),''],[midr(1),''],[spk1(3,84,3),''],[spk1(4,84,3),''],[spk1(5,84,3),''],[spk1(2,84,3),'']];
+// up where only someone without weight can go
+const HIGH=[[loc(1,44,-6),'long'],[loc(2,-42,-4),'cup'],[loc(3,40,24),'wound'],[loc(4,-44,24),'paper'],[loc(5,-30,30),'coat']];
+const LAMPS=[spk1(1,40,-5),spk1(1,130,-6),spk1(2,130,-6),spk1(3,130,-6),spk1(4,130,-6),spk1(5,130,-6)];
+const JARS=[[1,-14,28],[1,18,27],[1,30,-10],[2,-20,4],[2,4,24],[2,26,-14],[3,6,-24],[3,-28,0],[3,20,22],[4,-8,-26],[4,26,8],[4,-20,24],[5,10,20],[5,-18,8],[5,24,-6]];
+SH.pile=()=>{const L=[[0,.35,0,1.1,.5,1.1,1,.4,.7]];for(let i=0;i<26;i++){const y=.35+R0(i*3)*2.3,q=1.25*(1-y*.14);L.push([(R0(i)-.5)*2*q,y,(R0(i+40)-.5)*2*q,.7+R0(i+7)*1.0,.5+R0(i+8)*.8,.7+R0(i+9)*1.0,3])}return L};
+SH.shade=()=>{const L=[[0,1.0,0,2.2,.12,1.1],[0,1.12,0,.34,.14,.34,1]];for(const a of[-.95,.95])for(const b of[-.42,.42])L.push([a,.5,b,.10,1,.10]);for(const a of[-1.3,1.3])L.push([a,1.4,.75,.12,2.8,.12]);L.push([0,2.75,.75,2.8,.16,.3]);for(let i=0;i<5;i++)L.push([-1+i*.5,2.45-R0(i)*.2,.75,.05,.5+R0(i+4)*.4,.05]);return L};
+// the height you would stand at
+function topAt(x,z,max=1e9){const C=LAND.cs,L0=LAND.cells.get(Math.floor(x/C)*4096+Math.floor(z/C))||[];const g=ground(x,z,rw(x,z,[]));let b=null;for(const s of L0)if(Math.abs(x-s.c[0])<=s.h[0]+.01&&Math.abs(z-s.c[2])<=s.h[2]+.01){const t=s.c[1]+s.h[1];if(t<g+Math.min(max,3)&&(b===null||t>b))b=t}return b}
+// the widest level spot near a point
+function spot(p,r=.9){for(let k=0;k<40;k++){const a=k*2.4,d=Math.sqrt(k)*.9,x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d,h=topAt(x,z);if(h===null)continue;let ok=true;for(const[u,v]of[[r,0],[-r,0],[0,r],[0,-r]]){const q=topAt(x+u,z+v);if(q===null||Math.abs(q-h)>.45)ok=false}if(ok)return V(x,h,z)}const h=topAt(p.x,p.z);return h===null?null:V(p.x,h,p.z)}
+BUILD.push(()=>{ // walls to drop the heavy one from, and shelves in the sky
+  {const p=AR[1].p,n=V(p.x,0,p.z).normalize();for(const s of[-1,1])for(let q=-1;q<2;q++){const x=p.x+n.x*s*19-n.z*q*9,z=p.z+n.z*s*19+n.x*q*9;built(x,p.y+(s>0?11:6)-3,z,9,s>0?28:18,9,{min:2.4})}}
+  {const p=AR[0].p;for(let i=0;i<10;i++){const a=i*.628+.3;if(Math.abs(Math.sin(a*2))<.2)continue;const h=3+R()*9;blk(p.x+Math.cos(a)*19,p.y+h/2-1,p.z+Math.sin(a)*19,RR(.8,2),h,RR(.8,2))}}
+  for(const h of HIGH){const p=h[0];p.y=ground(p.x,p.z,rw(p.x,p.z,[]))+9.6;built(p.x,p.y-.6,p.z,6,1.2,6,{min:1.2});for(let i=0;i<14;i++){const s=RR(.4,1.5);blk(p.x+RR(-3,3),p.y-1.2-R()*3.4,p.z+RR(-3,3),s,s*RR(.8,2.4),s)}}});
+const nestMul=()=>$('calm')?1:1;
+function lifeBuild(){const s=SW();s.kl||=[];s.pl||=[];LF.nest=NEST.map(([p,k],i)=>({i,p:spot(p)||p,k,on:0}));LF.dyn=[];LF.lift=0;LF.boss=[];BO=null;
+  for(const[i,p]of LAMPS.entries()){const q=spot(p);if(q)put('lamp',q.x,q.y,q.z,{i})}
+  for(const[i,p]of LAMPS.entries())if(i){const q=spot(V(p.x-DIR[i].z*-4,0,p.z+DIR[i].x*-4),1.2);if(q)put('table',q.x,q.y,q.z,{yaw:Math.atan2(-DIR[i].x,-DIR[i].z),shp:'shade'})}
+  for(const[p,r]of HIGH)put('chest',p.x,p.y,p.z,{r,yaw:0});
+  for(const[i,x,z]of JARS){const q=spot(loc(i,x,z),.5);if(q)put('jar',q.x,q.y,q.z)}
+  PILES.forEach(([p,r],i)=>{if(s.pl.includes(i))return;const q=spot(p,1.4);if(q)put('pile',q.x,q.y,q.z,{i,r,st:0,y0:q.y,yaw:i*1.3})})}
+{const b=PLACES.w.build;PLACES.w.build=function(){b.call(this);lifeBuild()}}
+const pileSol=a=>a.sol={c:[a.p.x,a.p.y+1.35,a.p.z],h:[1.35,1.35,1.35],r:-1e9,dyn:1,pile:a};
+function lifeEnter(){LF.dyn=[];LF.free=0;for(const a of ENT)if(a.t==='pile'){a.u.uShow.value=1;LF.dyn.push(pileSol(a))}solids(true);if(G.hp<maxHp())G.hp=maxHp();$('boss').classList.remove('on')}
+const isFar=e=>{const C=LAND.cs,n=G.boss?2:1;return Math.abs(Math.floor(e.p.x/C)-Math.floor(G.p.x/C))>n||Math.abs(Math.floor(e.p.z/C)-Math.floor(G.p.z/C))>n};
+// put back on his feet at the last lamp. What he mended stays mended
+function reviveW(){G.dead=0;G.hp=maxHp();G.fo=maxFo();G.panic=0;U.uBreak.value=0;for(const b of BL)b.t=99;const l=LAMP[SV.lamp],p=WS.fall?G.safe.p.clone().setY(G.safe.p.y-G.h):l?V(l.p.x+DIR[1].z*0+1.4,l.p.y,l.p.z+1.2):V(0,.05,-9);const h=topAt(p.x,p.z);if(h!==null)p.y=h;G.p.copy(p);solids(true);place(V(p.x,p.y+.05,p.z),V(0,1,0),C.yaw);solids(true);G.inv=1.5;G.fade=1;
+  for(const n of LF.nest)if(n.on)nestOff(n);if(BO)bossSleep(BO);say('You come back together where the light was.',2.6);hud()}
+function nestOff(n){n.on=0;for(const e of ENT)if(e.tag==='n'+n.i&&!e.dead){drop(e);e.gone=1}}
+function bossSleep(e){e.awake=0;G.boss=null;$('boss').classList.remove('on');e.p.copy(e.c);if(e.k!=='crease')e.p.addScaledVector(e.up.set(0,1,0),e.h+.05);e.v.set(0,0,0);e.st=e.k==='you'?'idle':'rest';e.tm=0;e.tg=null;if(e.k!=='you')e.hp=Math.max(e.hp,e.max*.5)}
+function lifeHas(a){return a.t==='foe'}
+const lifePieces=()=>SW().got.length;
+function stepLife(dt){const s=SW(),p=G.p;LF.t+=dt;
+  // groups near you wake, far ones are put away
+  if((LF.nt=(LF.nt||0)-dt)<0){LF.nt=.4;if(s.st>=1&&!WS.fin)for(const n of LF.nest){const d=Math.hypot(n.p.x-p.x,n.p.z-p.z),k=s.kl.includes(n.i);if(!n.on&&!k&&d<62&&d>14&&!(WS.fall&&n.i>12)){n.on=1;const N=n.k.slice(0,s.got.length===0&&n.i>1?1+(n.k.length>1):9);N.forEach((k,j)=>{const a=j*2.2+n.i,q=spot(V(n.p.x+Math.cos(a)*(N.length>1?3.2:0),0,n.p.z+Math.sin(a)*(N.length>1?3.2:0)))||n.p;spawnFoe(k,V(q.x,q.y+(k==='watcher'?4.4:.05),q.z),V(0,1,0),'n'+n.i)})}
+      else if(n.on&&d>95)nestOff(n);else if(n.on&&!ENT.some(e=>e.tag==='n'+n.i&&!e.dead)){n.on=0;s.kl.push(n.i);save();if(!SV.met.nest){SV.met.nest=1;say('Quiet again.',1.6)}}}
+    // the ones that are waited for
+    for(const a of AR){if((s.bs||[]).includes(a.id)||s.got.length<1)continue;const d=Math.hypot(a.p.x-p.x,a.p.z-p.z);if(d<74&&!BO){spawnBoss({t:'boss',k:a.k,id:a.id,name:a.name,gives:a.gives,p:a.p.clone(),up:V(0,1,0)});}}
+    if(s.st>=2&&!WS.fall&&!s.duel&&!BO&&!WS.lift&&Math.hypot(p.x,p.z)<74){spawnBoss({t:'boss',k:'you',id:'you',name:'The one who followed you',p:V(0,0,-29),up:V(0,1,0)});BO.p.y=BO.h+.05;BO.hp=BO.max=TOUCH?24:32}
+    if(BO&&(BO.dead||BO.gone||BO.done)){if(BO.dead>1||BO.done)BO=null}else if(BO){const d=Math.hypot(BO.c.x-p.x,BO.c.z-p.z);if(BO.awake&&d>38&&!BO.kneel)bossSleep(BO);if(d>100&&!BO.awake){drop(BO);BO.gone=1;ENT=ENT.filter(e=>e!==BO);BO=null}}
+    for(const a of ENT){if(!a.m||a.t==='foe')continue;if(a.t==='jar'||a.t==='chest'||a.t==='lamp'||a.t==='table'||a.t==='pile')a.m.visible=Math.hypot(a.p.x-p.x,a.p.z-p.z)<120}}
+  const ink=WS.w[0]+WS.w[4]>.5?2:1;if(ECH)ECH.u.uInk.value=WS.fin?1:ink;if(INK)INK.u.uInk.value=2;
+  // the heavy things
+  const F=G.free>0;for(const a of ENT)if(a.t==='pile'){a.v||=0;const d=Math.hypot(a.p.x-p.x,a.p.z-p.z);
+    if(a.st===0){a.u.uHit.value=d<16?.10+.10*Math.sin(G.t*3):0;if(F&&d<18){a.st=1;a.v=1.2;LF.dyn=LF.dyn.filter(q=>q!==a.sol);solids(true);const o=a.p.clone().setY(a.y0+.5);FX.open();gift(o,a.r?6:9,V(0,1,0),true);sparks(o,40,6,CW,1.4,-.6);if(a.r&&!SV.relics.includes(a.r)){const r=a.r;setTimeout(()=>{if(L.w)gainRelic(r)},900)}s.pl.push(a.i);save()}}
+    else if(a.st===1){if(F){a.v+=(2.2-a.v)*Math.min(1,dt*2);a.p.y+=a.v*dt;a.m.rotation.x+=dt*.22;a.m.rotation.z+=dt*.15;if(a.p.y>a.y0+7)a.v=0}else{a.st=2;a.v=-14}}
+    else if(a.st===2){a.v-=40*dt;a.p.y+=a.v*dt;if(a.p.y<=a.y0){a.p.y=a.y0;a.st=3;a.dead=.001;FX.crash();G.shake=Math.max(G.shake,.7);crackAt(a.p.x,a.p.y,a.p.z,1);sparks(a.p,50,9,CW,1,1);ring(a.p,V(0,1,0),5.5,.4,CW);for(const e of ENT)if(e.t==='foe'&&!e.dead&&e.p.distanceTo(a.p)<5.5)hitFoe(e,4,flatV(e.p,a.p).normalize(),true);if(Math.hypot(d,p.y-a.p.y)<1.9)hurt(1,a.p)}}
+    a.m.position.copy(a.p);if(a.dead){a.dead+=dt*1.4;a.u.uDie.value=Math.min(1,a.dead);if(a.dead>1){drop(a);a.gone=1}}}
+  // no weight anywhere: the ground itself comes loose around you
+  LF.lift+=((F?1:0)-LF.lift)*(1-Math.exp(-dt*(F?1.5:16)));WU.uLift.value=LF.lift;
+  if(F)LF.free+=dt;else if(LF.free){const T=LF.free;LF.free=0;LF.slam=T;if(BO&&BO.k==='weight'&&BO.lifted){BO.st='fall';BO.from=BO.p.clone().addScaledVector(BO.up,8);BO.v.set(0,-16,0);BO.lifted=0}}
+  if(F&&BO&&BO.k==='weight'&&BO.awake&&BO.p.distanceTo(p)<24){BO.lifted=1;BO.open=0;BO.st='float';BO.v.set(0,0,0);BO.p.y+=dt*2.1;BO.u.uWarn.value=0}
+  if(LF.slam&&G.ground){const T=LF.slam;LF.slam=0;if(T>.35){const k=clamp(T/2.5),f=feet();ring(f,G.up,6+5*k,.55,CW);crackAt(p.x,p.y-G.h,p.z,1);G.shake=Math.max(G.shake,.7);FX.crash();for(const e of ENT)if(e.t==='foe'&&!e.dead&&!e.boss&&e.p.distanceTo(p)<5+5*k)hitFoe(e,1+dmg()*k*2,flatV(e.p,p).normalize(),e.k!=='page');for(const e of ENT)if(e.t==='jar'&&!e.dead&&e.p.distanceTo(f)<6)breakIt(e)}}}
+// a boss of the land falls
+function lifeBossDown(e){const s=SW();(s.bs||=[]).push(e.boss.id);save()}
+// he kneels, you sit, and then there is only the phone
+function finaleW(e){const s=SW();s.duel=1;e.done=1;e.awake=0;save();FX.chord(.09,0);for(let i=0;i<3;i++)pulseAt(G.p,i*.4);say('You sit down beside yourself. He was only ever afraid.',4.2);e.fadeOut=.001;ENT=ENT.filter(q=>q!==e);LF.gone=e}
+function lifeAfter(dt){const e=LF.gone;if(!e)return;e.fadeOut+=dt*.45;const r=e.rig;r.u.uBreak.value=e.fadeOut*2;if(e.fadeOut>1){r.hero.visible=false;LF.gone=null}}
 /* ---------- words ---------- */
 let lineT=0,tipNow='';
 function say(t,s=2){const l=$('line');l.textContent=t;l.classList.add('on');lineT=s}
@@ -1725,7 +1815,7 @@ function stepThings(dt){const ft=feet();
   for(const m of arcs)if(m.visible){m.t+=dt;m.u.uA.value=m.t/m.d;if(m.t>m.d)m.visible=false}
   for(const m of rings)if(m.visible){m.t+=dt;const k=m.t/m.d;if(m.tele){m.scale.setScalar(m.r);m.u.uA.value=-Math.max(.001,k)}else{const s=m.r*(m.wave?k:1-Math.pow(1-k,3));m.scale.setScalar(Math.max(.01,s));m.u.uA.value=m.wave?k*.6:k;if(m.wave&&!m.hitd&&G.up.dot(m.up)>.9){const q=flatD(t4.copy(m.position),ft),hgt=t1.copy(ft).sub(m.position).dot(m.up);if(Math.abs(q-s)<.7&&Math.abs(hgt)<.55&&G.ground){m.hitd=true;hurt(1,m.position)}}}if(k>=1)m.visible=false}
 }
-function finale(e){G.end=1;SV.done=1;SV.boss.white=1;save();for(let i=0;i<5;i++)setTimeout(()=>pulseAt(G.p),i*500);FX.chord(.09,0);setTimeout(()=>FX.find(),700);G.scene={t:0,d:10};say('You sat down beside yourself.',4);$('stage').classList.add('scene')}
+function finale(e){if(L.w)return finaleW(e);G.end=1;SV.done=1;SV.boss.white=1;save();for(let i=0;i<5;i++)setTimeout(()=>pulseAt(G.p),i*500);FX.chord(.09,0);setTimeout(()=>FX.find(),700);G.scene={t:0,d:10};say('You sat down beside yourself.',4);$('stage').classList.add('scene')}
 
 /* ---------- controls ---------- */
 const K={},KEY={KeyW:'u',ArrowUp:'u',KeyS:'d',ArrowDown:'d',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r'};
@@ -1759,7 +1849,7 @@ function step(dt){G.t+=dt;stepHero(dt);if(G.dead)return;stepLoop(dt);stepThings(
 function advance(dt,noThrottle){
   readInput(dt);if(G.slowT>0){G.slowT-=dt;if(G.slowT<=0)G.slow=1}
   if(G.on){if(G.stop>0)G.stop-=dt;else{let d=dt*G.slow;const n=Math.max(1,Math.ceil(d/.017));for(let i=0;i<n;i++)step(d/n)}
-    if(G.dead){G.dead+=dt;if(G.dead>1.5){const l=SV.lamp;enter(L.id,l,false);G.fade=1}}
+    if(G.dead){G.dead+=dt;if(G.dead>1.5&&L.w)reviveW();else if(G.dead>1.5){const l=SV.lamp;enter(L.id,l,false);G.fade=1}}
     if(G.go){G.go.t+=dt;G.fade=ss(0,.5,G.go.t);if(G.go.t>.55){const to=G.go.to;G.go=null;if(to==='end')theEnd();else enter(to,0);G.fade=1}}else G.fade=Math.max(0,G.fade-dt*1.6);
     if(G.scene){G.scene.t+=dt;if(G.scene.w){}else if(G.scene.t>4.5&&!G.scene.s){G.scene.s=1;say('Nothing here needed to be beaten.',4)}if(G.scene&&!G.scene.w&&G.scene.t>10){G.scene=null;$('stage').classList.remove('scene');G.end=0;say('',.01);G.go={to:'home',t:0}}}}
   else{G.t+=dt*.6;G.fade=Math.max(0,G.fade-dt)}
@@ -1799,8 +1889,8 @@ function view(dt){
   if(menu>.01&&!G.scene){const a=W/H>1;cam.projectionMatrix.elements[8]=(a?-.40:0)*menu;cam.projectionMatrix.elements[9]=(a?0:-.36)*menu;cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()}
   // light, air and what the shaders need
   {const n=clamp(RM.lap/4),s=(L.bend||0)*calm;U.uBend.value.set(Math.sin(G.t*.11)*.0016*s*(.35+n),(.0016+.0036*n)*s);U.uOdo.value=0-RM.base}U.uT.value=G.t%3000;U.uHero.value.copy(G.p);U.uUp.value.lerp(G.up,Math.min(1,dt*6)).normalize();if(U.uUp.value.dot(G.up)<-.95)U.uUp.value.copy(G.up).addScaledVector(camF,.2).normalize();U.uFlat.value=ef;U.uCamD.value=mix(Math.min(dist,9),dist,ef>0?1:0);
-  const b=G.free?.50:G.dead?1:G.chg>.32?.1*(G.chg-.32)/.4:0;U.uBreak.value+=(b-U.uBreak.value)*Math.min(1,dt*(G.free?1.9:G.dead?1.5:G.slam?9:5));
-  const c=mC.uniforms,am=clamp(U.uBreak.value*1.7)*(G.dead||L.paper?0:1);U.uC1.value.set(mix(L.c1[0],.78,am),mix(L.c1[1],.40,am),mix(L.c1[2],.05,am));U.uC2.value.set(mix(L.c2[0],1,am),mix(L.c2[1],.82,am),mix(L.c2[2],.42,am));
+  const b=G.free?.50:G.dead?1:G.chg>.24?.1*(G.chg-.24)/.4:0;U.uBreak.value+=(b-U.uBreak.value)*Math.min(1,dt*(G.free?1.9:G.dead?1.5:G.slam?9:5));
+  const c=mC.uniforms,am=clamp(U.uBreak.value*1.7)*(G.dead||L.paper||L.w?0:1);U.uC1.value.set(mix(L.c1[0],.78,am),mix(L.c1[1],.40,am),mix(L.c1[2],.05,am));U.uC2.value.set(mix(L.c2[0],1,am),mix(L.c2[1],.82,am),mix(L.c2[2],.42,am));
   if(G.end)U.uSee.value=Math.min(1,U.uSee.value+dt*.3);if(SV.boss.black&&L.dark)U.uSee.value=.45;
   c.uBreak.value=U.uBreak.value*.35*calm;c.uFade.value=1-G.fade;c.uFlash.value*=Math.exp(-dt*7);c.uPan.value=G.hp<=1&&G.on?.35+.2*Math.sin(G.t*5):0;c.uDots.value=0;U.uI.value=.18;
   // the figure
@@ -1819,7 +1909,7 @@ function view(dt){
   // the next place to go
   const w=$('way'),go=G.on?goal():{};let ws=false;if(go.p&&!G.scene&&!G.dead){t2.copy(go.p);const d=flatD(t2.clone(),G.p);t2.copy(go.p).addScaledVector(G.up,1.6);{const d=t2.z-G.p.z,k=Math.min(d*d,6400)*(1-ef);t2.x+=U.uBend.value.x*k*Math.sign(d);t2.y+=U.uBend.value.y*k}t3.copy(t2).applyMatrix4(cam.matrixWorldInverse);const bh=t3.z>0;t2.project(cam);let x=t2.x,y=t2.y;if(bh){x=-x;y=-y}const m=Math.max(Math.abs(x)/.88,Math.abs(y)/.66),off=bh||m>1;if(off){x/=m||1;y/=m||1}ws=d>4;w.style.transform=`translate(${(x*.5+.5)*W}px,${(-y*.5+.5)*H}px)`;w.firstElementChild.style.transform=`rotate(${off?Math.atan2(-y*H,x*W)*57.3+45:135}deg)`;const n=Math.round(d)+' m';if(w.lastElementChild.textContent!==n)w.lastElementChild.textContent=n}w.classList.toggle('on',ws);
   thr.visible=!!(go.p&&!G.scene&&G.on&&!G.free);if(thr.visible){thr.u.uA.value.copy(G.p).addScaledVector(G.up,-G.h+.12);thr.u.uB.value.copy(go.p).addScaledVector(G.up,.15);if(G.fold)thr.u.uB.value.addScaledVector(G.fold,-t1.copy(thr.u.uB.value).sub(G.p).dot(G.fold))}
-  chM.visible=G.chg>.32||G.free>0;if(chM.visible){chM.position.copy(G.p);chM.quaternion.copy(cam.quaternion);chM.rotateX(Math.PI/2);chM.scale.setScalar(1.5);chM.u.uA.value=-(G.free?clamp(G.fo/maxFo(),.01,1):clamp((G.chg-.32)/.4,.01,1))}
+  chM.visible=G.chg>.24||G.free>0;if(chM.visible){chM.position.copy(G.p);chM.quaternion.copy(cam.quaternion);chM.rotateX(Math.PI/2);chM.scale.setScalar(L.w?1.15:1.5);chM.u.uK.value.set(...(L.w?[.22,.23,.25]:[1,.62,.14]));chM.u.uA.value=-(G.free?clamp(G.fo/maxFo(),.01,1):clamp((G.chg-.24)/.4,.01,1))}
   if(G.fo!==G.foS){G.foS=G.fo;$('fo').style.transform=`scaleX(${clamp(G.fo/maxFo())})`;$('fo').parentNode.classList.toggle('low',G.fo<1.5)}
   if(A.wg){A.wg.gain.setTargetAtTime(G.on&&!muted?.02+.05*(G.gfall||G.free?1:0):0,AC.currentTime,.2);A.wf.frequency.setTargetAtTime(G.free?700:260+h*30,AC.currentTime,.2);A.lp.frequency.setTargetAtTime(G.free?700:G.fold?1500:SONG[MUS()].lp,AC.currentTime,.12)}
   if(L.w)viewWorld(dt,ef);GEO[3].geometry.setDrawRange(0,Math.floor(GEO.n*frac))}
@@ -1835,11 +1925,11 @@ const aimM=(()=>{const m=new THREE.Mesh(rings[0].geometry,rings[0].material.clon
 const UPS={dmg:['Sharper','Your strike cuts deeper.',[30,60,110,180]],hp:['Another thread','One more mistake.',[35,70,120,180]],focus:['Deeper breath','Fold for longer.',[25,55,95]],slot:['Open hand','Carry one more relic.',[60,140]]},SHOP={coat:70,wound:80,cup:65,clock:0,mirror:0};
 function openMenu(k){if(G.started&&k!=='start')FX.lock();G.on=false;$('stage').classList.remove('play');$('menu').classList.remove('off');$('use').classList.remove('on');$('menu').dataset.k=k;for(const c in K)K[c]=0;ST_.id=null;stick();sheet()}
 function closeMenu(){$('menu').classList.add('off');$('stage').classList.add('play');G.on=true;G.started=1;if(!SV.begun){SV.begun=1;save()}audio();hud();document.activeElement?.blur()}
-const keyRows=()=>TOUCH?[['Left thumb','Run'],['Right thumb','Look around'],['Jump','Hold for a higher jump. Tap again in the air to go higher still'],['Dash','A burst of speed'],...(SV.abil.fold?[['Fold','Flatten the world']]:[]),...(SV.abil.grav?[['Gravity','The wall you face becomes the floor']]:[])]
-  :[['WASD','Run'],['Mouse drag','Look around'],['Space','Jump. Hold for higher, press again in the air for higher still'],['Shift','A burst of speed'],...(SV.abil.fold?[['E','Flatten the world']]:[]),...(SV.abil.grav?[['Q','The wall you face becomes the floor']]:[])];
+const keyRows=()=>{const f=SV.abil.fold,g=SV.abil.grav,w=L.w;return TOUCH?[['Left thumb','Run'],['Right thumb','Look around'],['Jump','Tap to jump, tap again in the air to go higher'],...(w?[['Hold Jump','Until the ring closes: gravity lets go of everything. Tap to slam it back'],['Strike','Hit, break things open, send bolts back']]:[]),['Dash','A burst of speed. Nothing can hurt you in it'],...(f?[['Fold','Flatten the world']]:[]),...(g?[['Gravity','The wall you face becomes the floor']]:[])]
+  :[['WASD','Run'],['Mouse drag','Look around'],['Space','Jump. Press again in the air to go higher'],...(w?[['Hold Space','Until the ring closes: gravity lets go of everything. Press to slam it back'],['J or click','Strike. Break things open, send bolts back']]:[]),['Shift','A burst of speed. Nothing can hurt you in it'],...(f?[['E','Flatten the world']]:[]),...(g?[['Q','The wall you face becomes the floor']]:[])]};
 function sheet(){const k=$('menu').dataset.k,st=!G.started,tb=k==='table';$('h').textContent=k==='wend'?'You answered':k==='gend'?'Chapter one, solved':k==='end'?'The phone rings a fourth time':st?'Seven Rings':'Paused';$('txt').textContent=k==='wend'?'The world holds still. It was you calling, all along.':k==='gend'?'This was the greybox. The art comes after you say how it plays.':k==='end'?'You got out of three rooms. Four more are still to come.':st?L.w?(SV.w&&SV.w.st?`Home broke when you ran from the phone. ${SW().got.length} of 5 pieces are back.`:'Your phone is ringing. It is the call you are afraid of.'):'The phone rang at home, and you ran.':tb?`${SV.shards} shards`:L.w?`${SW().got.length} of 5 pieces of home. ${SV.pics.length} lost things found.`:L.name;
   $('go').textContent=k==='end'||k==='gend'||k==='wend'?'Play again':st?(SV.begun?'Continue':'Begin'):'Go on';$('go').disabled=!!STONE&&!SG.ready;if($('go').disabled)$('go').textContent='Loading';$('new').hidden=!(st&&SV.begun||k==='sure');$('new').textContent=k==='sure'?'Yes, forget everything':'New game';$('leave').hidden=st||L.w||k==='end'||k==='gend';$('leave').textContent=L.grey?'Back to the checkpoint':'Restart this room';$('old').hidden=false;$('old').textContent=L.w?'Play the three earlier rooms':'Back to the world';;$('tl').hidden=!TOUCH||!SV.abil.grav;
-  $('keys').hidden=tb||k==='end'||k==='gend';$('keys').innerHTML=keyRows().map(([a,b])=>`<dt><kbd>${a}</kbd></dt><dd>${b}</dd>`).join('');
+  $('keys').hidden=st||tb||k==='end'||k==='gend';$('keys').innerHTML=keyRows().map(([a,b])=>`<dt><kbd>${a}</kbd></dt><dd>${b}</dd>`).join('');
   const r=$('rel');r.hidden=st;r.innerHTML='';const row=(n,d,b,f,on,dis)=>{const q=document.createElement('button');q.className='it'+(on?' on':'');q.disabled=!!dis;q.innerHTML=`<b>${n}</b><span>${d}</span><i>${b}</i>`;q.onclick=()=>{f();save();hud();sheet()};r.append(q)};const hd=t=>{const q=document.createElement('h2');q.textContent=t;r.append(q)};
   if(tb){hd('Mend yourself');for(const u in UPS){const[n,d,c]=UPS[u],l=SV.up[u],p=c[l];row(n,d,p?p:'Full',()=>{if(SV.shards>=p){SV.shards-=p;SV.up[u]++;if(u==='hp')G.hp=maxHp();FX.find()}},0,!p||SV.shards<p)}
     const s=Object.keys(SHOP).filter(x=>SHOP[x]&&!SV.relics.includes(x));if(s.length){hd('Trade for relics');for(const x of s)row(...RELIC[x],SHOP[x],()=>{if(SV.shards>=SHOP[x]){SV.shards-=SHOP[x];SV.relics.push(x);if(SV.eq.length<slots())SV.eq.push(x);FX.find()}},0,SV.shards<SHOP[x])}}
@@ -1857,7 +1947,7 @@ function frame(t){if(!run)return;requestAnimationFrame(frame);const dt=clamp((t-
 if(!PLACES[SV.place])SV.place='w';enter(SV.place,SV.lamp);say('',.01);$('line').classList.remove('on');G.fade=.6;openMenu('start');
 requestAnimationFrame(t=>{last=t;frame(t)});
 if(STONE){const w=$('go');w.disabled=true;w.textContent='Loading';loadStone().catch(e=>{console.warn('stone',e);STONE_FAIL()}).finally(()=>openMenu($('menu').dataset.k||'start'))}
-window.game={WS,WU,LAND,RC,STAIR,TOW,SPOT,P5,ground,rw,goalW,mW,SW,solids,SG,SU,loadStone,mF,ST,HOLES,ROOMS,RM,AN,CL,CP,PZ,SCN,answer,backTo,bridged,EP,lightUp,THREE,FX,G,C,U,IN,HR,mC,get SV(){return SV},set SV(v){SV=v},get L(){return L},get ENT(){return ENT},get SOL(){return SOL},get LOOT(){return LOOT},get BL(){return BL},get gone(){return cleared},PLACES,enter,advance,draw,strike,dash,jump,foldIn,foldOut,turn,gravBtn,letGo,regain,cast,place,fwd,rgt,card,upA,openMenu,closeMenu,hud,NEW,kill,V,cam,size,stop(){run=false},setScale(s,f){scale=s;frac=f;size()}};
+window.game={LF,NEST,PILES,HIGH,AR,LAMPS,topAt,spot,reviveW,stepLife,get BO(){return BO},WS,WU,LAND,RC,STAIR,TOW,SPOT,P5,ground,rw,goalW,mW,SW,solids,SG,SU,loadStone,mF,ST,HOLES,ROOMS,RM,AN,CL,CP,PZ,SCN,answer,backTo,bridged,EP,lightUp,THREE,FX,G,C,U,IN,HR,mC,get SV(){return SV},set SV(v){SV=v},get L(){return L},get ENT(){return ENT},get SOL(){return SOL},get LOOT(){return LOOT},get BL(){return BL},get gone(){return cleared},PLACES,enter,advance,draw,strike,dash,jump,foldIn,foldOut,turn,gravBtn,letGo,regain,cast,place,fwd,rgt,card,upA,openMenu,closeMenu,hud,NEW,kill,V,cam,size,stop(){run=false},setScale(s,f){scale=s;frac=f;size()}};
 
 
 </script></body></html>

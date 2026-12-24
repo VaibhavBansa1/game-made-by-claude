@@ -192,3 +192,17 @@ While working, Claude keeps a checklist for each piece of work. These are the li
 - ✓ Fix it, and shorten and split the coat so the legs show from behind
 - ✓ Check it in every land and at many frame rates, with real key presses
 - ✓ Update the link and make a clip of him walking
+
+## Put back everything you asked for, in playable steps
+
+*Game build, 24 Dec, 18:19 to 18:30*
+
+- ✓ List every request you ever made: in the game, partly in, or missing
+- ✓ Gravity break everywhere: hold Space, everything lifts, press again and it slams down
+- ✱ Enemies, loot, upgrades and three bosses in the open world (built and tested, putting it on the link)
+- ○ Phone: tilt, walking with the phone, hard shake, and a switch to on-screen controls
+- ○ Panic that can snap to first person, and a tutorial that teaches one move at a time
+- ○ Sound: echo, direction, music that reacts, footsteps by surface
+- ○ Closer to the concept art: denser debris, smaller blocks, softer light
+- ○ The rest of the 76 points: secrets, set pieces, health as threads
+- ○ Test each step on PC and phone layouts at uneven frame rates

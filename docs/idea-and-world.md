@@ -77,4 +77,4 @@ Vaibhav wanted to keep every style made so far, "coherently connected with them,
 | White, the blank page | Painted over everything |
 | Violet, the break | Broke it so it would stop |
 
-The styles are no longer just different looks. Each one says something about him. You can play this now in [Seven Rings](../games/3-seven-rings/), and the design is in [the open world](../plans/open-world.md). Vaibhav's first message about it was that he floated instead of walking. Version 5 fixes that in the tests, but they haven't judged it yet, or said whether the world itself works.
+The styles are no longer just different looks. Each one says something about him. You can play this now in [Seven Rings](../games/3-seven-rings/), and the design is in [the open world](../plans/open-world.md). Once his walk was fixed, Vaibhav wrote, "Now I like the game", and asked for the things that had been lost on the way.

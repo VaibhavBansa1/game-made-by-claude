@@ -1,0 +1,12 @@
+// real clock, real keys: tap Space, then hold Space, in the real loop
+const {chromium}=require('/opt/node-tools/node_modules/playwright');const fs=require('fs');(async()=>{for(const touch of[false,true]){
+const b=await chromium.launch({executablePath:fs.existsSync('/opt/pw-browsers/chromium/chrome-linux/chrome')?'/opt/pw-browsers/chromium/chrome-linux/chrome':'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist',...(process.argv[2]?['--disable-frame-rate-limit','--disable-gpu-vsync']:[])]});
+const p=await(await b.newContext({viewport:touch?{width:390,height:844}:{width:900,height:500},hasTouch:touch,isMobile:touch})).newPage();p.on('pageerror',e=>console.log('ERR',e.message));
+await p.addInitScript(()=>{for(const k of['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])WebGL2RenderingContext.prototype[k]=()=>{}});
+await p.route('**/*',r=>{const u=r.request().url();if(u.includes('/build/'))return r.fulfill({contentType:'text/javascript',body:fs.readFileSync('/tmp/game/lib/'+u.split('/').pop())});if(u.startsWith('http://g/'))return r.fulfill({contentType:'text/html',body:fs.readFileSync('/tmp/g6/index.html')});return r.abort()});
+await p.goto('http://g/');await p.waitForFunction('window.game');await p.waitForTimeout(800);await p.click('#go');await p.waitForTimeout(500);
+await p.evaluate(()=>{const g=game;g.SW().st=1;const q=g.spot(g.V(0,0,-29));g.G.p.copy(q);g.solids(true);g.place(q,g.V(0,1,0),0);window.S={f:0,m:0};(function k(){S.f=S.f||game.G.free>0;S.m=Math.max(S.m,game.G.p.y);requestAnimationFrame(k)})()});
+const cdp=await p.context().newCDPSession(p);const bx=touch?await p.locator('#b-jump').boundingBox():null;const dn=()=>touch?cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:bx.x+40,y:bx.y+40}]}):p.keyboard.down('Space'),up=()=>touch?cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]}):p.keyboard.up('Space');
+const read=()=>p.evaluate(()=>{const r=`gone=${S.f} top=${S.m.toFixed(1)} ground=${!!game.G.ground}`;S.f=0;S.m=0;return r});
+for(const ms of[60,200,400]){await dn();await p.waitForTimeout(ms);await up();await p.waitForTimeout(1500);console.log(touch?'phone':'pc','press',ms+'ms',await read())}
+await dn();await p.waitForTimeout(2600);console.log('held 2.6s',await read());await up();await dn();await p.waitForTimeout(60);await up();await p.waitForTimeout(1200);console.log('pressed again',await read());await b.close()}})().catch(e=>{console.log('FAIL',e.message);process.exit(1)})

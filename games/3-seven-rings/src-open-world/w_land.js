@@ -17,7 +17,7 @@ const ground=(x,z,w)=>{let h=0;for(let i=0;i<=NR;i++)h+=w[i]*RH[i];const r=Math.
 const DIR5X=RC[5].x/RR0,DIR5Z=RC[5].z/RR0;
 const LAND={cells:new Map(),big:[],inst:[],mesh:[],ready:false,cs:16};
 const LSH=`
-uniform vec3 uFogC,uRc[6];uniform vec4 uCk[4];uniform vec2 uFallD;uniform float uFr,uFallR,uSeg[5],uBirth,uNight;
+uniform vec3 uFogC,uRc[6];uniform vec4 uCk[4];uniform vec2 uFallD;uniform float uFr,uFallR,uSeg[5],uBirth,uNight,uLift;
 varying vec3 vW,vN,vL;varying vec2 vS;varying vec4 vI;varying vec3 vA1,vA2;varying float vG,vHx,vKd;
 void wts(vec3 p,out vec3 a,out vec3 b){float s=0.,w[6];for(int i=0;i<6;i++){vec2 d=p.xz-uRc[i].xz;w[i]=exp(-dot(d,d)/(i==0?2100.:2500.))+1e-9;s+=w[i];}a=vec3(w[0],w[1],w[2])/s;b=vec3(w[3],w[4],w[5])/s;}`;
 const landV=UN+LSH+`attribute vec3 iPos,iSize;attribute vec4 iR;attribute vec2 iK;attribute vec3 aF;
@@ -29,8 +29,9 @@ void main(){vec3 l=position*iSize,n=normal,c=iPos,q=iR.xyz-.5;float kd=iK.x;vec3
     float a=k*k*uFr*am;l.xy=rot(a*q.x*1.7)*l.xy;n.xy=rot(a*q.x*1.7)*n.xy;l.zy=rot(a*q.z*1.7)*l.zy;n.zy=rot(a*q.z*1.7)*n.zy;l*=1.-.22*k*uFr*am;
     // a crack runs through: the blocks jump, tear sideways, and settle
     for(int i=0;i<4;i++){float t=uT-uCk[i].w;if(t<0.||t>2.4)continue;float r=length(c.xz-uCk[i].xz),e=smoothstep(15.,2.,r)*smoothstep(0.,.05,t-r*.022)*exp(-max(t-r*.022,0.)*3.4);c.y+=e*(iR.x*1.5-.55);float s=fract(sin(floor(uT*16.)+iR.w*91.)*4375.);c.xz+=e*(vec2(s,fract(s*13.))-.5)*1.1*step(.4,iR.z);l.xy=rot(e*q.x*.7)*l.xy;vG=max(vG,e*step(.3,s));}
+    if(uLift>.002){float li=uLift*smoothstep(70.,14.,ds)*smoothstep(1.6,5.5,ds),z=iR.w*iR.w;c+=uUp*li*(.25+z*4.6+.35*sin(uT*1.3+iR.x*20.)*z);float a2=li*(.25+z);l.xy=rot(a2*q.x*1.5)*l.xy;n.xy=rot(a2*q.x*1.5)*n.xy;l.zy=rot(a2*q.z*1.5)*l.zy;n.zy=rot(a2*q.z*1.5)*n.zy;vG=max(vG,li*step(.93,h)*.8);}
     float fr=dot(c.xz,uFallD)-uFallR;if(fr>0.){float t=fr*.16+iR.x*.6;c.y-=t*t*4.;l.xy=rot(t*q.x*2.)*l.xy;l.zy=rot(t*q.y*2.)*l.zy;vG=max(vG,smoothstep(3.,0.,fr));}}
-  else if(kd<2.5){float s=uT*(.10+iR.x*.25);l.xy=rot(s*q.x*3.+iR.z*6.)*l.xy;n.xy=rot(s*q.x*3.+iR.z*6.)*n.xy;l.zy=rot(s*q.y*3.+iR.w*6.)*l.zy;n.zy=rot(s*q.y*3.+iR.w*6.)*n.zy;c.y+=sin(uT*.35+iR.w*20.)*1.2;l*=1.-uFlat;}
+  else if(kd<2.5){float s=uT*(.10+iR.x*.25);l.xy=rot(s*q.x*3.+iR.z*6.)*l.xy;n.xy=rot(s*q.x*3.+iR.z*6.)*n.xy;l.zy=rot(s*q.y*3.+iR.w*6.)*l.zy;n.zy=rot(s*q.y*3.+iR.w*6.)*n.zy;c.y+=sin(uT*.35+iR.w*20.)*1.2;c+=uUp*uLift*(1.+iR.x*7.)*smoothstep(120.,20.,ds);l*=1.-uFlat;}
   else if(kd>3.5){ // the room he ran from
     float t=max(0.,uBirth*1.5-iR.x*.35),e=t*t;vec3 o=normalize(vec3(c.x,1.5,c.z));c+=o*e*vec3(26.,0.,26.)+q*e*22.;c.y+=e*(30.+iR.w*26.);l.xy=rot(e*q.x*5.)*l.xy;l.zy=rot(e*q.z*5.)*l.zy;l*=1.-smoothstep(.75,1.25,t);vG=smoothstep(0.,.03,t)*step(.8,fract(sin(floor(uT*14.)+iR.w*50.)*999.));}
   else{ // the house in the sky
@@ -88,7 +89,7 @@ void main(){vec3 N=normalize(vN);vec3 E=cameraPosition-vW;float dist=length(E),d
   if(uFlat>.01){float dz=abs(dot(vW-uHero,uView)),fk=smoothstep(17.,46.,dz);vec3 bc=mix(uFogC,fg,.42);float tp=smoothstep(.30,.0,tpe)*(1.-abs(up));if(way)fk=0.;vec3 fb=mix(c*.8+lc*tp*.45*(1.-bl),bc*1.15,fk*.94);if(way)fb=mix(bc*.35+lc*(.25+.75*tp),vec3(.12,.14,.18),bl);c=mix(c,fb,uFlat);}
   float fd=dist*(1.-uFlat)+uFlat*8.,f=1.-exp(-max(fd-9.,0.)*(vKd>2.9&&vKd<3.9?.0021:.0145));vec3 fc=mix(uFogC,fg,.42)*(1.+.5*clamp(-E.y/dist*.0+.35*(1.-abs(E.y/dist)),0.,1.));f*=mix(1.,.55,da*(1.-uFogC.r));c=mix(c,fc,f)+lc*(ln*1.15+l2*.25)*f*exp(-fd*.0046)*(1.-bl)*(1.-uFlat)*mix(1.,.12,da)*mix(1.,.4,sw);
   if(!(dot(c,c)<1e8))c=vec3(0.);gl_FragColor=vec4(min(c,vec3(12.)),1.);}`;
-const WU={uFogC:{value:V(.13,.15,.17)},uRc:{value:RC},uCk:{value:[...Array(4)].map(()=>new THREE.Vector4(0,0,0,-99))},uFr:{value:1},uFallR:{value:1e4},uFallD:{value:new THREE.Vector2(0,1)},uSeg:{value:[0,0,0,0,0]},uBirth:{value:0},uNight:{value:0},uCt:SU.uCt,uFeet:SU.uFeet,uGl:{value:0},...U};
+const WU={uFogC:{value:V(.13,.15,.17)},uRc:{value:RC},uCk:{value:[...Array(4)].map(()=>new THREE.Vector4(0,0,0,-99))},uFr:{value:1},uFallR:{value:1e4},uFallD:{value:new THREE.Vector2(0,1)},uSeg:{value:[0,0,0,0,0]},uBirth:{value:0},uNight:{value:0},uLift:{value:0},uCt:SU.uCt,uFeet:SU.uFeet,uGl:{value:0},...U};
 const lG=(()=>{const b=new THREE.BufferGeometry();for(const k of['position','normal'])b.setAttribute(k,boxG.attributes[k]);b.setIndex(boxG.index);b.setAttribute('aF',new THREE.Float32BufferAttribute(new Float32Array(72),3));
   const p=[],n=[],f=[],v=(a,b,c,x,y,z,u,w,t)=>{p.push(a,b,c);n.push(x,y,z);f.push(u,w,t)};for(let i=0;i<6;i++){const a=i*Math.PI/3,q=a+Math.PI/3,m=a+Math.PI/6,A=[Math.cos(a)*.5,Math.sin(a)*.5],B=[Math.cos(q)*.5,Math.sin(q)*.5],N=[Math.cos(m),Math.sin(m)];
     for(const[P,y,u,w]of[[A,-.5,0,0],[B,.5,1,1],[B,-.5,1,0],[A,-.5,0,0],[A,.5,0,1],[B,.5,1,1]])v(P[0],y,P[1],N[0],0,N[1],u,w,0);v(0,.5,0,0,1,0,0,0,1);v(B[0],.5,B[1],0,1,0,0,0,1);v(A[0],.5,A[1],0,1,0,0,0,1);v(0,-.5,0,0,-1,0,0,0,1);v(A[0],-.5,A[1],0,-1,0,0,0,1);v(B[0],-.5,B[1],0,-1,0,0,0,1)}
@@ -146,8 +147,8 @@ const rift=new THREE.Mesh(new THREE.PlaneGeometry(1,1,1,1),new THREE.ShaderMater
 rift.scale.set(70,130,1);rift.position.set(P5X*1.17,52,P5Z*1.17);rift.rotation.y=Math.atan2(-P5X,-P5Z);rift.renderOrder=3;rift.visible=false;scene.add(rift);
 // only what is near you can be touched
 let solK='';
-function solids(force){const C=LAND.cs,i=Math.floor(G.p.x/C),j=Math.floor(G.p.z/C),k=i+','+j+(G.fold?'f'+upA(G.fold):'')+(WU.uFallR.value<900?Math.floor(G.t*6):'');if(k===solK&&!force)return;solK=k;const S=new Set(),w=G.fold?upA(G.fold):-1,a=w===0?3:1,b=w===2?3:1,F=WU.uFallR.value;for(let x=-a;x<=a;x++)for(let z=-b;z<=b;z++){const L0=LAND.cells.get((i+x)*4096+j+z);if(L0)for(const s of L0)if(s.r<F-.5)S.add(s)}
-  for(const s of LAND.big)if(!s.off&&Math.abs(s.c[0]-G.p.x)<s.h[0]+60&&Math.abs(s.c[2]-G.p.z)<s.h[2]+60)S.add(s);SOL=[...HOME,...S]}
+function solids(force){const C=LAND.cs,i=Math.floor(G.p.x/C),j=Math.floor(G.p.z/C),k=i+','+j+(G.fold?'f'+upA(G.fold):'')+(G.boss||G.up.y<.9?'b':'')+(WU.uFallR.value<900?Math.floor(G.t*6):'');if(k===solK&&!force)return;solK=k;const S=new Set(),w=G.fold?upA(G.fold):-1,n1=G.boss||G.up.y<.9?2:1,a=w===0?3:n1,b=w===2?3:n1,F=WU.uFallR.value;for(let x=-a;x<=a;x++)for(let z=-b;z<=b;z++){const L0=LAND.cells.get((i+x)*4096+j+z);if(L0)for(const s of L0)if(s.r<F-.5)S.add(s)}
+  for(const s of LAND.big)if(!s.off&&Math.abs(s.c[0]-G.p.x)<s.h[0]+60&&Math.abs(s.c[2]-G.p.z)<s.h[2]+60)S.add(s);SOL=[...HOME,...LF.dyn,...S]}
 let HOME=[];
 /* the sky takes its colour from the regions around you */
 const skyM=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.ShaderMaterial({uniforms:WU,side:THREE.BackSide,depthWrite:false,vertexShader:`varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}`,fragmentShader:NOISE+UN+`uniform vec3 uFogC,uRc[6];uniform float uFlatS;varying vec3 d;

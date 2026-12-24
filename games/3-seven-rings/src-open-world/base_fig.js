@@ -60,7 +60,7 @@ const skin=(d={},hU)=>new THREE.ShaderMaterial({uniforms:hU,defines:d,transparen
   c+=vec3(.55,.03,.025)*ln1(vL.y*22.,.5)*.28;
 #endif
 }
- c+=uHurt*vec3(.9,.5,.4)*(.3+rim);c=mix(c,vec3(max(c.r*2.2,.0)),uInk);gl_FragColor=vec4(c,1.);}`});
+ c+=uHurt*vec3(.9,.5,.4)*(.3+rim);c=mix(c,uInk>1.5?vec3(.006)+vec3(.55,.60,.66)*smoothstep(.45,.95,rim)*.6+vec3(max(c.r-.35,0.)*.35):vec3(max(c.r*2.2,.0)),min(uInk,1.));gl_FragColor=vec4(c,1.);}`});
 // a faint trace of the figure shows through anything in front of it
 const hX=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthFunc:THREE.GreaterDepth,blending:THREE.AdditiveBlending,uniforms:{uFlat:U.uFlat},vertexShader:`uniform float uFlat;void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=uFlat>.5?gl_Position.z*.05-.95*gl_Position.w:gl_Position.z;}`,fragmentShader:`void main(){gl_FragColor=vec4(.10,.005,.004,1.);}`});
 // how far each point has come loose: one shoulder, that arm, and that side of the head

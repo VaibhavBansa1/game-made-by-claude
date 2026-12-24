@@ -35,9 +35,11 @@ A phone rings in each place, and the voice on it is his own. Someone walks in hi
 - ✓ A world that cracks as you walk, and that only comes together as you get near
 - ✓ A story from the first ring to the ending
 - ✓ Him walking and running properly on any screen speed, in tests
+- ✓ Breaking gravity by holding jump, everywhere
+- ✓ Enemies, loot, upgrades and three bosses
 - ○ Debris as dense and light as soft as in the concept art
-- ○ Enemies and loot
-- ○ Breaking gravity by holding jump
-- ○ Vaibhav's view of the new walk and of the world
+- ○ Tilting, walking with and shaking the phone
+- ○ Panic that can switch the view to first person
+- ○ A tutorial that teaches one move at a time
 
 ✓ done, ○ not done

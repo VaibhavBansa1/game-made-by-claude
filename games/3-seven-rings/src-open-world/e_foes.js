@@ -3,18 +3,20 @@ const footing=(e,d)=>{t3.copy(e.p).addScaledVector(d,e.w+.5);const c=cast(t3,t4.
 const near=(e,r)=>flatD(e.p,G.p)<r&&(G.fold||Math.abs(t1.copy(G.p).sub(e.p).dot(e.up))<2.4+e.h*.5);
 function stepFoe(e,dt){
   if(e.dead){e.dead+=dt*1.5;e.u.uDie.value=Math.min(1,e.dead);if(e.dead>1){drop(e);e.gone=1}return}
+  if(L.w&&!e.boss&&isFar(e)){e.u.uShow.value=e.show=Math.min(1,e.show+dt*1.6);e.m.visible=e.p.distanceTo(G.p)<90;pose1(e);return}e.m&&(e.m.visible=true);
   e.tm+=dt;e.inv=(e.inv||0)-dt;e.hit-=dt;e.u.uHit.value*=Math.exp(-dt*11);e.show=Math.min(1,e.show+dt*1.6);e.u.uShow.value=e.show;
   // nobody stands inside anybody
   if(!G.fold&&!G.dead&&G.dash<=0&&e.k!=='watcher'&&e.k!=='crease'&&!e.kneel&&G.up.dot(e.up)>.9){const d=t1.copy(G.p).sub(e.p),v=d.dot(e.up);if(Math.abs(v)<e.h+G.h*.8){d.addScaledVector(e.up,-v);const m=e.w*1.1+.4-d.length();if(m>0){if(d.lengthSq()<.001)d.copy(e.f);const o=G.p.clone();d.normalize();const st=Math.min(m,dt*9),dn=t2.copy(G.up).negate().clone();
     // they never shove you off an edge
     if(!G.ground||!cast(t3.copy(G.p).addScaledVector(d,.7),dn,.1,G.h+1)){const ep=e.p.clone();e.p.addScaledVector(d,-st);if(hitAny(e.p,ext(e.up,e.w,e.h)))e.p.copy(ep)}
     else{G.p.addScaledVector(d,st);if(hitAny(G.p,ext(G.up,G.w,G.h)))G.p.copy(o)}}}}
+  if(L.w&&e.boss&&!e.awake&&isFar(e)){e.v.set(0,0,0);if(e.rig){e.rig.hero.position.copy(e.p).addScaledVector(e.up,-e.h);orient(e.rig.hero,e.f,e.up)}else if(e.k!=='crease')pose1(e);return}
   if(e.boss){BOSS[e.k](e,dt);return}
   const to=flatV(G.p,e.p),ds=to.length(),lv=to.clone().addScaledVector(e.up,-to.dot(e.up)),ld=lv.length()||1;lv.multiplyScalar(1/ld);const same=G.up.dot(e.up)>.9,awake=ds<(e.k==='watcher'?30:15)&&!G.dead&&(same||e.k==='watcher');
   let sp=t2.set(0,0,0).clone(),W=e.u.uWarn;const vu=e.v.dot(e.up);
   if(e.st==='float'){e.v.multiplyScalar(Math.exp(-dt*.7)).addScaledVector(e.up,.5*dt);e.f.applyAxisAngle(t1.crossVectors(e.up,e.f).normalize(),e.spin*dt*1.6).normalize();W.value*=.9;moveBody(e,dt);pose1(e);return}
   if(e.st==='fall'){e.v.addScaledVector(e.up,-GR*1.2*dt);moveBody(e,dt,false);W.value*=.9;
-    if(e.ground){const h=e.from?e.from.distanceTo(e.p):0;e.st='rec';e.tm=e.k==='anvil'?-1.6:-.7;e.v.set(0,0,0);if(e.up.dot(e.f)>.3||e.up.dot(e.f)<-.3)e.f.copy(card(V(.3,.2,1),upA(e.up)));FX.land(1);sparks(e.p,24,7,CW,.7,1);const s=e.slam;e.slam=0;if(h>2.5||s){if(e.shell){e.shell=0;FX.crash();G.stop=.08}e.inv=0;const was=e.shell;hitFoe(e,e.k==='anvil'?1:s?1:2,V(),true);if(!e.dead){e.st='rec';e.tm=e.k==='anvil'?-1.6:-.7}}}
+    if(e.ground){const h=e.from?e.from.distanceTo(e.p):0;e.st='rec';e.tm=e.k==='anvil'?-1.6:-.7;e.v.set(0,0,0);if(e.up.dot(e.f)>.3||e.up.dot(e.f)<-.3)e.f.copy(card(V(.3,.2,1),upA(e.up)));FX.land(1);sparks(e.p,24,7,CW,.7,1);const s=e.slam;e.slam=0;if(h>2.5||s){if(e.shell){e.shell=0;FX.crash();G.stop=.08}e.inv=0;const was=e.shell;hitFoe(e,e.k==='anvil'?1:s?L.w?2:1:2,V(),true);if(!e.dead){e.st='rec';e.tm=e.k==='anvil'?-1.6:-.7}}}
     else if(e.tm>3.2||e.p.distanceTo(G.p)>75){e.hp=0;kill(e)}pose1(e);return}
   if(e.k==='watcher'){if(awake){const q=t3.copy(G.p).sub(e.home).dot(e.up)+2.1;if(Math.abs(q)>1.2)e.home.addScaledVector(e.up,Math.sign(q)*Math.min(Math.abs(q),dt*2.6))}const b=t3.copy(e.home).addScaledVector(e.up,Math.sin(G.t*1.1+e.home.x)*.5);e.p.lerp(b,Math.min(1,dt*1.5));e.p.addScaledVector(e.v,dt);e.v.multiplyScalar(Math.exp(-dt*4));if(ds>.1)e.f.lerp(t1.copy(to).normalize(),Math.min(1,dt*5)).normalize();
     if(awake){if(e.tm>2.3){W.value=ss(2.3,2.95,e.tm);if(e.tm>3){e.tm=Math.random()*.4;W.value=0;const v=to.clone().normalize().multiplyScalar(10.5);shoot(e.p,v,{own:e})}}}else{e.tm=Math.min(e.tm,1);W.value=0}pose1(e);return}
@@ -28,11 +30,11 @@ function stepFoe(e,dt){
   // walkers
   if(e.st==='idle'){if(awake&&near(e,14))e.st='go'}
   else if(e.st==='go'){if(!awake&&ds>20)e.st='idle';e.f.lerp(lv,Math.min(1,dt*6)).addScaledVector(e.up,-e.f.dot(e.up)).normalize();const r=e.k==='anvil'?3.1:2.7;if(near(e,r)&&e.tm>.5){e.st='wind';e.tm=0}else if(ld>r*.7)sp.copy(lv).multiplyScalar(e.k==='anvil'?2.1:4.1)}
-  else if(e.st==='wind'){const T=e.k==='anvil'?.85:.46;W.value=ss(0,T*.8,e.tm);if(e.k==='anvil'&&!e.rg)e.rg=ring(t4.copy(e.p).addScaledVector(e.up,-e.h),e.up,4.6,T,[1.1,.6,.14],{tele:1});if(e.tm>T){e.rg=null;e.tm=0;if(e.k==='anvil'){e.st='rec';e.tm=-.9;FX.crash();G.shake=Math.max(G.shake,.5);const m=ring(t4.copy(e.p).addScaledVector(e.up,-e.h),e.up,4.8,.4,[1.1,.6,.14]);if(ds<4.7&&G.ground&&same)hurt(1,e.p)}else{e.st='lunge';e.dir=lv.clone();FX.swing(1)}}}
+  else if(e.st==='wind'){const T=(e.k==='anvil'?.85:.46)*(TOUCH?1.45:1);W.value=ss(0,T*.8,e.tm);if(e.k==='anvil'&&!e.rg)e.rg=ring(t4.copy(e.p).addScaledVector(e.up,-e.h),e.up,4.6,T,[1.1,.6,.14],{tele:1});if(e.tm>T){e.rg=null;e.tm=0;if(e.k==='anvil'){e.st='rec';e.tm=-.9;FX.crash();G.shake=Math.max(G.shake,.5);const m=ring(t4.copy(e.p).addScaledVector(e.up,-e.h),e.up,4.8,.4,[1.1,.6,.14]);if(ds<4.7&&G.ground&&same)hurt(1,e.p)}else{e.st='lunge';e.dir=lv.clone();FX.swing(1)}}}
   else if(e.st==='lunge'){sp.copy(e.dir).multiplyScalar(11.5);if(near(e,1.25))hurt(1,e.p);if(e.tm>.3){e.st='rec';e.tm=-.35;W.value=0}}
   else if(e.st==='rec'){W.value*=.85;if(e.tm>.35){e.st='go';e.tm=.1}}
   if(sp.lengthSq()>.01&&!footing(e,t4.copy(sp).normalize().clone()))sp.set(0,0,0);
-  const h=e.v.clone().addScaledVector(e.up,-vu);h.lerp(sp,Math.min(1,dt*(e.st==='lunge'?25:9)));e.v.copy(h).addScaledVector(e.up,vu-GR*dt);moveBody(e,dt,true);e.u.uWalk.value+=h.length()*dt*4.5;
+  const h=e.v.clone().addScaledVector(e.up,-vu);h.lerp(sp,Math.min(1,dt*(e.st==='lunge'?25:9)));e.v.copy(h).addScaledVector(e.up,vu-GR*dt);moveBody(e,dt,true);if(L.w&&e.wall&&e.ground&&e.st==='go'&&e.k!=='anvil')e.v.addScaledVector(e.up,7.6);e.u.uWalk.value+=h.length()*dt*4.5;
   if(!e.ground){e.air=(e.air||0)+dt;if(e.air>.5&&!cast(e.p,t1.copy(e.up).negate().clone(),e.w,60)){e.st='fall';e.tm=1;e.from=e.p.clone()}}else e.air=0;pose1(e)}
 function pose1(e){const fl=e.k==='watcher'||e.k==='page';e.m.position.copy(e.p).addScaledVector(e.up,e.k==='watcher'?0:-e.h);const f=t2.copy(e.f);if(e.st!=='float'&&!(e.k==='watcher'))f.addScaledVector(e.up,-f.dot(e.up));if(f.lengthSq()<.01||Math.abs(f.dot(e.up))>.98&&f.normalize())f.copy(card(V(.3,.2,1),upA(e.up)));orient(e.m,f.normalize().clone(),e.up);if(e.k==='anvil')e.u.uOpen.value+=((e.shell?0:4)-e.u.uOpen.value)*.12;if(e.k==='page'&&!G.fold)e.m.rotateY(Math.sin(G.t*2.3+e.home.x)*.35)}
 
@@ -47,7 +49,7 @@ function bossHit(e,n){hud();if(e.hp<=0&&e.k!=='you'){bossDown(e);return}
   if(e.k==='crease'){e.n+=n;if(e.n>=7){e.n=0;e.phase++;e.sw=1;e.tm=-1.2;if(G.fold)foldOut();G.fo=Math.max(G.fo,3);ring(e.c,e.up,13,.8,[1.1,.6,.14]);FX.crash();G.shake=1;const d=flatV(G.p,e.p);d.addScaledVector(e.up,-d.dot(e.up));G.v.copy(d.lengthSq()>.1?d.normalize().multiplyScalar(13):V(0,0,13)).addScaledVector(e.up,5);for(let i=0;i<Math.min(3,e.phase+1);i++){const a=i*2.1+e.phase;adds(i===2?'watcher':'crawler',e.c.clone().add(V(Math.cos(a)*10,i===2?4:0,Math.sin(a)*10)),e.up)}}}
   if(e.k==='weight'){e.n+=n;if(e.n>=9){e.n=0;e.phase++;e.open=.01;for(let i=0;i<2;i++)adds('crawler',G.p.clone().addScaledVector(G.up,-G.h).addScaledVector(rgt(),i?3.5:-3.5),G.up)}}}
 function adds(k,p,up){if(ENT.filter(q=>q.t==='foe'&&!q.boss&&!q.dead).length>5)return;const q=spawnFoe(k,p,up);if(hitAny(q.p,ext(up,q.w,q.h))){drop(q);ENT.pop();return}q.st='go';sparks(p,30,6,CW,.8,-1)}
-function bossDown(e){if(e.dead)return;e.dead=.001;e.u.uWarn.value=0;SV.boss[L.id]=1;cleared.boss=1;gift(e.p,34,e.up,true);FX.bossDown();G.stop=.25;G.slow=.25;G.slowT=1.2;G.shake=1;$('boss').classList.remove('on');G.boss=null;for(const q of ENT)if(q.t==='foe'&&!q.boss&&!q.dead){q.hp=0;kill(q)}for(let i=0;i<4;i++)setTimeout(()=>pulseAt(e.p),i*350);
+function bossDown(e){if(e.dead)return;if(L.w)lifeBossDown(e);e.dead=.001;e.u.uWarn.value=0;if(!L.w)SV.boss[L.id]=1;cleared.boss=1;gift(e.p,34,e.up,true);FX.bossDown();G.stop=.25;G.slow=.25;G.slowT=1.2;G.shake=1;$('boss').classList.remove('on');G.boss=null;for(const q of ENT)if(q.t==='foe'&&!q.boss&&!q.dead){q.hp=0;kill(q)}for(let i=0;i<4;i++)setTimeout(()=>pulseAt(e.p),i*350);
   for(const s of SOL)if(s.gate)openGate(s);if(e.boss.gives){gainRelic(e.boss.gives)}endDoor();for(const b of BL)b.t=99;save();if(G.fold)foldOut()}
 const fan=(e,n,sp,wd)=>{const d=flatV(G.p,e.p);for(let i=0;i<n;i++){const v=d.clone().normalize().applyAxisAngle(G.fold?G.fold:e.up,(i-(n-1)/2)*wd).multiplyScalar(sp);shoot(e.p.clone().addScaledVector(v,.12),v,{own:e})}};
 const BOSS={
@@ -60,8 +62,8 @@ const BOSS={
     if(e.tm>T){e.tm=0;e.a=(e.a||0)+1;const k=e.a%3;if(k===0||(k===1&&e.phase>1)){const m=ring(e.c,e.up,17,1.9,[1.1,.62,.14],{wave:1});FX.crash()}else fan(e,e.see?1:3+e.phase,e.see?7:9,.3)}
     if(e.see&&flatD(e.p,G.p)<1.5)hurt(1,e.p)},
   // it obeys gravity as much as you do. Drop it from far enough and its shell comes off
-  weight(e,dt){const u=e.u;if(!e.awake){if(G.p.x>108.5&&G.p.distanceTo(e.p)<17)wakeBoss(e);pose1(e);return}
-    {const s=e.door||=SOL.find(s=>s.gate==='bossin'),i=G.p.x>108;if(s&&i!==s.on)(i?shutGate:openGate)(s)}
+  weight(e,dt){const u=e.u;if(!e.awake){if((L.w||G.p.x>108.5)&&G.p.distanceTo(e.p)<17)wakeBoss(e);pose1(e);return}
+    if(e.lifted){pose1(e);return}if(!L.w){const s=e.door||=SOL.find(s=>s.gate==='bossin'),i=G.p.x>108;if(s&&i!==s.on)(i?shutGate:openGate)(s)}
     const lo=t2.copy(G.p).sub(e.p),vu=e.v.dot(e.up);let sp=V();
     if(e.open>0){e.open-=dt;if(e.open<=0)FX.lock()}u.uOpen.value+=((e.open>0?1:0)-u.uOpen.value)*Math.min(1,dt*(e.open>0?12:5));
     if(e.st==='fall'||e.st==='air'){e.v.addScaledVector(e.up,-GR*(e.st==='air'?1.5:1.25)*dt);moveBody(e,dt,false);if(e.p.distanceTo(G.p)<2.5&&e.v.length()>6)hurt(1,e.p);
@@ -78,14 +80,14 @@ const BOSS={
     e.atkT+=dt;const vu=e.v.dot(e.up);let sp=V();if(!e.awake){if(ds<13)wakeBoss(e)}
     if(e.hp<=0&&!e.kneel){e.kneel=1;e.st='kneel';W.value=0;if(G.fold)foldOut();G.free=0;for(const b of BL)b.t=99;for(const q of ENT)if(q.t==='foe'&&q!==e&&!q.dead){q.hp=0;kill(q)}$('boss').classList.remove('on');G.boss=null;FX.chord(.05,0);G.slow=.4;G.slowT=1.5}
     if(e.kneel){e.kn=Math.min(1,(e.kn||0)+dt*.8);if(e.kn>=1&&!e.sd){e.sd=1;say('Stay with it',2.5)}if(ds<3.4&&G.ground&&IN.x===0&&IN.y===0&&!G.end){e.sit=(e.sit||0)+dt;if(e.sit>.9)finale(e)}else e.sit=0}
-    else if(e.awake&&!G.dead){const ph=e.hp>28?0:e.hp>14?1:2;if(ph>e.phase){e.phase=ph;e.st='rise';e.tm=0;say(ph===1?'It turns the room':'It folds the world',1.6);FX.boss();W.value=1}
+    else if(e.awake&&!G.dead){const ph=e.hp>e.max*.66?0:e.hp>e.max*.33?1:2;if(ph>e.phase){e.phase=ph;e.st='rise';e.tm=0;say(ph===1?'It turns the room':'It folds the world',1.6);FX.boss();W.value=1}
       if(e.st==='idle')e.st='go';
-      if(e.st==='rise'){W.value=1;if(e.tm>.9){W.value=0;e.st='go';e.tm=0;if(e.phase===1){if(G.fold)foldOut();const D=card(fwd().multiplyScalar(-1).addScaledVector(rgt(),(Math.random()-.5)*3),upA(G.up)),c=cast(G.p,D,G.w,60)||null;const dir=c?D:D.negate();turn(dir,true);e.up.copy(G.up);e.st='drop';e.v.copy(dir).multiplyScalar(8)}else{if(!G.fold){G.fo=Math.max(G.fo,6);foldIn()}}e.last=G.t}}
+      if(e.st==='rise'){W.value=1;if(e.tm>.9){W.value=0;e.st='go';e.tm=0;if(e.phase===1&&L.w){if(G.fold)foldOut();if(!G.free){G.fo=Math.max(G.fo,8);letGo()}e.v.addScaledVector(e.up,5);fan(e,7,8,.5)}else if(e.phase===1){if(G.fold)foldOut();const D=card(fwd().multiplyScalar(-1).addScaledVector(rgt(),(Math.random()-.5)*3),upA(G.up)),c=cast(G.p,D,G.w,60)||null;const dir=c?D:D.negate();turn(dir,true);e.up.copy(G.up);e.st='drop';e.v.copy(dir).multiplyScalar(8)}else{if(!G.fold){G.fo=Math.max(G.fo,6);foldIn()}}e.last=G.t}}
       else if(e.st==='drop'){if(e.ground){e.st='go';e.tm=0;FX.land(1)}}
       else if(e.st==='go'){const side=V().crossVectors(l,e.up).multiplyScalar(Math.sin(G.t*.7)>0?1:-1);if(G.fold)side.set(0,0,0);sp.copy(l).multiplyScalar(ds>4.6?4.6:ds<3?-2.5:0).addScaledVector(side,2.6);e.f.lerp(l,Math.min(1,dt*9)).normalize();
         if(e.phase>0&&G.t-(e.last||0)>13&&e.up.dot(G.up)>.9){e.st='rise';e.tm=0;e.phase===2&&Math.random()<.5&&(e.alt=1)}
         else if(e.tm>1.25-e.phase*.22){const r=Math.random();e.st=r<.55?'wind':r<.8?'throw':'guard';e.tm=0;e.cn=0}}
-      else if(e.st==='wind'){W.value=ss(0,.36,e.tm);e.f.lerp(l,Math.min(1,dt*8)).normalize();if(e.tm>(e.cn?.26:.5)){e.st='lunge';e.tm=0;e.dir=l.clone();e.atkT=0;FX.swing(e.cn%3)}}
+      else if(e.st==='wind'){W.value=ss(0,.36,e.tm);e.f.lerp(l,Math.min(1,dt*8)).normalize();if(e.tm>(e.cn?.26:.5)*(TOUCH?1.4:1)){e.st='lunge';e.tm=0;e.dir=l.clone();e.atkT=0;FX.swing(e.cn%3)}}
       else if(e.st==='lunge'){sp.copy(e.dir).multiplyScalar(17);W.value=.5;if(e.tm>.08&&!e.did){e.did=1;const m=take(arcs);m.position.copy(e.p).addScaledVector(e.up,.12);orient(m,e.dir,e.up);m.scale.setScalar(1);m.d=.28;m.u.uK.value.set(1.2,1.2,1.2)}if(near(e,1.7))hurt(1,e.p);if(e.tm>.26){e.did=0;W.value=0;e.cn++;if(e.cn<1+e.phase&&Math.random()<.8){e.st='wind';e.tm=0}else{e.st='rec';e.tm=0}}}
       else if(e.st==='throw'){W.value=ss(0,.5,e.tm);if(e.tm>.6){fan(e,3+e.phase*2,10,.24);W.value=0;e.st='rec';e.tm=.3}}
       else if(e.st==='guard'){W.value=.25;e.f.lerp(l,Math.min(1,dt*9)).normalize();if(e.tm>1.1){e.st='go';e.tm=.6;W.value=0}}

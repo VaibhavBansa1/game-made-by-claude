@@ -18,6 +18,7 @@ This is the short version of two days of work. Times are UTC, and the quotes are
 | 24 Dec, 16:46 | Rejected | Work stopped |
 | 24 Dec, 17:17 | "Keep all the styles", and "go for it" | One open world with every style in it |
 | 24 Dec, 18:07 | "He is just floating in air" | The real cause of his broken walk, found and fixed |
+| 24 Dec, 18:19 | "Now I like the game", but the gravity break was gone | The gravity break, enemies, loot and bosses are back, and every request is now on one list |
 
 ## Unmoored: a world that was only pretty
 
@@ -69,7 +70,17 @@ This time Claude first made the fault happen with real key presses, then fixed t
 
 **Learned:** when a person sees a fault and the tests don't, the tests are wrong. Make the fault happen first, then fix it.
 
-Vaibhav hasn't said yet whether the walk looks right, or what they think of the world.
+## "Now I like the game", and what got lost
+
+Vaibhav's next message was the best so far, with a fair complaint in it:
+
+> Now I like the game, but you kinda broke the gravity breaking feature. [...] You lost most of the things that I have told you to put on.
+
+Each new game had started fresh, and each time some of the older requests were left behind. The gravity break, the enemies and the loot were all in The Folded Rooms, but not in the open world.
+
+So Claude went through every message again and made [one list of everything Vaibhav asked for](../plans/everything-asked-for.md), with what is in, partly in or missing. The gravity break came back first, in every place. Enemies, loot, upgrades and three bosses followed. Tilting, walking with and shaking the phone are next, then panic.
+
+**Learned:** starting over loses things quietly. Keep one list of every request, and check it before calling a version finished.
 
 ## What Claude can't check alone
 

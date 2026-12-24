@@ -1,0 +1,8 @@
+// the gravity break: short press, hold, everything lifts, slam. at several frame rates, in every land
+(async()=>{const fs=require('fs');const{b,p}=await require('./t.js')({width:960,height:540},false);const o=await p.evaluate(()=>{const g=game,G=g.G,V=g.V,out=[],shots=[];g.SV=g.NEW();g.enter('w');g.closeMenu();g.C.menu=0;g.SW().st=1;g.WS.bi=1;
+ const run=(t,hz,bot,f)=>{let q=0;while(q<t){const d=typeof hz==='number'?1/hz:1/60+Math.random()*.03;G.bot=bot;g.advance(d);q+=d;f&&f()}};
+ for(const[i,x,z]of[[0,0,-29],[1,6,8],[2,-10,8],[3,4,8],[4,4,8],[5,10,8]])for(const hz of[30,60,144,'uneven']){const c=g.RC[i];const q=g.spot(V(c.x+x,0,c.z+z));G.p.copy(q);g.solids(true);g.place(q,V(0,1,0),0);g.SV.tips.free=1;G.fo=16;G.hp=5;run(.6,hz,{x:0,y:0,j:0});
+  const y0=G.p.y;let fr=0,top=0;g.jump();run(.12,hz,{x:0,y:0,j:1});run(1.4,hz,{x:0,y:0,j:0},()=>{if(G.free)fr=1;top=Math.max(top,G.p.y-y0)});const sh=`tap free=${fr} h=${top.toFixed(1)}`;
+  g.jump();let t0=0,m=0;run(1,hz,{x:0,y:0,j:1},()=>{if(G.free)fr=1;});const f1=fr;run(2.2,hz,{x:0,y:0,j:1},()=>{m=Math.max(m,G.p.y-y0)});if(hz===60){g.WU.uGl.value=0;g.draw();shots.push(document.querySelector('#c').toDataURL('image/jpeg',.9))}
+  const foes=g.ENT.filter(e=>e.t==='foe'&&e.st==='float').length;g.jump();run(.1,hz,{x:0,y:0,j:0});const ended=!G.free;run(1.2,hz,{x:0,y:0,j:0});out.push(`land ${i} ${hz}hz ${sh} | hold free=${f1} rose ${m.toFixed(1)} floating foes ${foes} slam ${ended} back at ${(G.p.y-y0).toFixed(2)} ground ${!!G.ground} hp ${G.hp}`)}
+ return{out,shots}});console.log(o.out.join('\n'));o.shots.forEach((u,i)=>fs.writeFileSync(`gb_${i}.jpg`,Buffer.from(u.split(',')[1],'base64')));await b.close()})().catch(e=>console.log('FAIL',e.message))
