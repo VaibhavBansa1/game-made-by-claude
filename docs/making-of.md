@@ -19,6 +19,7 @@ This is the short version of two days of work. Times are UTC, and the quotes are
 | 24 Dec, 17:17 | "Keep all the styles", and "go for it" | One open world with every style in it |
 | 24 Dec, 18:07 | "He is just floating in air" | The real cause of his broken walk, found and fixed |
 | 24 Dec, 18:19 | "Now I like the game", but the gravity break was gone | Every request on one list, and four new versions that worked through it |
+| 24 Dec, 19:41 | "Somewhat playable but cringe" | Work stopped here |
 
 ## Unmoored: a world that was only pretty
 
@@ -86,10 +87,22 @@ Every line on the list is now either in, or left out with a reason. "In" means t
 
 **Learned:** starting over loses things quietly. Keep one list of every request, and check it before calling a version finished.
 
+## "Somewhat playable but cringe"
+
+Then Vaibhav gave the last verdict:
+
+> Okay, this is somewhat playable but cringe. But I okay, we should call it off here, I guess.
+
+In the same message they asked for games with this kind of world "with a better story obviously". Claude agreed that the story was the weakest part, and named [six games that do it better](conversation.md#16-somewhat-playable-but-cringe), starting with Hellblade: Senua's Sacrifice and Control.
+
+It is a fair ending to the record. By then nearly everything on the list was in the game: every style, every trick, enemies, loot and bosses. None of it made the story good. Claude had written that story alone, and kept adding features around it before anyone had said that it worked.
+
+**Learned:** a full list of features is not a good game. Get the story to work first, in its simplest form, and only then build on it.
+
 ## What Claude can't check alone
 
 Every version Vaibhav played had first been tested by automatic players and checked in screenshots. Nobody at this end could feel whether a jump is fun, hear the sound, or measure the speed on a real phone. All of that came from Vaibhav playing, so the most useful lines in this repository are the prompts.
 
-## What happens next
+## Where it stands
 
-The open world changes with each round of feedback. Every finished version will be added here, with what changed and what still doesn't work.
+The work stopped here, at version 9 of Seven Rings. Everything is saved in this repository, so it can be picked up again. The first thing to fix would be the story.

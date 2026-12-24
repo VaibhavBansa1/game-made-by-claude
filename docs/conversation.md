@@ -2,7 +2,7 @@
 
 Everything Vaibhav wrote, in order and word for word, with Claude's replies and the questions Claude asked. This is the record of how the game was made, including the parts that went wrong. For the short version, read [the making-of story](making-of.md).
 
-- Times are UTC. All of it happened on 23 and 24 December 2026, and it is still going.
+- Times are UTC. All of it happened on 23 and 24 December 2026.
 - Much of what Vaibhav wrote reads like speech, and some words may have been heard wrong by dictation. For example, "floored room", "flowed room" and "flood room" all mean The Folded Rooms.
 - Two of Vaibhav's messages and some replies are in Hindi. An English translation follows each one.
 - The work was split between several Claude threads: one for the game, one for the art, one for the word guide. The label after "Claude" says which one is speaking, so some news appears twice.
@@ -1087,4 +1087,28 @@ New in this version:
 - There is more debris close to him.
 
 It should also run lighter, but I can't measure your phone's real speed. Does it look right, and does it feel smooth there?
+
+
+## 16. "Somewhat playable but cringe"
+
+### Vaibhav · 24 Dec, 19:41
+
+> Okay, this is somewhat playable but cringe. But I okay, we should call it off here, I guess. I don't know. What else you are doing? Just tell me if you are doing something, keep doing. Otherwise, okay, is there any game that has these elements like this kind of world with a better story obviously?
+
+**Claude** (main chat) · 24 Dec, 19:41
+
+Nothing is running now, so we can call it off here. The last version went live at the same link a few minutes ago, with a home that shows who lived there, a hidden scene in each land and a bridge that breaks under him. "Playable but cringe" is fair, and I think the story is the weakest part.
+
+Yes, there are games like this, with much better stories:
+
+- **Hellblade: Senua's Sacrifice** is the closest to your idea. The whole world is her mind breaking, with voices around you in the sound. Play it with headphones.
+- **Control** is the closest to your look: a concrete building that shifts and folds, with floating debris and enemies.
+- **GRIS** is about grief, told with almost no words. Each part of the world brings back a color.
+- **Celeste** is about panic and anxiety, and she's chased by her own double, like your last boss. It's a hard platformer.
+- **Manifold Garden** is about turning gravity so walls become floors, in an endless world. It's mostly puzzles, with little story.
+- **FEZ** is a 2D world you rotate in 3D, so things far apart line up, like your fold.
+
+Start with **Hellblade** for the feeling, or **Control** for the world.
+
+If you ever come back to this, I'd fix the story before adding any more features. Everything is saved, so you can pick it up any time.
 

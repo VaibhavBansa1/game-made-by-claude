@@ -80,3 +80,5 @@ Vaibhav wanted to keep every style made so far, "coherently connected with them,
 The styles are no longer just different looks. Each one says something about him. You can play this now in [Seven Rings](../games/3-seven-rings/), and the design is in [the open world](../plans/open-world.md). Once his walk was fixed, Vaibhav wrote, "Now I like the game", and asked for the things that had been lost on the way.
 
 Home now tells its own part of the story without a single long text: two cups, a bag that is still packed, letters nobody opened, a covered mirror and a clock that stopped when the phone first rang. Claude chose these.
+
+It wasn't enough. Vaibhav's last words on the game were "somewhat playable but cringe", and they asked for similar games "with a better story obviously". Claude's own reading is that the world and its styles held up better than the story that joins them.

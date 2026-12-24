@@ -4,7 +4,7 @@
 
 A person's mind is falling apart, and you walk around inside it. The further you go, the more the world breaks.
 
-Vaibhav had the idea and directs the game by playing it and saying what feels wrong. Claude, an AI made by Anthropic, does the rest: the code, the pictures, the sound, the story and the testing. This repository holds everything made so far, including the versions that were rejected and the conversation that led to them. The work is still going on.
+Vaibhav had the idea and directed the game by playing it and saying what felt wrong. Claude, an AI made by Anthropic, did the rest: the code, the pictures, the sound, the story and the testing. This repository holds everything that was made, including the versions that were rejected and the conversation that led to them. The work stopped on 24 December 2026, after two days. The last verdict was "somewhat playable but cringe".
 
 ## Start here: Words for your game
 
@@ -20,7 +20,7 @@ It is hard to ask for a better-looking game when you don't know what the things 
 
 | Game | What it is | Where it stands |
 | --- | --- | --- |
-| [**Seven Rings**](games/3-seven-rings/) | An open world. The phone rang, you ran, and home broke into five pieces. Each piece lies in a place with its own style, with enemies, loot and three bosses. Hold jump and gravity lets go of everything. Lean the world and it slides. | **Newest, and still being worked on.** It has a story and an ending, but only a test bot has finished it so far. |
+| [**Seven Rings**](games/3-seven-rings/) | An open world. The phone rang, you ran, and home broke into five pieces. Each piece lies in a place with its own style, with enemies, loot and three bosses. Hold jump and gravity lets go of everything. Lean the world and it slides. | **The last one.** It has a story and an ending, but the story is its weakest part. Only a test bot is known to have finished it. |
 | [**The Folded Rooms**](games/2-the-folded-rooms/) | An adventure with enemies and loot. You fold the world flat, turn gravity onto a wall, or switch it off. Four places, three bosses. | Playable, with an ending. Tested part by part, not in one full run. |
 | [**Unmoored**](games/1-unmoored/) | An endless walk through a breaking mind, with seven regions. You tilt the world to get through it. | Playable. Set aside because it became repetitive. |
 

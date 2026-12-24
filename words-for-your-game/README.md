@@ -16,7 +16,8 @@ The stone room at the top is one still picture made for this page. It is not a s
 4. **Change the sentences.** They are written for this game. Swap in your own places, people and colours.
 5. **Ask for one small part that is completely finished.** Look for "Vertical slice" in the guide. It shows early whether the real game can match the pictures.
 6. **Ask for a real shot from the game next to the picture.** In this project that comparison came too late, and the game had drifted far from its own art by then.
-7. **Play it, then say what you felt.** "I was not feeling anything" changed this game more than any technical note did.
+7. **Make the story work before you add features.** Tell it in a few plain sentences first, and see if you care. This game ended with nearly every feature on the list, and Vaibhav still asked for one "with a better story obviously".
+8. **Play it, then say what you felt.** "I was not feeling anything" changed this game more than any technical note did.
 
 ## Words that make the biggest visual difference
 

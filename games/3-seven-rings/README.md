@@ -4,7 +4,7 @@
 
 His phone is ringing. It is the call he is afraid of, so he runs, and home breaks behind him. The five pieces fall in five places, and each place is a way he found not to answer. Bring the pieces back, then answer the phone.
 
-**This is the newest game here, and it is still being worked on.** Open [`index.html`](index.html) to play.
+**This is the last game made here.** Work stopped with version 9 on 24 December 2026. Vaibhav's verdict was "somewhat playable but cringe", and they asked for games like it "with a better story obviously". Open [`index.html`](index.html) to play.
 
 | Place | How he avoided the call | What it gives back |
 | --- | --- | --- |
@@ -74,6 +74,7 @@ The debris, the light and the haze are closer than in [the first open world](scr
 
 ## What is missing or not checked
 
+- The story is the weakest part. If anyone picks this up again, fix that before adding more features.
 - Only home has the stone look. The rest is drawn in lines, because Vaibhav later chose that style for the world, and real shadows would slow down a phone.
 - A test bot finished the story on PC and phone layouts, but nobody has checked how hard the fights feel or how it sounds.
 - Tilting, walking and shaking were only tested with a simulated phone, and the real frame rate isn't known. The newest version takes about a quarter less work to draw in a software test.

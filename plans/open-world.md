@@ -43,6 +43,7 @@ A phone rings in each place, and the voice on it is his own. Someone walks in hi
 - ✓ Denser debris, softer light and small pieces up close
 - ✓ Things at home that show who lived there, and one small scene in each land
 - ✓ A bridge that breaks under his feet
+- ○ A story that works. The last verdict was "somewhat playable but cringe"
 - ○ A real phone, real speed and real ears
 
 The full list is in [everything asked for](everything-asked-for.md).
