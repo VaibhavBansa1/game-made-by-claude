@@ -1,0 +1,11 @@
+// fake phone: tilt, steps, shake, through the real toggle
+(async()=>{const{b,p}=await require('./t.js')({width:390,height:844},true);
+await p.evaluate(()=>{const g=game;g.SV=g.NEW();g.enter('w');g.closeMenu();g.C.menu=0;g.SW().st=1;g.WS.bi=1;g.SV.tut=1;window.DeviceMotionEvent=class extends Event{};window.T0=performance.now();window.F={p:0,r:0,a:[0,0,0]};window.TV=0;performance.now=()=>T0+TV;
+ window.ev=()=>{const e=new Event('devicemotion'),P=F.p,R=F.r,G=9.81,b=.8-P;const g0=[-Math.sin(R)*G,Math.sin(b)*Math.cos(R)*G,Math.cos(b)*Math.cos(R)*G];e.acceleration={x:F.a[0],y:F.a[1],z:F.a[2]};e.accelerationIncludingGravity={x:g0[0]+F.a[0],y:g0[1]+F.a[1],z:g0[2]+F.a[2]};dispatchEvent(e)};
+ window.iv=setInterval(()=>ev(),16)});
+await p.click('#mot');await p.waitForTimeout(700);console.log('on',await p.evaluate('game.MO.on+" "+document.querySelector("#mot").textContent'));
+console.log(await p.evaluate(()=>{clearInterval(iv);const g=game,G=g.G,o=[];const run=(s,f)=>{for(let t=0;t<s;t+=1/60){TV+=16.67;f&&f(t);ev();g.advance(1/60)}};const at=()=>G.p.toArray().map(v=>+v.toFixed(1));run(1);let a=G.p.clone(),f=g.fwd().clone(),r=g.rgt().clone();const mv=()=>{const d=G.p.clone().sub(a);const s=`fwd ${d.dot(f).toFixed(1)} right ${d.dot(r).toFixed(1)}`;a=G.p.clone();f=g.fwd().clone();r=g.rgt().clone();return s};
+ F.p=.35;run(1.2);o.push('tip forward: '+mv());F.p=0;run(1);mv();F.r=.4;run(1);o.push('tip right: '+mv());F.r=0;run(1);mv();o.push('level again: '+G.lx.toFixed(2)+' '+G.ly.toFixed(2));mv();run(1);o.push('still: '+mv());
+ var YS=g.C.yaw.toFixed(2);run(2.5,t=>{const k=Math.sin(t*2*Math.PI*1.9);F.a=[0,k*2.6*Math.sin(.8),k*2.6*Math.cos(.8)]});F.a=[0,0,0];o.push('dir '+JSON.stringify(g.MO.dir)+' '+g.MO.x.toFixed(2)+','+g.MO.y.toFixed(2)+' yaw '+YS+'>'+g.C.yaw.toFixed(2));o.push('five steps: '+mv());
+ run(2);G.hp=4;const w=g.WS.reg;run(.9,t=>{const s=Math.sin(t*2*Math.PI*5)>0?1:-1;F.a=[s*28,0,0]});F.a=[0,0,0];run(3);o.push('shaken: land '+w+' to '+g.WS.reg+' hp '+G.hp+' ground '+!!G.ground);return o.join('\n')}));
+await p.evaluate('game.WU.uGl.value=0;game.draw()');await p.screenshot({path:'mot.jpg',type:'jpeg'});await p.click('#pause');await p.waitForTimeout(600);await p.screenshot({path:'mot2.jpg',type:'jpeg'});await b.close()})().catch(e=>{console.log('FAIL',e.message.slice(0,900));process.exit(1)})

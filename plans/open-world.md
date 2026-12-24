@@ -37,9 +37,13 @@ A phone rings in each place, and the voice on it is his own. Someone walks in hi
 - ✓ Him walking and running properly on any screen speed, in tests
 - ✓ Breaking gravity by holding jump, everywhere
 - ✓ Enemies, loot, upgrades and three bosses
-- ○ Debris as dense and light as soft as in the concept art
-- ○ Tilting, walking with and shaking the phone
-- ○ Panic that can switch the view to first person
-- ○ A tutorial that teaches one move at a time
+- ✓ Leaning, walking with and shaking the phone, tested with a simulated phone only
+- ✓ Panic that can switch the view to first person
+- ✓ A tutorial that teaches one move at a time
+- ✓ Denser debris and softer light. The concept art still has more small pieces up close
+- ○ More at home that shows who lived there
+- ○ A real phone, real speed and real ears
+
+The full list is in [everything asked for](everything-asked-for.md).
 
 ✓ done, ○ not done

@@ -53,8 +53,8 @@ h1{font-weight:600;font-size:clamp(38px,8vmin,66px);line-height:1.05;margin:0 0 
 @media (min-aspect-ratio:1/1){#menu{justify-content:center;padding:22px 24px 22px clamp(26px,6vw,110px);background:linear-gradient(90deg,#04050bf5 0%,#04050bd8 40%,#04050b00 72%)}#menu>*{width:min(500px,54vw)}}
 @media (max-height:460px){h1{font-size:28px;margin-bottom:3px}#menu p{margin-bottom:6px;font-size:15px}.row button{min-height:44px}#line{top:26%}.touch #tip,.touch #use{top:14px;max-width:46vw;font-size:15px;padding:6px 11px}.touch #boss{top:12px;width:34vw;font-size:14px}.touch #boss.on~#tip{top:60px}#toast{top:22%}#b-strike{--b:22px}#b-jump{--b:14px}#b-dash{--b:98px}#b-fold{--b:120px}#b-grav{--r:188px;--b:84px}#stick{bottom:26px}}
 
-.touch #line{top:31%}@media (max-height:460px){.touch #line{top:26%}}
-#tl{display:none!important}
+#line.lie{text-decoration:line-through 3px #ff3326;transform:skewX(-6deg);opacity:.75}.touch #line{top:31%}@media (max-height:460px){.touch #line{top:26%}}
+#mot{width:auto!important;padding:0 12px;font:600 14px/1 var(--f)}.motion #stick{opacity:.25}#tip small{display:block;font-size:12.5px;opacity:.75;margin-top:3px;font-weight:400}
 #b-jump{--r:20px!important;--b:40px!important;width:88px!important;height:88px!important;font-size:16px!important}#b-strike{--r:118px!important;--b:32px!important;width:78px!important;height:78px!important;font-size:15px!important}#b-dash{--r:108px!important;--b:120px!important;width:66px!important;height:66px!important}#b-fold{--r:22px!important;--b:142px!important;width:72px!important;height:72px!important}#b-grav{--r:100px!important;--b:200px!important;width:68px!important;height:68px!important}
 #hp{gap:5px;padding:2px 3px}#hp i{width:3px;height:24px;transform:none;border:0;background:var(--dim);opacity:.35;clip-path:polygon(0 0,100% 0,100% 38%,0 46%)}#hp i.on{opacity:1;background:#ff3326;clip-path:none}
 </style>
@@ -65,7 +65,7 @@ h1{font-weight:600;font-size:clamp(38px,8vmin,66px);line-height:1.05;margin:0 0 
 <div id="hud">
   <div class="top">
     <div><div id="hp" aria-label="Health"></div><div class="bar"><i id="fo"></i></div><div id="shn"><span id="sh">0</span></div><div id="goal" role="status"></div></div>
-    <div><div id="right"><button id="snd" aria-label="Sound on or off"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wave" d="M16 9q3 3 0 6M19 6q6 6 0 12"/></svg></button><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div><div id="fps"></div></div>
+    <div><div id="right"><button id="mot" hidden aria-pressed="false">Motion</button><button id="snd" aria-label="Sound on or off"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wave" d="M16 9q3 3 0 6M19 6q6 6 0 12"/></svg></button><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div><div id="fps"></div></div>
   </div>
   <div id="way"><i></i><span></span></div>
   <div id="line" role="status"></div><div id="toast" role="status"></div>
@@ -78,7 +78,7 @@ h1{font-weight:600;font-size:clamp(38px,8vmin,66px);line-height:1.05;margin:0 0 
   <h1 id="h">Seven Rings</h1>
   <p id="txt">Loading</p>
   <div id="body"><dl id="keys"></dl><div id="rel" hidden></div></div>
-  <div class="row"><button id="go" disabled>Loading</button><button id="leave" class="b2" hidden>Restart this room</button><button id="new" class="b2" hidden>New game</button><label id="tl" hidden><input type="checkbox" id="tilt"> Tilt phone to turn gravity</label><button id="old" class="b2" hidden>Play the three earlier rooms</button><label><input type="checkbox" id="shk" checked> Screen shake</label><label><input type="checkbox" id="calm"> Less motion</label></div>
+  <div class="row"><button id="go" disabled>Loading</button><button id="leave" class="b2" hidden>Restart this room</button><button id="new" class="b2" hidden>New game</button><label id="tl" hidden><input type="checkbox" id="tilt"> Play by tipping and walking with the phone</label><button id="old" class="b2" hidden>Play the three earlier rooms</button><label><input type="checkbox" id="shk" checked> Screen shake</label><label><input type="checkbox" id="calm"> Less motion</label></div>
 </div>
 </div>
 <script type="module">

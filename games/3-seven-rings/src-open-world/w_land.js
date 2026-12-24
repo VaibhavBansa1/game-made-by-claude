@@ -17,7 +17,7 @@ const ground=(x,z,w)=>{let h=0;for(let i=0;i<=NR;i++)h+=w[i]*RH[i];const r=Math.
 const DIR5X=RC[5].x/RR0,DIR5Z=RC[5].z/RR0;
 const LAND={cells:new Map(),big:[],inst:[],mesh:[],ready:false,cs:16};
 const LSH=`
-uniform vec3 uFogC,uRc[6];uniform vec4 uCk[4];uniform vec2 uFallD;uniform float uFr,uFallR,uSeg[5],uBirth,uNight,uLift;
+uniform vec3 uFogC,uRc[6];uniform vec4 uCk[4];uniform vec2 uFallD;uniform float uFr,uFallR,uSeg[5],uBirth,uNight,uLift,uFp,uPull;uniform vec3 uTip;
 varying vec3 vW,vN,vL;varying vec2 vS;varying vec4 vI;varying vec3 vA1,vA2;varying float vG,vHx,vKd;
 void wts(vec3 p,out vec3 a,out vec3 b){float s=0.,w[6];for(int i=0;i<6;i++){vec2 d=p.xz-uRc[i].xz;w[i]=exp(-dot(d,d)/(i==0?2100.:2500.))+1e-9;s+=w[i];}a=vec3(w[0],w[1],w[2])/s;b=vec3(w[3],w[4],w[5])/s;}`;
 const landV=UN+LSH+`attribute vec3 iPos,iSize;attribute vec4 iR;attribute vec2 iK;attribute vec3 aF;
@@ -39,6 +39,7 @@ void main(){vec3 l=position*iSize,n=normal,c=iPos,q=iR.xyz-.5;float kd=iK.x;vec3
     float a=o*(.9*iR.w+.25*sin(uT*.21+iR.w*20.));l.xy=rot(a*q.x*2.)*l.xy;n.xy=rot(a*q.x*2.)*n.xy;l.zy=rot(a*q.y*2.)*l.zy;n.zy=rot(a*q.y*2.)*n.zy;l*=smoothstep(0.,.2,uBirth);float tk=floor(uT*9.+iR.x*9.);vG=o*step(.985,fract(sin(tk*3.1+iR.w*50.)*999.));}
   l*=1.-smoothstep(44.,52.,abs(dot(c-uHero,uView)))*uFlat*(kd>2.5?1.:1.);
   float p=pulse(c);c.y+=p*.12*(iR.x-.3)*(kd<1.5?1.:0.);
+  {vec3 e=c-uHero;e-=uUp*dot(e,uUp);float d=length(e);c-=uUp*dot(e,uTip)*smoothstep(5.,45.,d);c+=uTip*(kd>1.5&&kd<2.5?28.*iR.x:0.);if(kd>1.5&&kd<2.5){float k=uPull*smoothstep(46.,8.,length(c-uHero))*.42;c=mix(c,uHero+uUp*3.,k);}}
   vec3 w=c+l;vW=w;vN=normalize(n);vI=vec4(iR.xyz,big);vKd=kd+iK.y*.1;vHx=0.;
 #ifdef HEX
   vL=vec3(aF.xy*vec2(iSize.x*.5,iSize.y),aF.z);vS=vec2(iSize.x*.5,iSize.y);if(aF.z>.5){vHx=1.;vL=vec3(position.xz*iSize.xz,1.);vS=vec2(iSize.x*.5);}
@@ -52,7 +53,7 @@ vec3 inv(vec3 d){return -log(1.-clamp(d,0.,.985))/1.5;}
 vec3 film(vec3 c){c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}
 void main(){vec3 N=normalize(vN);vec3 E=cameraPosition-vW;float dist=length(E),dh=length(flatv(vW-uHero));
   // nothing may stand between you and the figure
-  {vec3 a=-E,b=uHero+uUp*.2-cameraPosition;float t=clamp(dot(a,b)/dot(b,b),0.,1.),r=length(a-b*t);float k=max(smoothstep(1.4,.6,dist),(1.-smoothstep(.45,.95,r))*(1.-smoothstep(.74,.92,t))*step(.02,t));if(uFlat>.5)k=0.;vec2 q=mod(floor(gl_FragCoord.xy),4.);if(k>(mod(q.x*7.+q.y*11.+floor(q.x*.5)*5.,16.)+.5)/16.)discard;}
+  {vec3 a=-E,b=uHero+uUp*.2-cameraPosition;float t=clamp(dot(a,b)/dot(b,b),0.,1.),r=length(a-b*t);float k=max(smoothstep(1.4,.6,dist),(1.-smoothstep(.45,.95,r))*(1.-smoothstep(.74,.92,t))*step(.02,t));if(uFlat>.5)k=0.;k*=1.-uFp;vec2 q=mod(floor(gl_FragCoord.xy),4.);if(k>(mod(q.x*7.+q.y*11.+floor(q.x*.5)*5.,16.)+.5)/16.)discard;}
   vec2 l=vL.xy,S=vS;float up=N.y,px=max(max(fwidth(l.x),fwidth(l.y)),.0005),sd=vI.x;
   bool way=fract(vKd)>.45&&vKd<1.;float tpe=(vS.y-vL.y)*(1.-abs(up))+abs(up);
   // folded: what stands in front is only an outline of where you could stand
@@ -61,20 +62,21 @@ void main(){vec3 N=normalize(vN);vec3 E=cameraPosition-vW;float dist=length(E),d
   vec2 wb=(vec2(vn(l*1.7+sd*40.),vn(l.yx*1.7+sd*70.+9.))-.5)*.11;
   float e;if(vHx>.5){vec2 h=abs(l);float d=max(h.y*1.0,h.x*.866+h.y*.5);e=S.x*.866-d+wb.x*.6;}else{vec2 q=min(l,S-l)+wb*.6;e=min(q.x,q.y);}
   // big faces are really several blocks
-  float sub=9.,id=sd;if(vHx<.5){vec2 o=l,z=S;for(int i=0;i<3;i++){float a=z.x>z.y?1.:0.;float m=a>.5?z.x:z.y;if(m<1.7+.9*H(vec2(id,9.)))break;float t=m*(.32+.36*H(vec2(id*31.,float(i)+3.))),u=a>.5?o.x:o.y;sub=min(sub,abs(u-t+wb.y));float hi=step(t,u);id=fract(id*7.13+hi*.37+.11);if(a>.5){o.x-=hi*t;z.x=hi>.5?m-t:t;}else{o.y-=hi*t;z.y=hi>.5?m-t:t;}}}
-  float lw=.015,ln=clamp((lw+px*.9-e)/(px*1.1),0.,1.)*mix(1.,.55,smoothstep(.02,.12,px)),l2=clamp((lw*.7+px*.7-sub)/(px*1.1),0.,1.)*smoothstep(.16,.03,px);
+  float sub=9.,id=sd;if(vHx<.5){vec2 o=l,z=S;for(int i=0;i<5;i++){float a=z.x>z.y?1.:0.;float m=a>.5?z.x:z.y;if(m<.62+1.0*H(vec2(id,9.)))break;float t=m*(.32+.36*H(vec2(id*31.,float(i)+3.))),u=a>.5?o.x:o.y;sub=min(sub,abs(u-t+wb.y));float hi=step(t,u);id=fract(id*7.13+hi*.37+.11);if(a>.5){o.x-=hi*t;z.x=hi>.5?m-t:t;}else{o.y-=hi*t;z.y=hi>.5?m-t:t;}}}
+  else if(vHx>.5&&up>.5){vec2 q=l*1.9+fract(sd*vec2(7.,13.)),r=vec2(1.,1.7320508),a=mod(q,r)-r*.5,b=mod(q-r*.5,r)-r*.5;vec2 g=dot(a,a)<dot(b,b)?a:b,ci=q-g,ag=abs(g);sub=(.5-max(ag.x,dot(ag,vec2(.5,.8660254)))+wb.x*.35)/1.9;id=H(ci+sd*31.);}
+  float lw=.0095,ln=clamp((lw+px*.9-e)/(px*1.1),0.,1.)*mix(1.,.55,smoothstep(.02,.12,px)),l2=clamp((lw*.7+px*.7-sub)/(px*1.1),0.,1.)*smoothstep(.16,.03,px);
   // grain: chalk dust that keeps its size on the screen
-  float lod=max(0.,floor(log2(max(dist,1.)/4.5)))  ,cs=.017*exp2(lod);vec2 gp=(abs(N.y)>.6?vW.xz:abs(N.x)>.6?vW.zy:vW.xy);vec2 gc=gp/cs;float h=H(floor(gc)+sd*77.),gd=smoothstep(.62,.25,length(fract(gc)-.5));
+  float lod=max(0.,floor(log2(max(max(dist,1.)/6.5,min(fwidth(l.x),fwidth(l.y))*150.)))),cs=.0105*exp2(lod);vec2 gp=(abs(N.y)>.6?vW.xz:abs(N.x)>.6?vW.zy:vW.xy);vec2 gc=gp/cs;float h=H(floor(gc)+sd*77.),gd=smoothstep(.62,.25,length(fract(gc)-.5));
   float patchy=fbm(gp*.35+sd*3.),lit=max(up,0.)*(.30+.55*patchy)+(1.-abs(up))*(.05+.16*patchy*patchy)+exp(-e*5.)*.16;
-  float gr=step(1.-lit*.62,h)*gd*(.45+.75*fract(h*57.));gr=mix(gr,lit*.34,smoothstep(2.6,4.4,lod));
+  float gr=step(1.-lit*.62,h)*gd*(.45+.75*fract(h*57.));gr=mix(gr,lit*.34,smoothstep(2.9,4.6,lod));
   float dn=smoothstep(-10.,2.,-(vI.w))*0.+clamp(1.-(vS.y-l.y)*.09*(1.-abs(up)),.25,1.);
   float sw=vA1.x,wa=vA1.y,fa=vA1.z,da=vA2.x,bl=vA2.y,br=vA2.z;
   vec3 body=wa*vec3(.030,.082,.122)+fa*vec3(.016,.072,.048)+da*vec3(.003,.0035,.0045)+br*vec3(.056,.036,.112)+sw*vec3(.05);
   vec3 lc=wa*vec3(.40,.72,.92)+fa*vec3(.30,.80,.52)+da*vec3(.75,.88,1.)+br*vec3(.66,.56,1.05)+sw*vec3(.6);
   vec3 gc3=wa*vec3(.62,.86,1.)+fa*vec3(.78,1.,.80)+da*vec3(.5)+br*vec3(.88,.84,1.15)+sw*vec3(.5);
-  vec3 fg=wa*vec3(.105,.250,.345)+fa*vec3(.062,.230,.172)+da*vec3(.004,.005,.007)+br*vec3(.165,.120,.300)+sw*vec3(.17,.20,.23)+bl*vec3(1.55,1.50,1.38);
+  vec3 fg=wa*vec3(.125,.275,.365)+fa*vec3(.095,.265,.208)+da*vec3(.004,.005,.007)+br*vec3(.190,.150,.325)+sw*vec3(.17,.20,.23)+bl*vec3(1.55,1.50,1.38);
   float pl=pulse(vW);float see=mix(1.,.10*exp(-dh*.012)+exp(-dh*dh/95.)+pl*1.7,da);
-  body*=(.55+.9*max(up,0.)+.35*(id-.5))*dn;
+  body*=(.55+.9*max(up,0.)+.8*(id-.5))*dn;body+=lc*exp(-max(sub,0.)*16.)*.05*step(sub,8.);
   vec3 c=body+(gc3*gr*.85*dn+lc*(ln*.78+l2*.30))*see*(1.-bl)*(1.-.75*sw);
   // paper and ink
   if(bl>.004){float hc=vW.y*.9+(vW.x+vW.z)*.7,sh=(1.-max(up,0.))*(.35+.5*abs(N.x));float hl=smoothstep(.30,.42,abs(fract(hc*3.2/exp2(max(lod-1.,0.)))-.5))*step(vn(gp*.8+sd*9.),sh+.12);float ink=clamp(ln*.95+l2*.4+hl*.42*step(.1,sh)+step(1.-.03*(1.+sh),h)*gd*.6,0.,1.);
@@ -82,48 +84,54 @@ void main(){vec3 N=normalize(vN);vec3 E=cameraPosition-vW;float dist=length(E),d
   // stone: the only region where the light is real
   if(sw>.01){vec2 u=gp*.30+vec2(fract(id*17.3),fract(id*41.7));vec4 t=texture2D(uCt,u),t2=texture2D(uCt,u*3.7+.3);vec3 T=abs(N.y)>.6?vec3(1,0,0):abs(N.x)>.6?vec3(0,0,1):vec3(1,0,0),B=abs(N.y)>.6?vec3(0,0,1):vec3(0,1,0);vec2 g=(t.xy-.5)*2.4+(t2.xy-.5)*1.3;float bv=exp(-max(e,0.)*30.);vec3 M=normalize(N-T*g.x-B*g.y);
     vec3 al=vec3(.50,.50,.515)*(.35+1.2*(t.z*.65+t2.z*.35))*(.80+.4*fract(id*7.1));float s=max(dot(M,vec3(-.42,.80,-.43)),0.);vec3 k=al*(vec3(.60,.55,.47)*s*(.72+.5*patchy)+mix(vec3(.13,.14,.16),vec3(.21,.235,.28),max(M.y,0.)*.6+.4*max(-N.y*0.+N.y,0.)+.2)*(.45+.55*dn));k*=1.-.6*exp(-max(min(e,sub),0.)*26.);k+=al*bv*.7*max(up+.2,0.);
+    if(up>.95&&vKd<1.){float w=fbm(vW.xz*.16+7.),pu=smoothstep(.56,.60,w);if(pu>0.){vec3 R=reflect(-E/dist,normalize(vec3((t.xy-.5)*.10+.012*sin(uT*1.6+vW.xz*4.),1.).xzy));float az=atan(R.z,R.x)*13.,b0=H(vec2(floor(az),3.)),bh=.25+.6*b0,ed=smoothstep(.10,.0,min(fract(az),1.-fract(az)));float b2=step(R.y,bh);k=mix(k,(mix(vec3(.05,.16,.13),vec3(.02,.05,.045),b2)+vec3(.16,.50,.36)*ed*b2+vec3(.4,.8,.6)*smoothstep(.03,0.,abs(R.y-bh)))*1.1,pu*.86);}}
     c=mix(c,inv(film(k*.92))+lc*(ln*.22+l2*.06)*see+gc3*gr*.10,sw);}
   // where he stands
   {vec3 f=uFeet-vW;float d=dot(f*vec3(1.,.5,1.),f);c*=1.-.72*exp(-d*7.)*max(up,0.);vec3 b=uHero-vW;c+=vec3(.55,.03,.02)*exp(-dot(b,b)*.45)*.18*(1.-bl)*(1.-sw)*(gr*2.+.25);}
   c=mix(c,lc*1.35+vec3(.2),clamp(vG,0.,1.)*(1.-uFlat)*(ln*.9+l2*.6+step(.82,H(floor(vW.yy*7.)+floor(uT*20.)))*.5)*(1.-bl));if(vKd>=2.9&&vKd<3.9)c=c*.6+lc*(ln*.7)+vec3(.05,.055,.06);
   if(uFlat>.01){float dz=abs(dot(vW-uHero,uView)),fk=smoothstep(17.,46.,dz);vec3 bc=mix(uFogC,fg,.42);float tp=smoothstep(.30,.0,tpe)*(1.-abs(up));if(way)fk=0.;vec3 fb=mix(c*.8+lc*tp*.45*(1.-bl),bc*1.15,fk*.94);if(way)fb=mix(bc*.35+lc*(.25+.75*tp),vec3(.12,.14,.18),bl);c=mix(c,fb,uFlat);}
-  float fd=dist*(1.-uFlat)+uFlat*8.,f=1.-exp(-max(fd-9.,0.)*(vKd>2.9&&vKd<3.9?.0021:.0145));vec3 fc=mix(uFogC,fg,.42)*(1.+.5*clamp(-E.y/dist*.0+.35*(1.-abs(E.y/dist)),0.,1.));f*=mix(1.,.55,da*(1.-uFogC.r));c=mix(c,fc,f)+lc*(ln*1.15+l2*.25)*f*exp(-fd*.0046)*(1.-bl)*(1.-uFlat)*mix(1.,.12,da)*mix(1.,.4,sw);
+  float fd=dist*(1.-uFlat)+uFlat*8.,f=1.-exp(-max(fd-9.,0.)*(vKd>2.9&&vKd<3.9?.0021:.0145));vec3 fc=mix(uFogC,fg,.42)*(1.12+.75*pow(1.-abs(E.y/dist),3.));f*=mix(1.,.55,da*(1.-uFogC.r));c=mix(c,fc,f)+lc*(ln*1.15+l2*.25)*f*exp(-fd*.0046)*(1.-bl)*(1.-uFlat)*mix(1.,.12,da)*mix(1.,.4,sw);
   if(!(dot(c,c)<1e8))c=vec3(0.);gl_FragColor=vec4(min(c,vec3(12.)),1.);}`;
-const WU={uFogC:{value:V(.13,.15,.17)},uRc:{value:RC},uCk:{value:[...Array(4)].map(()=>new THREE.Vector4(0,0,0,-99))},uFr:{value:1},uFallR:{value:1e4},uFallD:{value:new THREE.Vector2(0,1)},uSeg:{value:[0,0,0,0,0]},uBirth:{value:0},uNight:{value:0},uLift:{value:0},uCt:SU.uCt,uFeet:SU.uFeet,uGl:{value:0},...U};
+const WU={uFogC:{value:V(.13,.15,.17)},uRc:{value:RC},uCk:{value:[...Array(4)].map(()=>new THREE.Vector4(0,0,0,-99))},uFr:{value:1},uFallR:{value:1e4},uFallD:{value:new THREE.Vector2(0,1)},uSeg:{value:[0,0,0,0,0]},uBirth:{value:0},uNight:{value:0},uLift:{value:0},uFp:{value:0},uPull:{value:0},uTip:{value:V()},uCt:SU.uCt,uFeet:SU.uFeet,uGl:{value:0},...U};
 const lG=(()=>{const b=new THREE.BufferGeometry();for(const k of['position','normal'])b.setAttribute(k,boxG.attributes[k]);b.setIndex(boxG.index);b.setAttribute('aF',new THREE.Float32BufferAttribute(new Float32Array(72),3));
   const p=[],n=[],f=[],v=(a,b,c,x,y,z,u,w,t)=>{p.push(a,b,c);n.push(x,y,z);f.push(u,w,t)};for(let i=0;i<6;i++){const a=i*Math.PI/3,q=a+Math.PI/3,m=a+Math.PI/6,A=[Math.cos(a)*.5,Math.sin(a)*.5],B=[Math.cos(q)*.5,Math.sin(q)*.5],N=[Math.cos(m),Math.sin(m)];
     for(const[P,y,u,w]of[[A,-.5,0,0],[B,.5,1,1],[B,-.5,1,0],[A,-.5,0,0],[A,.5,0,1],[B,.5,1,1]])v(P[0],y,P[1],N[0],0,N[1],u,w,0);v(0,.5,0,0,1,0,0,0,1);v(B[0],.5,B[1],0,1,0,0,0,1);v(A[0],.5,A[1],0,1,0,0,0,1);v(0,-.5,0,0,-1,0,0,0,1);v(A[0],-.5,A[1],0,-1,0,0,0,1);v(B[0],-.5,B[1],0,-1,0,0,0,1)}
   const h=new THREE.BufferGeometry();h.setAttribute('position',new THREE.Float32BufferAttribute(p,3));h.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));h.setAttribute('aF',new THREE.Float32BufferAttribute(f,3));return{b,h}})();
 const lM=new THREE.ShaderMaterial({uniforms:WU,vertexShader:landV,fragmentShader:landF}),lMh=new THREE.ShaderMaterial({uniforms:WU,defines:{HEX:1},vertexShader:landV,fragmentShader:landF});
 // one thing to draw: x y z, w h d, hexagonal?, kind (0 ground 1 cliff 2 loose 3 house), part
-const LB=[];const blk=(x,y,z,w,h,d,hex=0,k=0,part=0)=>{LB.push([x,y,z,w,h,d,hex,k,part])};
+const LB=[];let TINY=0;const blk=(x,y,z,w,h,d,hex=0,k=0,part=0)=>{LB.push([x,y,z,w,h,d,hex,k,part,TINY])};
 const lsolid=(x,y,z,w,h,d,o={})=>{const s={...o,c:[x,y,z],h:[w/2,h/2,d/2],r:x*DIR5X+z*DIR5Z};if(o.big||w>14||d>14)LAND.big.push(s);else{const C=LAND.cs,a=Math.floor((x-w/2)/C),b=Math.floor((x+w/2)/C),c=Math.floor((z-d/2)/C),e=Math.floor((z+d/2)/C);for(let i=a;i<=b;i++)for(let j=c;j<=e;j++){const k=i*4096+j;let L0=LAND.cells.get(k);if(!L0)LAND.cells.set(k,L0=[]);L0.push(s)}}return s};
 // something built by hand in the land
 const built=(x,y,z,w,h,d,o={})=>{const C=o.one?[[x-w/2,y-h/2,z-d/2,x+w/2,y+h/2,z+d/2]]:split3([x-w/2,y-h/2,z-d/2,x+w/2,y+h/2,z+d/2],o.min||2.2,[]);for(const c of C)blk((c[0]+c[3])/2,(c[1]+c[4])/2,(c[2]+c[5])/2,c[3]-c[0],c[4]-c[1],c[5]-c[2],0,o.k||0,o.way?5:0);return lsolid(x,y,z,w,h,d,o)};
-function makeLand(){seed=4242;const C=LAND.cs,N0=Math.ceil(280/C),W=[];const HX=1.45,sx=HX*1.5,sz=HX*1.7320508;
+function makeLand(){seed=4242;const C=LAND.cs,N0=Math.ceil(280/C),W=[];const HX=1.2,sx=HX*1.5,sz=HX*1.7320508;
   const cliff=(x,z,m)=>{const r=Math.hypot(x,z);if(r<112)return 0;const out=ss(150,215,r),n=vN2(x*.021+31,z*.021+17);const k=n+out*.42-.60;return k>0?(9+78*k)*ss(4,-7,m):0};
   const split2=(x0,z0,x1,z1,mn,o)=>{const w=x1-x0,d=z1-z0,a=w*RR(.85,1.18)>d;const s=a?w:d;if(s<mn*1.75||s<mn*2.6&&R()<.25){o.push([x0,z0,x1,z1]);return o}const c=(a?x0:z0)+s*RR(.34,.66);if(a){split2(x0,z0,c,z1,mn,o);split2(c,z0,x1,z1,mn,o)}else{split2(x0,z0,x1,c,mn,o);split2(x0,c,x1,z1,mn,o)}return o};
   const put1=(x,z,w,d,hex,ww,dd)=>{if(hitFlat(x,z)&&hitFlat(x,z).no)return;rw(x,z,W);let m=inland(x,z);const fl=hitFlat(x,z);if(fl)m=Math.max(m,3);const g=ground(x,z,W);const rg=Math.hypot(x,z),lane=Math.abs(rg-RR0)<9||rg>112&&rg<RR0&&RC.some((c,i)=>i&&Math.abs(x*c.z-z*c.x)/RR0<7&&x*c.x+z*c.z>0);let hole=0;if(W[3]>.5&&m>3&&!fl&&!lane&&vN2(x*.09+3,z*.09)>.70)m=-1,hole=1;const ch=hole||lane?0:cliff(x,z,m);
     if(m<=0&&(ch<=0||m<-19))return;const r=Math.hypot(x,z),rough=ss(20,44,r)*(fl?.0:1);let top=g-.06+Math.pow(R(),2.2)*.72*rough,k=0;
     if(ch>0&&m<2.5){top=g+ch*(.45+.75*R())*(1+.25*W[2]);k=1}else if(rough&&!lane&&m>11&&R()<.12)top+=RR(.55,1.9);
-    const dp=k?top-g+RR(8,30):RR(2.5,5)+Math.max(0,8-m)*R()*1.6+R()*R()*5;blk(x,top-dp/2,z,w,dp,d,hex,k);if(!k&&rough>.4&&W[4]<.6&&R()<(LOW?.18:.5))for(let q=0,n=1+R()*4|0;q<n;q++){const s=RR(.18,.5);blk(x+RR(-.5,.5)*w,top+s*.12,z+RR(-.5,.5)*d,s*RR(.8,1.5),s*RR(.4,.8),s*RR(.7,1.2),hex&&R()<.5?1:0,0)}lsolid(x,top-dp/2,z,ww,dp,dd)};
+    const dp=k?top-g+RR(8,30):RR(2.5,5)+Math.max(0,8-m)*R()*1.6+R()*R()*5;blk(x,top-dp/2,z,w,dp,d,hex,k);TINY=1;if(k&&!hex&&m>-9)for(let q=0,n=LOW?2:6;q<n;q++){const a=R()<.5,s=R()<.5?1:-1,yy=top-R()*Math.min(dp,26),z0=RR(.35,1.1);blk(x+(a?s*(w/2+z0*.15):RR(-.5,.5)*w),yy,z+(a?RR(-.5,.5)*d:s*(d/2+z0*.15)),z0*RR(.7,1.6),z0*RR(.6,2.2),z0*RR(.7,1.6),0,1)}
+    if(!k&&rough>.4&&W[4]<.6&&R()<(LOW?.22:.62))for(let q=0,n=1+R()*5|0;q<n;q++){const s=RR(.18,.5);blk(x+RR(-.5,.5)*w,top+s*.12,z+RR(-.5,.5)*d,s*RR(.8,1.5),s*RR(.4,.8),s*RR(.7,1.2),hex&&R()<.5?1:0,0)}TINY=0;lsolid(x,top-dp/2,z,ww,dp,dd)};
   const hitFlat=(x,z)=>{for(const f of FLATS)if(Math.hypot(x-f.x,z-f.z)<f.r)return f;return null};
   for(let i=-N0;i<N0;i++)for(let j=-N0;j<N0;j++){const cx=(i+.5)*C,cz=(j+.5)*C,r=Math.hypot(cx,cz);if(r>278)continue;const m=inland(cx,cz);if(m<-32)continue;rw(cx,cz,W);if(W[2]>.5)continue;
-    for(const[a,b,c,d]of split2(i*C,j*C,(i+1)*C,(j+1)*C,m<-3?4.4:LOW?2.0:1.6,[]))put1((a+c)/2,(b+d)/2,c-a-.02,d-b-.02,0,c-a,d-b)}
+    for(const[a,b,c,d]of split2(i*C,j*C,(i+1)*C,(j+1)*C,m<-3?4.4:LOW?1.8:1.3,[]))put1((a+c)/2,(b+d)/2,c-a-.02,d-b-.02,0,c-a,d-b)}
   // the region of columns stands on one honeycomb
   {const c=RC[2];for(let i=-60;i<=60;i++)for(let j=-60;j<=60;j++){const x=Math.round(c.x/sx)*sx+i*sx,z=c.z+(j+(((Math.round(c.x/sx)+i)%2+2)%2?.5:0))*sz;rw((Math.floor(x/C)+.5)*C,(Math.floor(z/C)+.5)*C,W);if(W[2]<=.5)continue;const m=inland(x,z);if(m<-24)continue;put1(x,z,HX*2-.03,HX*2-.03,1,sx,sz)}}
   // masses hanging from above, over the outer edge
   for(let i=0;i<(LOW?150:300);i++){const a=R()*6.283,r=RR(196,268),x=Math.sin(a)*r,z=-Math.cos(a)*r;rw(x,z,W);if(W[3]>.4||W[4]>.5)continue;const hx=W[2]>.5,w=RR(5,13),h=RR(26,78),y=RR(58,86)+h/2;for(let q=0;q<3;q++){const s=RR(.4,1);blk(x+RR(-w,w)*.6,y+RR(-8,16),z+RR(-w,w)*.6,w*s,h*RR(.5,1),hx?w*s:w*s*RR(.7,1.3),hx?1:0,1)}}
   // what broke off and never came down
   for(let i=0,n=LOW?1700:5200;i<n;i++){const a=R()*6.283,far=R()<.72,r=far?RR(120,262):RR(30,120),x=Math.sin(a)*r,z=-Math.cos(a)*r;rw(x,z,W);if(W[3]>.6)continue;const m=inland(x,z);const s=.16+2.1*Math.pow(R(),5)+(m<0?R()*.9:0),y=ground(x,z,W)+(m>0?RR(1,46)*Math.pow(R(),1.3)+2.4:RR(-16,40));blk(x,y,z,s*RR(.7,1.3),s*RR(.5,1.3),s*RR(.6,1.2),W[2]>.4&&R()<.6?1:0,2)}
+  // every floor is made of smaller things, not all of them lying flat
+  TINY=2;{const q=LB.filter(b=>!b[7]&&!b[9]&&b[3]<9&&b[5]<9&&b[1]+b[4]/2<20);for(const b of q){if(hitFlat(b[0],b[2])||Math.hypot(b[0],b[2])<22)continue;const hx=b[6],n=(LOW?1.2:2.6)*b[3]*b[5]/3;for(let i=0;i<n;i++){if(R()<.35)continue;const s=RR(.28,.62),lim=hx?.30:.40;blk(b[0]+RR(-lim,lim)*b[3],b[1]+b[4]/2+RR(-.02,.05),b[2]+RR(-lim,lim)*b[5],s*RR(.8,1.6),RR(.05,.14),s*RR(.8,1.5),hx,0)}}}
+  // and the dust of it: small pieces, in drifts
+  TINY=1;for(let c=0,n=LOW?190:760;c<n;c++){const a=R()*6.283,r=R()<.3?RR(34,125):RR(112,236),x=Math.sin(a)*r,z=-Math.cos(a)*r;rw(x,z,W);if(W[3]>.6||W[0]>.7)continue;const y=ground(x,z,W)+RR(3,34)*Math.pow(R(),.7),dx=RR(-1,1),dz=RR(-1,1),up=RR(-.2,1.1),l=RR(8,26);for(let j=0,k=LOW?18:40;j<k;j++){const t=R()-.5,q=1.2+4.5*Math.abs(t),s=.14+1.25*Math.pow(R(),2.6);blk(x+dx*l*t+RR(-q,q),y+up*l*t+RR(-q,q),z+dz*l*t+RR(-q,q),s*RR(.7,1.5),s*RR(.5,1.4),s*RR(.6,1.3),W[2]>.4&&R()<.6?1:0,2)}}TINY=0;
   // the river of pieces that climbs from each region to the house
   for(let i=1;i<=NR;i++)for(let j=0;j<(LOW?70:150);j++){const t=R(),c=RC[i],r=mix(150,8,t),x=c.x/RR0*r+RR(-1,1)*(3+9*(1-t)),z=c.z/RR0*r+RR(-1,1)*(3+9*(1-t)),s=.25+1.3*Math.pow(R(),3);blk(x,mix(14,50,t*t)+RR(-4,4)+Math.sin(t*3.14)*8,z,s*RR(.7,1.4),s,s*RR(.6,1.2),0,2)}
   FEAT();house();for(const f of BUILD)f();
   // sorted into tiles, so what you cannot see is not drawn
   const T=new Map();for(const b of LB){const k=b[7]===3?'h':Math.floor(b[0]/56)+','+Math.floor(b[2]/56);const q=k+'|'+b[6];if(!T.has(q))T.set(q,[]);T.get(q).push(b)}
-  for(const[k,L0]of T){const hx=k.endsWith('1'),src=hx?lG.h:lG.b,g=new THREE.InstancedBufferGeometry();for(const a of['position','normal','aF'])g.setAttribute(a,src.attributes[a]);if(src.index)g.setIndex(src.index);const n=L0.length,p=new Float32Array(n*3),s=new Float32Array(n*3),r=new Float32Array(n*4),kk=new Float32Array(n*2),bx=new THREE.Box3();L0.forEach((b,i)=>{p.set(b.slice(0,3),i*3);s.set(b.slice(3,6),i*3);r.set([R(),R(),R(),R()],i*4);kk.set([b[7],b[8]],i*2);bx.expandByPoint(t1.set(b[0]-b[3],b[1]-b[4]*.6,b[2]-b[5]));bx.expandByPoint(t1.set(b[0]+b[3],b[1]+b[4]*.6,b[2]+b[5]))});
+  for(const[k,L0]of T){const hx=k.endsWith('1'),src=hx?lG.h:lG.b,g=new THREE.InstancedBufferGeometry();for(const a of['position','normal','aF'])g.setAttribute(a,src.attributes[a]);if(src.index)g.setIndex(src.index);const n=L0.length,p=new Float32Array(n*3),s=new Float32Array(n*3),r=new Float32Array(n*4),kk=new Float32Array(n*2),bx=new THREE.Box3();L0.sort((a,b)=>a[9]-b[9]);const nB=L0.filter(b=>!b[9]).length;L0.forEach((b,i)=>{p.set(b.slice(0,3),i*3);s.set(b.slice(3,6),i*3);r.set([R(),R(),R(),R()],i*4);kk.set([b[7],b[8]],i*2);bx.expandByPoint(t1.set(b[0]-b[3],b[1]-b[4]*.6,b[2]-b[5]));bx.expandByPoint(t1.set(b[0]+b[3],b[1]+b[4]*.6,b[2]+b[5]))});
     g.setAttribute('iPos',new THREE.InstancedBufferAttribute(p,3));g.setAttribute('iSize',new THREE.InstancedBufferAttribute(s,3));g.setAttribute('iR',new THREE.InstancedBufferAttribute(r,4));g.setAttribute('iK',new THREE.InstancedBufferAttribute(kk,2));g.instanceCount=n;const S=bx.getBoundingSphere(new THREE.Sphere());S.radius+=k[0]==='h'?70:16;g.boundingSphere=S;
-    const m=new THREE.Mesh(g,hx?lMh:lM);m.position.set(0,0,0);m.sc=S.center.clone();m.onBeforeRender=()=>{};m.visible=false;scene.add(m);LAND.mesh.push(m)}
+    const m=new THREE.Mesh(g,hx?lMh:lM);m.position.set(0,0,0);m.sc=S.center.clone();m.nB=nB;m.nA=L0.filter(b=>b[9]<2).length;m.nC=n;m.onBeforeRender=()=>{};m.visible=false;scene.add(m);LAND.mesh.push(m)}
   LAND.n=LB.length;LAND.ready=true}
 // a house, the way a child draws one, forty metres high
 function house(){const Y=34,X=17,Z=13,H=20;const face=(f,part,skip)=>{for(let a=-1;a<1;a+=.25)for(let y=0;y<H;y+=4.2){if(skip&&skip(a,y))continue;f(a,y,part)}};

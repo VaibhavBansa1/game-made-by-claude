@@ -20,7 +20,7 @@ const ADD={transparent:true,depthWrite:false,blending:THREE.CustomBlending,blend
    uUp    which way is up right now (gravity can point at any wall)
    uFlat  0 = depth exists, 1 = the world is folded flat along uView
    uPul   pulses of light sent out by steps, strikes and landings            */
-const NP=5,U={uT:{value:0},uI:{value:.3},uBreak:{value:0},uUp:{value:V(0,1,0)},uHero:{value:V()},uFlat:{value:0},uView:{value:V(0,0,-1)},uForm:{value:42},uDark:{value:0},uGrow:{value:0},uSee:{value:0},
+const NP=5,U={uT:{value:0},uI:{value:.3},uBreak:{value:0},uUp:{value:V(0,1,0)},uHero:{value:V()},uFlat:{value:0},uEye:{value:0},uView:{value:V(0,0,-1)},uForm:{value:42},uDark:{value:0},uGrow:{value:0},uSee:{value:0},
   uC1:{value:V(.15,.5,.72)},uC2:{value:V(.7,.92,1)},uPS:{value:600},uPx:{value:1},uCamD:{value:8},uPul:{value:[...Array(NP)].map(()=>new THREE.Vector4(0,0,0,-99))},uGate:{value:1},uBend:{value:new THREE.Vector2()},uOdo:{value:0},uGrey:{value:0}};
 const NOISE=`
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}

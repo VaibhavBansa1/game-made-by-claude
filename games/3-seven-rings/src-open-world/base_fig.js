@@ -1,5 +1,5 @@
 /* ---------- the red figure ---------- */
-const hU={uT:U.uT,uI:U.uI,uBreak:{value:0},uFlat:U.uFlat,uInk:{value:0},uHurt:{value:0}};
+const hU={uT:U.uT,uI:U.uI,uBreak:{value:0},uFlat:U.uFlat,uEye:U.uEye,uInk:{value:0},uHurt:{value:0}};
 Object.assign(hU,{uSt:{value:0},uRun:{value:0},uPx:U.uPx,uHero:U.uHero,uBend:U.uBend});
 const SKN=`uniform float uT,uSt;varying vec3 vN,vV,vL;varying float vLift,vU;
  float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -16,7 +16,7 @@ const skin=(d={},hU)=>new THREE.ShaderMaterial({uniforms:hU,defines:d,transparen
 #endif
  vec4 w=modelMatrix*vec4(p,1.);float sl=floor(w.y*14.);w.x+=(step(.95-.12*uI,h(sl+floor(uT*7.)))*(h(sl)-.5))*uBreak*.3;
  {float d=w.z-uHero.z,k=min(d*d,6400.)*(1.-uFlat);w.x+=uBend.x*k*sign(d);w.y+=uBend.y*k;}vec4 m=viewMatrix*w;vV=normalize(-m.xyz);vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*m;gl_Position.z=uFlat>.5?gl_Position.z*.05-.95*gl_Position.w:gl_Position.z;}`,
- fragmentShader:SKN+`uniform float uInk,uHurt,uLit,uSunV;uniform vec3 uAmb[6],uSL;void main(){float nv=clamp(abs(dot(normalize(vN+1e-5),normalize(vV))),0.,1.),rim=pow(1.-nv,2.6),an=atan(vL.z,vL.x),r=length(vL.xz);
+ fragmentShader:SKN+`uniform float uEye,uInk,uHurt,uLit,uSunV;uniform vec3 uAmb[6],uSL;void main(){if(uEye>.05&&1./gl_FragCoord.w<.38)discard;float nv=clamp(abs(dot(normalize(vN+1e-5),normalize(vV))),0.,1.),rim=pow(1.-nv,2.6),an=atan(vL.z,vL.x),r=length(vL.xz);
  vec2 q=vec2(an*max(r,.035),vL.y);float st=stage(q);vec3 LINE=vec3(.62,.046,.036),c;
  float g=fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.2))+floor(uT*12.))*43758.5);
 #if defined(COAT)||defined(HOOD)||defined(SKIRT)

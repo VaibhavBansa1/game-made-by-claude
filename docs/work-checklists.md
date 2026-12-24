@@ -195,14 +195,15 @@ While working, Claude keeps a checklist for each piece of work. These are the li
 
 ## Put back everything you asked for, in playable steps
 
-*Game build, 24 Dec, 18:19 to 18:30*
+*Game build, 24 Dec, 18:19 to 18:53*
 
 - ✓ List every request you ever made: in the game, partly in, or missing
 - ✓ Gravity break everywhere: hold Space, everything lifts, press again and it slams down
-- ✱ Enemies, loot, upgrades and three bosses in the open world (built and tested, putting it on the link)
-- ○ Phone: tilt, walking with the phone, hard shake, and a switch to on-screen controls
-- ○ Panic that can snap to first person, and a tutorial that teaches one move at a time
-- ○ Sound: echo, direction, music that reacts, footsteps by surface
-- ○ Closer to the concept art: denser debris, smaller blocks, softer light
-- ○ The rest of the 76 points: secrets, set pieces, health as threads
-- ○ Test each step on PC and phone layouts at uneven frame rates
+- ✓ Enemies, loot, upgrades and three bosses in the open world
+- ✓ Phone: tilt, walking with the phone, hard shake, and a switch to on-screen controls
+- ✓ Panic that can snap to first person, a tutorial with one move at a time, three block puzzles you solve by leaning the world
+- ✓ Sound: an echo for each land, sounds from their direction, music that grows with every piece of home, footsteps by surface
+- ✓ Closer to the concept art: more debris, smaller blocks, finer grain, softer haze, wider view
+- ✓ The rest of the 76 points: opening shots, falling sky, damage that shows on him, captions that lie, the far figure, puddles, light beams
+- ✓ Whole story played by a bot on PC and phone layouts, movement tested at uneven frame rates
+- ✓ Everything is on the link

@@ -10,18 +10,18 @@ const LF={nest:[],pile:[],lift:0,top:0,dyn:[],boss:[],t:0,free:0,duel:0};
 const loc=(i,x,z)=>V(RC[i].x+x,0,RC[i].z+z),spk1=(i,r,o=0)=>V(DIR[i].x*r-DIR[i].z*o,0,DIR[i].z*r+DIR[i].x*o),midr=(k,r=RR0,o=0)=>{const a=(k-.5)*Math.PI*2/NR+o/r;return V(Math.sin(a)*r,0,-Math.cos(a)*r)};
 // between the places, on the ring: two of them are waited for by something bigger
 const AR=[{k:'crease',id:'crease',name:'The one with no sides',gives:'echo',p:midr(2)},{k:'weight',id:'weight',name:'What you will not put down',gives:'heavy',p:midr(3)}];
-for(const a of AR)FLATS.push({x:a.p.x,z:a.p.z,r:15,h:0});FLATS.push({x:0,z:-29,r:11,h:0});for(const k of[4,5])FLATS.push({x:midr(k).x,z:midr(k).z,r:11,h:0});
-{const w=[];for(const f of FLATS.slice(-5)){f.h=0;for(let i=0;i<=NR;i++){rw(f.x,f.z,w)}let h=0;for(let i=0;i<=NR;i++)h+=w[i]*RH[i];f.h=Math.hypot(f.x,f.z)<40?0:h}}
-AR.forEach((a,i)=>a.p.y=FLATS[FLATS.length-5+i].h);
+for(const a of AR)FLATS.push({x:a.p.x,z:a.p.z,r:15,h:0});FLATS.push({x:0,z:-29,r:11,h:0});for(const k of[1,4,5])FLATS.push({x:midr(k).x,z:midr(k).z,r:12,h:0});
+{const w=[];for(const f of FLATS.slice(-6)){f.h=0;for(let i=0;i<=NR;i++){rw(f.x,f.z,w)}let h=0;for(let i=0;i<=NR;i++)h+=w[i]*RH[i];f.h=Math.hypot(f.x,f.z)<40?0:h}}
+AR.forEach((a,i)=>a.p.y=FLATS[FLATS.length-6+i].h);
 const NEST=[ // where, who
  [spk1(1,72),['crawler']],[spk1(1,118),['crawler','crawler']],[loc(1,33,12),['watcher','crawler']],[loc(1,-34,16),['crawler','page']],
  [spk1(2,116),['crawler','crawler']],[loc(2,-29,14),['anvil','crawler']],[loc(2,24,24),['anvil','watcher']],
  [spk1(3,116),['watcher']],[loc(3,-6,-26),['crawler','crawler']],[loc(3,14,18),['watcher','crawler']],
  [spk1(4,116),['page']],[loc(4,-26,18),['page','page']],[loc(4,28,-20),['watcher','page']],
  [spk1(5,112),['crawler','watcher']],[spk1(5,176,10),['anvil','crawler']],[spk1(5,190,-14),['watcher']],
- [midr(4),['crawler','crawler','crawler','watcher']],[midr(5),['page','page','watcher']]];
+ [midr(4,RR0,21),['crawler','crawler','crawler','watcher']],[midr(5,RR0,21),['page','page','watcher']]];
 // heavy things. What is under them can only be reached when nothing weighs anything
-const PILES=[[spk1(1,31,5),''],[loc(1,-30,-6),'magnet'],[spk1(1,96,3),''],[loc(2,-24,-20),'feather'],[loc(2,30,2),''],[loc(3,28,-20),'clock'],[loc(3,-30,14),''],[loc(4,-30,-6),'mirror'],[loc(4,12,30),''],[loc(5,24,10),'second'],[loc(5,-22,-16),''],[midr(1),''],[spk1(3,84,3),''],[spk1(4,84,3),''],[spk1(5,84,3),''],[spk1(2,84,3),'']];
+const PILES=[[spk1(1,31,5),''],[loc(1,-30,-6),'magnet'],[spk1(1,96,3),''],[loc(2,-24,-20),'feather'],[loc(2,30,2),''],[loc(3,28,-20),'clock'],[loc(3,-30,14),''],[loc(4,-30,-6),'mirror'],[loc(4,12,30),''],[loc(5,24,10),'second'],[loc(5,-22,-16),''],[midr(1,RR0,17),''],[spk1(3,84,3),''],[spk1(4,84,3),''],[spk1(5,84,3),''],[spk1(2,84,3),'']];
 // up where only someone without weight can go
 const HIGH=[[loc(1,44,-6),'long'],[loc(2,-42,-4),'cup'],[loc(3,40,24),'wound'],[loc(4,-44,24),'paper'],[loc(5,-30,30),'coat']];
 const LAMPS=[spk1(1,40,-5),spk1(1,130,-6),spk1(2,130,-6),spk1(3,130,-6),spk1(4,130,-6),spk1(5,130,-6)];
@@ -45,30 +45,31 @@ function lifeBuild(){const s=SW();s.kl||=[];s.pl||=[];LF.nest=NEST.map(([p,k],i)
   PILES.forEach(([p,r],i)=>{if(s.pl.includes(i))return;const q=spot(p,1.4);if(q)put('pile',q.x,q.y,q.z,{i,r,st:0,y0:q.y,yaw:i*1.3})})}
 {const b=PLACES.w.build;PLACES.w.build=function(){b.call(this);lifeBuild()}}
 const pileSol=a=>a.sol={c:[a.p.x,a.p.y+1.35,a.p.z],h:[1.35,1.35,1.35],r:-1e9,dyn:1,pile:a};
-function lifeEnter(){LF.dyn=[];LF.free=0;for(const a of ENT)if(a.t==='pile'){a.u.uShow.value=1;LF.dyn.push(pileSol(a))}solids(true);if(G.hp<maxHp())G.hp=maxHp();$('boss').classList.remove('on')}
+function lifeEnter(){LF.dyn=[];LF.free=0;for(const a of ENT)if(a.t==='pile'){a.u.uShow.value=1;LF.dyn.push(pileSol(a))}feelEnter();if(G.hp<maxHp())G.hp=maxHp();$('boss').classList.remove('on')}
 const isFar=e=>{const C=LAND.cs,n=G.boss?2:1;return Math.abs(Math.floor(e.p.x/C)-Math.floor(G.p.x/C))>n||Math.abs(Math.floor(e.p.z/C)-Math.floor(G.p.z/C))>n};
 // put back on his feet at the last lamp. What he mended stays mended
-function reviveW(){G.dead=0;G.hp=maxHp();G.fo=maxFo();G.panic=0;U.uBreak.value=0;for(const b of BL)b.t=99;const l=LAMP[SV.lamp],p=WS.fall?G.safe.p.clone().setY(G.safe.p.y-G.h):l?V(l.p.x+DIR[1].z*0+1.4,l.p.y,l.p.z+1.2):V(0,.05,-9);const h=topAt(p.x,p.z);if(h!==null)p.y=h;G.p.copy(p);solids(true);place(V(p.x,p.y+.05,p.z),V(0,1,0),C.yaw);solids(true);G.inv=1.5;G.fade=1;
-  for(const n of LF.nest)if(n.on)nestOff(n);if(BO)bossSleep(BO);say('You come back together where the light was.',2.6);hud()}
+function reviveW(){G.dead=0;G.hp=maxHp();G.fo=maxFo();G.panic=0;U.uBreak.value=0;for(const b of BL)b.t=99;const l=LAMP[SW().st>=2||SV.lamp===5&&SW().got.includes(5)?0:SV.lamp]||LAMP[SV.lamp],p=WS.fall?G.safe.p.clone().setY(G.safe.p.y-G.h):l?V(l.p.x+DIR[1].z*0+1.4,l.p.y,l.p.z+1.2):V(0,.05,-9);const h=topAt(p.x,p.z);if(h!==null)p.y=h;G.p.copy(p);solids(true);place(V(p.x,p.y+.05,p.z),V(0,1,0),C.yaw);solids(true);G.inv=1.5;G.fade=1;
+  feelCalm();for(const n of LF.nest)if(n.on)nestOff(n);if(BO){BO.max=Math.max(12,BO.max*.88);bossSleep(BO);BO.hp=Math.min(BO.hp,BO.max)}say('You come back together where the light was.',2.6);hud()}
 function nestOff(n){n.on=0;for(const e of ENT)if(e.tag==='n'+n.i&&!e.dead){drop(e);e.gone=1}}
 function bossSleep(e){e.awake=0;G.boss=null;$('boss').classList.remove('on');e.p.copy(e.c);if(e.k!=='crease')e.p.addScaledVector(e.up.set(0,1,0),e.h+.05);e.v.set(0,0,0);e.st=e.k==='you'?'idle':'rest';e.tm=0;e.tg=null;if(e.k!=='you')e.hp=Math.max(e.hp,e.max*.5)}
 function lifeHas(a){return a.t==='foe'}
 const lifePieces=()=>SW().got.length;
 function stepLife(dt){const s=SW(),p=G.p;LF.t+=dt;
   // groups near you wake, far ones are put away
-  if((LF.nt=(LF.nt||0)-dt)<0){LF.nt=.4;if(s.st>=1&&!WS.fin)for(const n of LF.nest){const d=Math.hypot(n.p.x-p.x,n.p.z-p.z),k=s.kl.includes(n.i);if(!n.on&&!k&&d<62&&d>14&&!(WS.fall&&n.i>12)){n.on=1;const N=n.k.slice(0,s.got.length===0&&n.i>1?1+(n.k.length>1):9);N.forEach((k,j)=>{const a=j*2.2+n.i,q=spot(V(n.p.x+Math.cos(a)*(N.length>1?3.2:0),0,n.p.z+Math.sin(a)*(N.length>1?3.2:0)))||n.p;spawnFoe(k,V(q.x,q.y+(k==='watcher'?4.4:.05),q.z),V(0,1,0),'n'+n.i)})}
+  if((LF.nt=(LF.nt||0)-dt)<0){LF.nt=.4;if(s.st>=1&&!WS.fin&&!tutOn())for(const n of LF.nest){const d=Math.hypot(n.p.x-p.x,n.p.z-p.z),k=s.kl.includes(n.i);if(!n.on&&!k&&d<62&&d>14&&!(WS.fall&&n.i>12)){n.on=1;const N=n.k.slice(0,s.got.length===0&&n.i>1?1+(n.k.length>1):9);N.forEach((k,j)=>{const a=j*2.2+n.i,q=spot(V(n.p.x+Math.cos(a)*(N.length>1?3.2:0),0,n.p.z+Math.sin(a)*(N.length>1?3.2:0)))||n.p;spawnFoe(k,V(q.x,q.y+(k==='watcher'?4.4:.05),q.z),V(0,1,0),'n'+n.i)})}
       else if(n.on&&d>95)nestOff(n);else if(n.on&&!ENT.some(e=>e.tag==='n'+n.i&&!e.dead)){n.on=0;s.kl.push(n.i);save();if(!SV.met.nest){SV.met.nest=1;say('Quiet again.',1.6)}}}
     // the ones that are waited for
     for(const a of AR){if((s.bs||[]).includes(a.id)||s.got.length<1)continue;const d=Math.hypot(a.p.x-p.x,a.p.z-p.z);if(d<74&&!BO){spawnBoss({t:'boss',k:a.k,id:a.id,name:a.name,gives:a.gives,p:a.p.clone(),up:V(0,1,0)});}}
     if(s.st>=2&&!WS.fall&&!s.duel&&!BO&&!WS.lift&&Math.hypot(p.x,p.z)<74){spawnBoss({t:'boss',k:'you',id:'you',name:'The one who followed you',p:V(0,0,-29),up:V(0,1,0)});BO.p.y=BO.h+.05;BO.hp=BO.max=TOUCH?24:32}
     if(BO&&(BO.dead||BO.gone||BO.done)){if(BO.dead>1||BO.done)BO=null}else if(BO){const d=Math.hypot(BO.c.x-p.x,BO.c.z-p.z);if(BO.awake&&d>38&&!BO.kneel)bossSleep(BO);if(d>100&&!BO.awake){drop(BO);BO.gone=1;ENT=ENT.filter(e=>e!==BO);BO=null}}
-    for(const a of ENT){if(!a.m||a.t==='foe')continue;if(a.t==='jar'||a.t==='chest'||a.t==='lamp'||a.t==='table'||a.t==='pile')a.m.visible=Math.hypot(a.p.x-p.x,a.p.z-p.z)<120}}
+    for(const a of ENT){if(!a.m||a.t==='foe')continue;if(a.t==='jar'||a.t==='chest'||a.t==='lamp'||a.t==='table'||a.t==='pile'||a.t==='slab'||a.t==='seat')a.m.visible=Math.hypot(a.p.x-p.x,a.p.z-p.z)<120}}
   const ink=WS.w[0]+WS.w[4]>.5?2:1;if(ECH)ECH.u.uInk.value=WS.fin?1:ink;if(INK)INK.u.uInk.value=2;
+  feel(dt);for(const a of ENT)if(a.t==='slab')stepSlab(a,dt);
   // the heavy things
   const F=G.free>0;for(const a of ENT)if(a.t==='pile'){a.v||=0;const d=Math.hypot(a.p.x-p.x,a.p.z-p.z);
     if(a.st===0){a.u.uHit.value=d<16?.10+.10*Math.sin(G.t*3):0;if(F&&d<18){a.st=1;a.v=1.2;LF.dyn=LF.dyn.filter(q=>q!==a.sol);solids(true);const o=a.p.clone().setY(a.y0+.5);FX.open();gift(o,a.r?6:9,V(0,1,0),true);sparks(o,40,6,CW,1.4,-.6);if(a.r&&!SV.relics.includes(a.r)){const r=a.r;setTimeout(()=>{if(L.w)gainRelic(r)},900)}s.pl.push(a.i);save()}}
     else if(a.st===1){if(F){a.v+=(2.2-a.v)*Math.min(1,dt*2);a.p.y+=a.v*dt;a.m.rotation.x+=dt*.22;a.m.rotation.z+=dt*.15;if(a.p.y>a.y0+7)a.v=0}else{a.st=2;a.v=-14}}
-    else if(a.st===2){a.v-=40*dt;a.p.y+=a.v*dt;if(a.p.y<=a.y0){a.p.y=a.y0;a.st=3;a.dead=.001;FX.crash();G.shake=Math.max(G.shake,.7);crackAt(a.p.x,a.p.y,a.p.z,1);sparks(a.p,50,9,CW,1,1);ring(a.p,V(0,1,0),5.5,.4,CW);for(const e of ENT)if(e.t==='foe'&&!e.dead&&e.p.distanceTo(a.p)<5.5)hitFoe(e,4,flatV(e.p,a.p).normalize(),true);if(Math.hypot(d,p.y-a.p.y)<1.9)hurt(1,a.p)}}
+    else if(a.st===2){a.v-=40*dt;a.p.y+=a.v*dt;if(a.p.y<=a.y0){a.p.y=a.y0;a.st=3;a.dead=.001;from3(a.p,()=>FX.crash());G.shake=Math.max(G.shake,.7);crackAt(a.p.x,a.p.y,a.p.z,1);sparks(a.p,50,9,CW,1,1);ring(a.p,V(0,1,0),5.5,.4,CW);for(const e of ENT)if(e.t==='foe'&&!e.dead&&e.p.distanceTo(a.p)<5.5)hitFoe(e,4,flatV(e.p,a.p).normalize(),true);if(Math.hypot(d,p.y-a.p.y)<1.9)hurt(1,a.p)}}
     a.m.position.copy(a.p);if(a.dead){a.dead+=dt*1.4;a.u.uDie.value=Math.min(1,a.dead);if(a.dead>1){drop(a);a.gone=1}}}
   // no weight anywhere: the ground itself comes loose around you
   LF.lift+=((F?1:0)-LF.lift)*(1-Math.exp(-dt*(F?1.5:16)));WU.uLift.value=LF.lift;

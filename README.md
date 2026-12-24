@@ -20,13 +20,13 @@ It is hard to ask for a better-looking game when you don't know what the things 
 
 | Game | What it is | Where it stands |
 | --- | --- | --- |
-| [**Seven Rings**](games/3-seven-rings/) | An open world. The phone rang, you ran, and home broke into five pieces. Each piece lies in a place with its own style, with enemies, loot and three bosses. Hold jump and gravity lets go of everything. | **Newest, and still being worked on.** It has a story and an ending, but only a test bot has finished it so far. |
+| [**Seven Rings**](games/3-seven-rings/) | An open world. The phone rang, you ran, and home broke into five pieces. Each piece lies in a place with its own style, with enemies, loot and three bosses. Hold jump and gravity lets go of everything. Lean the world and it slides. | **Newest, and still being worked on.** It has a story and an ending, but only a test bot has finished it so far. |
 | [**The Folded Rooms**](games/2-the-folded-rooms/) | An adventure with enemies and loot. You fold the world flat, turn gravity onto a wall, or switch it off. Four places, three bosses. | Playable, with an ending. Tested part by part, not in one full run. |
 | [**Unmoored**](games/1-unmoored/) | An endless walk through a breaking mind, with seven regions. You tilt the world to get through it. | Playable. Set aside because it became repetitive. |
 
 To play, download this repository (green **Code** button, then **Download ZIP**), unzip it, and open a game's `index.html` in Chrome. You need to be online, because the games load Three.js from the internet.
 
-![Seven Rings: five places in five styles, and the broken house in the sky](games/3-seven-rings/screens/open-world/six-places.jpg)
+![Seven Rings: light falling into the blue land, a boss in the violet land, the green land, and home with puddles that reflect the wrong place](games/3-seven-rings/screens/open-world/new-places.jpg)
 
 ![Seven Rings: he floats while gravity lets go of the whole world, in all six places](games/3-seven-rings/screens/open-world/gravity-break.jpg)
 

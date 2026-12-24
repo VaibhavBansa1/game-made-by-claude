@@ -2,7 +2,7 @@
 
 Kept so nothing gets dropped again. Read this before any work on the game and update the state column when something changes.
 A later message wins over an earlier one. States: IN, PARTLY, MISSING, LEFT OUT (with the reason).
-State below is for v6 (2026-12-24 18:31): gravity break, enemies, loot and bosses are back.
+State below is for v8 (2026-12-24, 1 point left out on purpose, a few partly): v6 brought back the gravity break, enemies, loot and bosses; v7 the lean, shake, panic, first person and tutorial; v8 sound, denser art and the rest of the 76.
 
 ## The heart of it
 | Request | State |
@@ -25,62 +25,62 @@ State below is for v6 (2026-12-24 18:31): gravity break, enemies, loot and bosse
 | Enemies | IN since v6: crawler, watcher, page, anvil in 18 places |
 | Loot, upgrades, relics | IN since v6: 12 relics, shards, jars, heavy things, sky shelves, upgrade tables |
 | Bosses | IN since v6: three |
-| Things to explore, one optional secret in each place | PARTLY: nine lost things |
-| Tutorial, one move at a time, where he cannot die | PARTLY: hints only |
+| Things to explore, one optional secret in each place | IN: nine lost things, 12 relics, sky shelves, block puzzles |
+| Tutorial, one move at a time, where he cannot die | IN since v7: nine moves near home, nothing can hurt him there |
 | No unexplained deaths | IN: falls put you back |
 
 ## Phone and controls
 | Request | State |
 |---|---|
 | Vertical phone view, PC horizontal, adapts by itself | IN |
-| Tilt as a real mechanic: he is heavy and slides, the world tips | PARTLY: tilt turns gravity only, switch was hidden |
-| Walking with the phone walks him | MISSING |
-| Hard shake breaks the world; he dies or lands in another place | MISSING |
-| Switch between motion and on-screen controls | MISSING |
-| The same on the keyboard | PARTLY |
-| Sharp turns and pushing raise panic; past a limit the view may go first person | MISSING |
+| Tilt as a real mechanic: he is heavy and slides, the world tips | IN since v7: the world tips, he is dragged, enemies and loose blocks slide. Arrow keys on PC |
+| Walking with the phone walks him | IN since v7 (tested with a simulated phone only) |
+| Hard shake breaks the world; he dies or lands in another place | IN since v7: costs one thread and drops him in another land, or he dies on the last thread. Hold X on PC |
+| Switch between motion and on-screen controls | IN since v7: button at the top right on phones |
+| The same on the keyboard | IN since v7 |
+| Sharp turns and pushing raise panic; past a limit the view may go first person | IN since v7: standing still calms him; off with Less motion |
 
 ## The 76 points
 | Points | State |
 |---|---|
 | 1 chapters | IN as five lands and home |
-| 2 onboarding | PARTLY |
+| 2 onboarding | IN since v7 |
 | 5 checkpoints that heal (six lamps), 39 one secret each, 43 return with an ability (sky shelves) | IN since v6 |
-| 3 teach, test, twist | PARTLY |
-| 4 state puzzle where turning gravity moves blocks | MISSING in the world (in the three earlier rooms' greybox) |
+| 3 teach, test, twist | IN since v7: three sliding block puzzles of 3, 5 and 6 moves |
+| 4 state puzzle where turning gravity moves blocks | IN since v7: same puzzles, blocks slide when the world leans or gravity turns |
 | 6, 68 slice and greybox first | done in earlier versions |
 | 7-13, 60, 70, 75, 76 real concrete light, baked light, soft shadows | PARTLY: home only. The later message chose the line style for everything |
-| 10 puddles with a wrong reflection | MISSING |
+| 10 puddles with a wrong reflection | IN since v8: at home, they reflect the green land |
 | 14 line style with light under it, 15 a grade per place, 16 tone mapping | IN |
 | 17 field of view, 18 dash blur, 19 colour split when hurt, 20 fold camera, 21 camera damping | IN |
-| 22 opening shot of each place | MISSING |
+| 22 opening shot of each place | IN since v8 |
 | 23-25 handmade places, kit, split detail | IN |
-| 26 bridge breaking under the feet, 45 set pieces | PARTLY: the violet collapse |
-| 27 coat cloth, 28 dust pulled in when gravity breaks, 29 feet on uneven blocks | PARTLY (dust missing) |
+| 26 bridge breaking under the feet, 45 set pieces | IN: violet collapse, sky falling (v8). No bridge that breaks plank by plank |
+| 27 coat cloth, 28 dust pulled in when gravity breaks, 29 feet on uneven blocks | IN since v8: loose pieces are pulled in while the ring closes |
 | 30 landmark | IN: the house in the sky |
-| 31, 48 rooms that tell who lived there | PARTLY |
+| 31, 48 rooms that tell who lived there | PARTLY: home has a table, chair, bed and cupboard |
 | 32-35, 37, 38 jump forgiveness, shake setting, game feel | IN |
 | 34 variable jump, and a long press must not break gravity by accident | later message wants hold = break, so: only after a visible ring fills |
 | 36, 74 strike anticipation, hit stop | IN since v6 |
-| 40, 41, 69 light shows the way, climbable edges, glowing goal | PARTLY |
+| 40, 41, 69 light shows the way, climbable edges, glowing goal | IN: the red thread and marker lead the way, lamps glow, goals are lit; climbable edges are not marked, everything low enough can be climbed |
 | 42 perspective puzzle | IN |
-| 44 difficulty per device | MISSING |
+| 44 difficulty per device | IN since v8: slower enemies on phones, bosses ease a little after each loss |
 | 46, 47, 50, 53 acts, inciting call, red thread, mechanics with meaning | IN |
-| 49 quiet after hard | PARTLY |
-| 51 his own figure seen far away | PARTLY: the double |
-| 52 health as threads coming loose | MISSING |
-| 54 captions that lie | MISSING |
-| 55-58 echo by room, sound from a direction, music that reacts, footsteps by surface | PARTLY |
+| 49 quiet after hard | IN: the paths between lands are quiet |
+| 51 his own figure seen far away | IN since v8: he stands far away looking back |
+| 52 health as threads coming loose | IN since v8: hurt, his coat tears into plates and threads; threads at the top left |
+| 54 captions that lie | IN since v8: one lie in each land, struck out and replaced |
+| 55-58 echo by room, sound from a direction, music that reacts, footsteps by surface | IN since v8: measured in a test, not yet heard by a person |
 | 59, 61, 63 60 fps on phone, detail by distance, instancing | IN, real frame rate unknown |
 | 62 anti-aliasing | IN |
 | 64-66 small hitbox, camera walls, no softlocks | IN |
 | 67 Green room fall-through | that room is not in this world |
-| 71 light beams | MISSING in the world |
+| 71 light beams | IN since v8 |
 | 72, 73 climbing, squash on landing | IN |
 
 ## The look
 | Request | State |
 |---|---|
-| As dense as the concept art: more debris, smaller blocks, softer light | PARTLY |
+| As dense as the concept art: more debris, smaller blocks, softer light | IN since v8: about four times the pieces on PC, smaller blocks, finer grain, light shafts. The art still has more small pieces up close |
 | No even boxes, uneven pieces like Control, hexagons | IN |
 | Runs smoothly | adapts by itself, not measured on their machines |

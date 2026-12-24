@@ -91,7 +91,7 @@ function enter(id,lamp=0,fresh=true){
   const s=lamp>0&&l?[l.p.x+(l.p.x>0?-1.2:1.2),l.p.y,l.p.z+1]:L.start;place(V(...s),V(0,1,0),lamp?0:L.yaw);G.way=0;if(lamp)for(let i=0;i<L.way.length;i++)if(at(L.way[i]).distanceTo(l.p)<14)G.way=i;
   G.hp=maxHp();G.fo=maxFo();G.fade=1;G.dead=0;G.boss=null;G.goal='';dress();if(L.grey)backTo(SV.cp||0,true);if(L.w){enterWorld();lifeEnter()}A.next=0;if(!L.w)say(L.name,2.6);SV.met[id]=1;hud()}
 function drop(e){if(e.pt)scene.remove(e.pt);if(e.m){scene.remove(e.m);e.m.traverse?.(o=>{if(o.material&&o.material!==mI)o.material.dispose()})}if(e.rig)e.rig.hero.visible=false}
-function place(p,up,yaw){G.mant=null;G.up.copy(up);G.p.copy(p).addScaledVector(up,G.h+.02);G.v.set(0,0,0);if(yaw!=null){Qt.identity();C.yaw=yaw;Q.copy(Qt)}G.fold=null;G.flat=0;G.free=0;G.slam=0;U.uBreak.value=0;G.face.copy(fwd());C.f.copy(G.p);G.safe.p.copy(G.p);G.safe.up.copy(up);G.safe.q.copy(Qt);G.safe.yaw=C.yaw;trail.forEach(t=>t.copy(G.p));C.pit=L&&L.w?.08:.15;G.air=0;G.dash=0}
+function place(p,up,yaw){G.mant=null;G.up.copy(up);G.p.copy(p).addScaledVector(up,G.h+.02);G.v.set(0,0,0);if(yaw!=null){Qt.identity();C.yaw=yaw;Q.copy(Qt)}G.fold=null;G.flat=0;G.free=0;G.slam=0;U.uBreak.value=0;G.face.copy(fwd());C.f.copy(G.p);G.safe.p.copy(G.p);G.safe.up.copy(up);G.safe.q.copy(Qt);G.safe.yaw=C.yaw;trail.forEach(t=>t.copy(G.p));C.pit=L&&.15;G.air=0;G.dash=0}
 function endDoor(){if(!L.end)return;const a={t:'door',to:'home',p:V(...L.end),up:V(0,1,0),open:true};a.m=creature(shape('door',SH.door));a.u=a.m.u;a.m.position.copy(a.p);scene.add(a.m);ENT.push(a)}
 
 /* ---------- folding, turning ---------- */
@@ -155,7 +155,7 @@ function cut(){                                       // the moment the strike l
   for(const b of BL)if(!b.mine&&flatD(b.p,G.p)<r+.6){send(b)}
   if(G.combo===2&&has('echo'))shoot(t4.copy(G.p),t2.copy(dir).multiplyScalar(17),{mine:1,s:2,wave:1})}
 function send(b){b.mine=true;b.t=0;b.m.u.uK.value.set(1,.12,.07);const o=b.own&&!b.own.dead?flatV(b.own.p,b.p).normalize():b.v.clone().normalize().negate();b.v.copy(o).multiplyScalar(22);FX.clink();sparks(b.p,14,7,CR,.4,0);G.stop=.05}
-function breakIt(e){e.dead=.001;FX.jar();if(e.t==='jar'){gone[e.p.toArray().join()]=1;gift(t4.copy(e.p).addScaledVector(e.up,.7).clone(),2+Math.floor(Math.random()*3),e.up,Math.random()<.16)}else{gift(t4.copy(e.p).addScaledVector(e.up,1).clone(),6,e.up);pulseAt(e.p);learn('seeds');const n=ENT.filter(q=>q.tag===e.tag&&!q.dead).length;if(n)say(n+' left',1.4);checkTag(e.tag)}}
+function breakIt(e){e.dead=.001;from3(e.p,()=>FX.jar());if(e.t==='jar'){gone[e.p.toArray().join()]=1;gift(t4.copy(e.p).addScaledVector(e.up,.7).clone(),2+Math.floor(Math.random()*3),e.up,Math.random()<.16)}else{gift(t4.copy(e.p).addScaledVector(e.up,1).clone(),6,e.up);pulseAt(e.p);learn('seeds');const n=ENT.filter(q=>q.tag===e.tag&&!q.dead).length;if(n)say(n+' left',1.4);checkTag(e.tag)}}
 function dash(){if(G.dashCd>0||G.dead||G.scene||(!G.ground&&G.dashAir))return;const d=wish();if(d.lengthSq()>.04)G.face.copy(d.normalize());G.dash=.2;G.dashCd=.5;G.dashAir=1;FX.dash();learn('dash');sparks(G.p,18,4,CR,.5,0);
   if(has('clock')&&ENT.some(e=>e.t==='foe'&&!e.dead&&(e.u.uWarn.value>.4||e.st==='lunge')&&flatD(e.p,G.p)<6)){G.slow=.35;G.slowT=1.3;FX.slow()}
   if(has('mirror'))G.mir=.25}
@@ -183,7 +183,7 @@ function stepHero(dt){if(L.w&&WS.fin){IN.x=IN.y=0;G.buf=0}
   const u=upA(G.up),su=ga(G.up,u),w=wish();if(w.length()>1)w.normalize();const wl=w.length();
   let vu=G.v.dot(G.up);const h=t2.copy(G.v).addScaledVector(G.up,-vu).clone();
   if(G.dash>0){G.dash-=dt;h.copy(G.face).multiplyScalar(19);vu=0;if(G.dash<=0)h.multiplyScalar(.4)}
-  else{const tg0=wl*SPD,ac=G.atkT<.22?18:G.ground?(tg0<h.length()?52:40):TOUCH?42:28,tg=t3.copy(w).multiplyScalar(SPD*(G.fold?.72:1)*(G.atkT<.22?.25:1)*(G.free?has('feather')?1.1:.68:1)).clone();const df=tg.sub(h),m=ac*dt;if(df.length()>m)df.setLength(m);h.add(df);
+  else{const tg0=wl*SPD,ac=(G.slip?.30:1)*(G.atkT<.22?18:G.ground?(tg0<h.length()?52:40):TOUCH?42:28),tg=t3.copy(w).multiplyScalar((G.slip?1.35:1)*SPD*(G.fold?.72:1)*(G.atkT<.22?.25:1)*(G.free?has('feather')?1.1:.68:1)).clone();const df=tg.sub(h),m=ac*dt;if(df.length()>m)df.setLength(m);h.add(df);
     if(wl>.1&&G.atkT>.2){const f=G.face,a=Math.min(1,dt*14);f.lerp(t1.copy(w).normalize(),a);if(f.lengthSq()<.05)f.copy(w);f.addScaledVector(G.up,-f.dot(G.up)).normalize()}
     if(G.free){vu+=((G.free<.5?3.4:IN.jump?2.6:.45)-vu)*Math.min(1,dt*5)}else{vu-=GR*(vu<0?1.25:1)*dt;vu=Math.max(vu,G.gfall||G.slam?-30:-24)}}
   if(G.free){G.free+=dt;G.fo-=dt*(has('second')?1.7:3.2);if(G.buf>0||G.fo<=0){G.buf=0;G.fo=Math.max(0,G.fo);regain();vu=-15}}

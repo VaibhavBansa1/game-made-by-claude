@@ -18,7 +18,7 @@ This is the short version of two days of work. Times are UTC, and the quotes are
 | 24 Dec, 16:46 | Rejected | Work stopped |
 | 24 Dec, 17:17 | "Keep all the styles", and "go for it" | One open world with every style in it |
 | 24 Dec, 18:07 | "He is just floating in air" | The real cause of his broken walk, found and fixed |
-| 24 Dec, 18:19 | "Now I like the game", but the gravity break was gone | The gravity break, enemies, loot and bosses are back, and every request is now on one list |
+| 24 Dec, 18:19 | "Now I like the game", but the gravity break was gone | Every request on one list, and nearly all of them in the game over the next half hour |
 
 ## Unmoored: a world that was only pretty
 
@@ -58,7 +58,7 @@ The next message explained what was worth keeping: all the styles, joined by one
 
 About half an hour after the go-ahead, the closed rooms were gone. Home now stands in the middle of one continuous land, with five places around it in the blue, green, black, white and violet styles. The broken house hangs in the sky, so you can see what is still missing. The 2D/3D switch is back and has a use, and the ground cracks as you walk.
 
-This time the game was put [next to the concept art](../games/3-seven-rings/screens/open-world/concept-vs-game.jpg) before Vaibhav saw it, together with a list of what still falls short: less debris, harsher light, a plainer coat, and no enemies yet.
+This time the game was put [next to the concept art](../games/3-seven-rings/screens/open-world/concept-vs-game-v4.jpg) before Vaibhav saw it, together with a list of what still falls short: less debris, harsher light, a plainer coat, and no enemies yet.
 
 The first thing Vaibhav said about it was not about the world:
 
@@ -78,7 +78,9 @@ Vaibhav's next message was the best so far, with a fair complaint in it:
 
 Each new game had started fresh, and each time some of the older requests were left behind. The gravity break, the enemies and the loot were all in The Folded Rooms, but not in the open world.
 
-So Claude went through every message again and made [one list of everything Vaibhav asked for](../plans/everything-asked-for.md), with what is in, partly in or missing. The gravity break came back first, in every place. Enemies, loot, upgrades and three bosses followed. Tilting, walking with and shaking the phone are next, then panic.
+So Claude went through every message again and made [one list of everything Vaibhav asked for](../plans/everything-asked-for.md), with what is in, partly in or missing. The gravity break came back first, in every place. Enemies, loot, upgrades and three bosses followed. Then came leaning and shaking the world, walking with the phone, panic that can switch to first person, a tutorial, sound for each land, and [a denser world with softer light](../games/3-seven-rings/screens/open-world/new-places.jpg).
+
+Nearly every line on the list is now marked as in. That means it is built, and a bot has played through it. Whether it feels right, sounds right and runs well on a real phone is still for Vaibhav to say.
 
 **Learned:** starting over loses things quietly. Keep one list of every request, and check it before calling a version finished.
 
