@@ -207,3 +207,15 @@ While working, Claude keeps a checklist for each piece of work. These are the li
 - ✓ The rest of the 76 points: opening shots, falling sky, damage that shows on him, captions that lie, the far figure, puddles, light beams
 - ✓ Whole story played by a bot on PC and phone layouts, movement tested at uneven frame rates
 - ✓ Everything is on the link
+
+## Finish what was only partly in
+
+*Game build, 24 Dec, 19:20 to 19:35*
+
+- ✓ Make the new look cheaper to draw: about a quarter less work per frame, even with the new small pieces
+- ✓ More small pieces up close, like the concept art
+- ✓ More things at home that show who lived there, and one small scene in each land
+- ✓ A bridge on the way to the dark that breaks plank by plank
+- ✓ Realistic stone light: kept at home only, because you chose the line style for the rest
+- ✓ Played the whole story again on PC and phone layouts
+- ✓ Update the link

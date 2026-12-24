@@ -18,7 +18,7 @@ This is the short version of two days of work. Times are UTC, and the quotes are
 | 24 Dec, 16:46 | Rejected | Work stopped |
 | 24 Dec, 17:17 | "Keep all the styles", and "go for it" | One open world with every style in it |
 | 24 Dec, 18:07 | "He is just floating in air" | The real cause of his broken walk, found and fixed |
-| 24 Dec, 18:19 | "Now I like the game", but the gravity break was gone | Every request on one list, and nearly all of them in the game over the next half hour |
+| 24 Dec, 18:19 | "Now I like the game", but the gravity break was gone | Every request on one list, and four new versions that worked through it |
 
 ## Unmoored: a world that was only pretty
 
@@ -80,7 +80,9 @@ Each new game had started fresh, and each time some of the older requests were l
 
 So Claude went through every message again and made [one list of everything Vaibhav asked for](../plans/everything-asked-for.md), with what is in, partly in or missing. The gravity break came back first, in every place. Enemies, loot, upgrades and three bosses followed. Then came leaning and shaking the world, walking with the phone, panic that can switch to first person, a tutorial, sound for each land, and [a denser world with softer light](../games/3-seven-rings/screens/open-world/new-places.jpg).
 
-Nearly every line on the list is now marked as in. That means it is built, and a bot has played through it. Whether it feels right, sounds right and runs well on a real phone is still for Vaibhav to say.
+The last round filled [the empty home](../games/3-seven-rings/screens/open-world/who-lived-here.jpg) with things that show who lived there, added a bridge that breaks under his feet, and made the game lighter to draw.
+
+Every line on the list is now either in, or left out with a reason. "In" means that it is built and a bot has played through it. Whether it feels right, sounds right and runs well on a real phone is still for Vaibhav to say.
 
 **Learned:** starting over loses things quietly. Keep one list of every request, and check it before calling a version finished.
 

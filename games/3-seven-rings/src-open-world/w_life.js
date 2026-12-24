@@ -21,7 +21,7 @@ const NEST=[ // where, who
  [spk1(5,112),['crawler','watcher']],[spk1(5,176,10),['anvil','crawler']],[spk1(5,190,-14),['watcher']],
  [midr(4,RR0,21),['crawler','crawler','crawler','watcher']],[midr(5,RR0,21),['page','page','watcher']]];
 // heavy things. What is under them can only be reached when nothing weighs anything
-const PILES=[[spk1(1,31,5),''],[loc(1,-30,-6),'magnet'],[spk1(1,96,3),''],[loc(2,-24,-20),'feather'],[loc(2,30,2),''],[loc(3,28,-20),'clock'],[loc(3,-30,14),''],[loc(4,-30,-6),'mirror'],[loc(4,12,30),''],[loc(5,24,10),'second'],[loc(5,-22,-16),''],[midr(1,RR0,17),''],[spk1(3,84,3),''],[spk1(4,84,3),''],[spk1(5,84,3),''],[spk1(2,84,3),'']];
+const PILES=[[spk1(1,31,5),''],[loc(1,-30,-6),'magnet'],[spk1(1,96,3),''],[loc(2,-24,-20),'feather'],[loc(2,30,2),''],[loc(3,28,-20),'clock'],[loc(3,-30,14),''],[loc(4,-30,-6),'mirror'],[loc(4,12,30),''],[loc(5,24,10),'second'],[loc(5,-22,-16),''],[midr(1,RR0,17),''],[spk1(3,56,4),''],[spk1(4,84,3),''],[spk1(5,84,3),''],[spk1(2,84,3),'']];
 // up where only someone without weight can go
 const HIGH=[[loc(1,44,-6),'long'],[loc(2,-42,-4),'cup'],[loc(3,40,24),'wound'],[loc(4,-44,24),'paper'],[loc(5,-30,30),'coat']];
 const LAMPS=[spk1(1,40,-5),spk1(1,130,-6),spk1(2,130,-6),spk1(3,130,-6),spk1(4,130,-6),spk1(5,130,-6)];
@@ -45,7 +45,7 @@ function lifeBuild(){const s=SW();s.kl||=[];s.pl||=[];LF.nest=NEST.map(([p,k],i)
   PILES.forEach(([p,r],i)=>{if(s.pl.includes(i))return;const q=spot(p,1.4);if(q)put('pile',q.x,q.y,q.z,{i,r,st:0,y0:q.y,yaw:i*1.3})})}
 {const b=PLACES.w.build;PLACES.w.build=function(){b.call(this);lifeBuild()}}
 const pileSol=a=>a.sol={c:[a.p.x,a.p.y+1.35,a.p.z],h:[1.35,1.35,1.35],r:-1e9,dyn:1,pile:a};
-function lifeEnter(){LF.dyn=[];LF.free=0;for(const a of ENT)if(a.t==='pile'){a.u.uShow.value=1;LF.dyn.push(pileSol(a))}feelEnter();if(G.hp<maxHp())G.hp=maxHp();$('boss').classList.remove('on')}
+function lifeEnter(){LF.dyn=[];LF.free=0;for(const a of ENT)if(a.t==='pile'){a.u.uShow.value=1;LF.dyn.push(pileSol(a))}feelEnter();bridgeEnter();if(G.hp<maxHp())G.hp=maxHp();$('boss').classList.remove('on')}
 const isFar=e=>{const C=LAND.cs,n=G.boss?2:1;return Math.abs(Math.floor(e.p.x/C)-Math.floor(G.p.x/C))>n||Math.abs(Math.floor(e.p.z/C)-Math.floor(G.p.z/C))>n};
 // put back on his feet at the last lamp. What he mended stays mended
 function reviveW(){G.dead=0;G.hp=maxHp();G.fo=maxFo();G.panic=0;U.uBreak.value=0;for(const b of BL)b.t=99;const l=LAMP[SW().st>=2||SV.lamp===5&&SW().got.includes(5)?0:SV.lamp]||LAMP[SV.lamp],p=WS.fall?G.safe.p.clone().setY(G.safe.p.y-G.h):l?V(l.p.x+DIR[1].z*0+1.4,l.p.y,l.p.z+1.2):V(0,.05,-9);const h=topAt(p.x,p.z);if(h!==null)p.y=h;G.p.copy(p);solids(true);place(V(p.x,p.y+.05,p.z),V(0,1,0),C.yaw);solids(true);G.inv=1.5;G.fade=1;

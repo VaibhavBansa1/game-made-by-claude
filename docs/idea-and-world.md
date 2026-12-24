@@ -78,3 +78,5 @@ Vaibhav wanted to keep every style made so far, "coherently connected with them,
 | Violet, the break | Broke it so it would stop |
 
 The styles are no longer just different looks. Each one says something about him. You can play this now in [Seven Rings](../games/3-seven-rings/), and the design is in [the open world](../plans/open-world.md). Once his walk was fixed, Vaibhav wrote, "Now I like the game", and asked for the things that had been lost on the way.
+
+Home now tells its own part of the story without a single long text: two cups, a bag that is still packed, letters nobody opened, a covered mirror and a clock that stopped when the phone first rang. Claude chose these.

@@ -2,7 +2,7 @@
 
 Kept so nothing gets dropped again. Read this before any work on the game and update the state column when something changes.
 A later message wins over an earlier one. States: IN, PARTLY, MISSING, LEFT OUT (with the reason).
-State below is for v8 (2026-12-24, 1 point left out on purpose, a few partly): v6 brought back the gravity break, enemies, loot and bosses; v7 the lean, shake, panic, first person and tutorial; v8 sound, denser art and the rest of the 76.
+State below is for v9 (2026-12-24, nothing left partly in; what is left out has its reason): v6 brought back the gravity break, enemies, loot and bosses; v7 the lean, shake, panic, first person and tutorial; v8 sound, denser art and the rest of the 76; v9 what was only partly in.
 
 ## The heart of it
 | Request | State |
@@ -49,16 +49,16 @@ State below is for v8 (2026-12-24, 1 point left out on purpose, a few partly): v
 | 3 teach, test, twist | IN since v7: three sliding block puzzles of 3, 5 and 6 moves |
 | 4 state puzzle where turning gravity moves blocks | IN since v7: same puzzles, blocks slide when the world leans or gravity turns |
 | 6, 68 slice and greybox first | done in earlier versions |
-| 7-13, 60, 70, 75, 76 real concrete light, baked light, soft shadows | PARTLY: home only. The later message chose the line style for everything |
+| 7-13, 60, 70, 75, 76 real concrete light, baked light, soft shadows | LEFT OUT beyond home: the later message (17:17, 17:24) keeps the line and particle style for the whole world, and real shadows would cost the phone its frame rate. Home keeps the stone look |
 | 10 puddles with a wrong reflection | IN since v8: at home, they reflect the green land |
 | 14 line style with light under it, 15 a grade per place, 16 tone mapping | IN |
 | 17 field of view, 18 dash blur, 19 colour split when hurt, 20 fold camera, 21 camera damping | IN |
 | 22 opening shot of each place | IN since v8 |
 | 23-25 handmade places, kit, split detail | IN |
-| 26 bridge breaking under the feet, 45 set pieces | IN: violet collapse, sky falling (v8). No bridge that breaks plank by plank |
+| 26 bridge breaking under the feet, 45 set pieces | IN: violet collapse, sky falling (v8). A bridge on the way to the dark breaks plank by plank, and drops him if he stops (v9) |
 | 27 coat cloth, 28 dust pulled in when gravity breaks, 29 feet on uneven blocks | IN since v8: loose pieces are pulled in while the ring closes |
 | 30 landmark | IN: the house in the sky |
-| 31, 48 rooms that tell who lived there | PARTLY: home has a table, chair, bed and cupboard |
+| 31, 48 rooms that tell who lived there | IN since v9: two cups, a fallen chair, unopened letters, two sizes of shoes, a packed bag, a child's block house, frames with one missing, a stopped clock, a covered mirror, an overgrown plant. One small scene in each land. Each has one line, said once |
 | 32-35, 37, 38 jump forgiveness, shake setting, game feel | IN |
 | 34 variable jump, and a long press must not break gravity by accident | later message wants hold = break, so: only after a visible ring fills |
 | 36, 74 strike anticipation, hit stop | IN since v6 |
@@ -81,6 +81,6 @@ State below is for v8 (2026-12-24, 1 point left out on purpose, a few partly): v
 ## The look
 | Request | State |
 |---|---|
-| As dense as the concept art: more debris, smaller blocks, softer light | IN since v8: about four times the pieces on PC, smaller blocks, finer grain, light shafts. The art still has more small pieces up close |
+| As dense as the concept art: more debris, smaller blocks, softer light | IN since v8: about four times the pieces on PC, smaller blocks, finer grain, light shafts. v9: more chips and crumbs near him, drawn only close by, and the whole picture costs about a quarter less to draw in the software test. Real frame rate on a phone is not measured |
 | No even boxes, uneven pieces like Control, hexagons | IN |
 | Runs smoothly | adapts by itself, not measured on their machines |

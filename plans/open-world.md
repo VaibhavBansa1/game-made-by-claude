@@ -40,8 +40,9 @@ A phone rings in each place, and the voice on it is his own. Someone walks in hi
 - ✓ Leaning, walking with and shaking the phone, tested with a simulated phone only
 - ✓ Panic that can switch the view to first person
 - ✓ A tutorial that teaches one move at a time
-- ✓ Denser debris and softer light. The concept art still has more small pieces up close
-- ○ More at home that shows who lived there
+- ✓ Denser debris, softer light and small pieces up close
+- ✓ Things at home that show who lived there, and one small scene in each land
+- ✓ A bridge that breaks under his feet
 - ○ A real phone, real speed and real ears
 
 The full list is in [everything asked for](everything-asked-for.md).

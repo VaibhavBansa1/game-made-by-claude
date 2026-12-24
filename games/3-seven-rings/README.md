@@ -1,6 +1,6 @@
 # Seven Rings
 
-![Four shots from the newest version: light falling into the blue land, a boss in the violet land, the green land, and home with puddles that reflect the wrong place](screens/open-world/new-places.jpg)
+![Four shots from the open world: light falling into the blue land, a boss in the violet land, the green land, and home with puddles that reflect the wrong place](screens/open-world/new-places.jpg)
 
 His phone is ringing. It is the call he is afraid of, so he runs, and home breaks behind him. The five pieces fall in five places, and each place is a way he found not to answer. Bring the pieces back, then answer the phone.
 
@@ -42,6 +42,12 @@ Hold Space and gravity lets go of everything: him, the ground, the loose blocks 
 - **Three block puzzles** that you solve by leaning the world.
 - **Six lamps** that heal him, and where he comes back if he falls apart.
 
+## Who lived here
+
+![Home with its table and picture frames, small scenes in the blue, green and black lands, and the bridge to the dark land](screens/open-world/who-lived-here.jpg)
+
+Home was laid for two. There are two cups, a chair that fell over, letters nobody opened, shoes in two sizes and a bag that is still packed. One picture frame is missing, the mirror is covered, and the clock stopped when the phone first rang. Each land also hides one small scene. The bridge to the dark land breaks plank by plank, and he falls if he stops.
+
 ## How it shows his state
 
 - **Panic.** Sharp turns, hits and being chased can snap the view to first person. Standing still calms him.
@@ -64,14 +70,13 @@ The art is on top, and real shots from the game are below.
 
 ![Four pieces of concept art above four shots from the game in the same places](screens/open-world/concept-vs-game.jpg)
 
-The debris, the light and the haze are closer than in [the first open world](screens/open-world/concept-vs-game-v4.jpg). The art still has more small pieces up close.
+The debris, the light and the haze are closer than in [the first open world](screens/open-world/concept-vs-game-v4.jpg). These shots are from v8. Since then, more small pieces lie on the ground close to him.
 
 ## What is missing or not checked
 
-- Only home has real stone and light. The rest is drawn in lines, because Vaibhav later chose that style for the world.
-- Home has only a few things that show who lived there.
+- Only home has the stone look. The rest is drawn in lines, because Vaibhav later chose that style for the world, and real shadows would slow down a phone.
 - A test bot finished the story on PC and phone layouts, but nobody has checked how hard the fights feel or how it sounds.
-- Tilting, walking and shaking were only tested with a simulated phone, and the real frame rate isn't known. The newest look is heavier to draw.
+- Tilting, walking and shaking were only tested with a simulated phone, and the real frame rate isn't known. The newest version takes about a quarter less work to draw in a software test.
 
 [Everything Vaibhav asked for](../../plans/everything-asked-for.md) lists each request and whether it is in the game.
 
@@ -86,7 +91,8 @@ The debris, the light and the haze are closer than in [the first open world](scr
 | [`v5-walking-fixed.html`](versions/v5-walking-fixed.html) | The same world, and now he walks and runs. The coat is shorter |
 | [`v6-gravity-break.html`](versions/v6-gravity-break.html) | Gravity breaks when you hold Space, and there are enemies, loot, upgrades and three bosses |
 | [`v7-lean-shake-panic-tutorial.html`](versions/v7-lean-shake-panic-tutorial.html) | Leaning and shaking the world, walking with the phone, panic, first person, the tutorial and the block puzzles |
-| [`v8-sound-art-story.html`](versions/v8-sound-art-story.html) | Its own sound for each land, a denser world, a sky that falls, captions that lie, and the far figure. Same as `index.html` |
+| [`v8-sound-art-story.html`](versions/v8-sound-art-story.html) | Its own sound for each land, a denser world, a sky that falls, captions that lie, and the far figure |
+| [`v9-home-bridge-faster.html`](versions/v9-home-bridge-faster.html) | Things that show who lived at home, a small scene in each land, the breaking bridge, and less work to draw. Same as `index.html` |
 
 Between v1 and v2 there was a plain grey version of chapter one. It wasn't kept as a file, but its pictures are in [`screens/greybox`](screens/greybox/).
 
@@ -98,5 +104,5 @@ On the left is the stone room from the word guide, and on the right is the game 
 
 ## Source
 
-- [`src-open-world/`](src-open-world/) belongs to v8. `base_fig.v4.js` is the figure as it was in v4.
+- [`src-open-world/`](src-open-world/) belongs to v9. `base_fig.v4.js` is the figure as it was in v4.
 - [`src/`](src/) belongs to v3.

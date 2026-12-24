@@ -105,16 +105,16 @@ const ADD={transparent:true,depthWrite:false,blending:THREE.CustomBlending,blend
    uFlat  0 = depth exists, 1 = the world is folded flat along uView
    uPul   pulses of light sent out by steps, strikes and landings            */
 const NP=5,U={uT:{value:0},uI:{value:.3},uBreak:{value:0},uUp:{value:V(0,1,0)},uHero:{value:V()},uFlat:{value:0},uEye:{value:0},uView:{value:V(0,0,-1)},uForm:{value:42},uDark:{value:0},uGrow:{value:0},uSee:{value:0},
-  uC1:{value:V(.15,.5,.72)},uC2:{value:V(.7,.92,1)},uPS:{value:600},uPx:{value:1},uCamD:{value:8},uPul:{value:[...Array(NP)].map(()=>new THREE.Vector4(0,0,0,-99))},uGate:{value:1},uBend:{value:new THREE.Vector2()},uOdo:{value:0},uGrey:{value:0}};
+  uC1:{value:V(.15,.5,.72)},uC2:{value:V(.7,.92,1)},uPS:{value:600},uPx:{value:1},uCamD:{value:8},uPOn:{value:1},uPul:{value:[...Array(NP)].map(()=>new THREE.Vector4(0,0,0,-99))},uGate:{value:1},uBend:{value:new THREE.Vector2()},uOdo:{value:0},uGrey:{value:0}};
 const NOISE=`
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){return vn(p)*.55+vn(p*2.1+7.)*.28+vn(p*4.3+3.)*.17;}`;
-const UN=`uniform float uT,uI,uBreak,uFlat,uForm,uDark,uGrow,uSee,uPS,uPx,uCamD;uniform vec3 uUp,uHero,uView,uC1,uC2;uniform vec4 uPul[${NP}];uniform vec2 uBend;uniform float uOdo;
+const UN=`uniform float uT,uI,uBreak,uFlat,uForm,uDark,uGrow,uSee,uPS,uPx,uCamD,uPOn;uniform vec3 uUp,uHero,uView,uC1,uC2;uniform vec4 uPul[${NP}];uniform vec2 uBend;uniform float uOdo;
 vec3 bd(vec3 p){float d=p.z-uHero.z,k=min(d*d,6400.)*(1.-uFlat);p.x+=uBend.x*k*sign(d);p.y+=uBend.y*k;return p;}
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 vec3 flatv(vec3 d){return d-uView*dot(d,uView)*uFlat;}
-float pulse(vec3 p){float s=0.;for(int i=0;i<${NP};i++){float a=uT-uPul[i].w;if(a>2.2||a<0.)continue;float q=length(flatv(p-uPul[i].xyz));s+=smoothstep(4.5,0.,abs(q-a*26.))*exp(-a*1.5);}return s;}`;
+float pulse(vec3 p){float s=0.;if(uPOn<.5)return s;for(int i=0;i<${NP};i++){float a=uT-uPul[i].w;if(a>2.2||a<0.)continue;float q=length(flatv(p-uPul[i].xyz));s+=smoothstep(4.5,0.,abs(q-a*26.))*exp(-a*1.5);}return s;}`;
 const FRONT=`gl_Position.z=uFlat>.5?gl_Position.z*.04-.85*gl_Position.w:gl_Position.z;`;
 
 /* ---------- the world: every solid is a pile of merged prisms ---------- */
@@ -1397,7 +1397,7 @@ const fB=(x,y)=>vN2(x,y)*.57+vN2(x*2.1+7,y*2.1+3)*.29+vN2(x*4.3+1,y*4.3+9)*.14;
 function rw(x,z,o=[]){let s=0;for(let i=0;i<=NR;i++){const c=RC[i],d=(x-c.x)**2+(z-c.z)**2;s+=o[i]=Math.exp(-d/(i?2500:2100))+1e-9}for(let i=0;i<=NR;i++)o[i]/=s;return o}
 // how far inside solid ground a point lies
 function inland(x,z){const r=Math.hypot(x,z),n=(fB(x*.035+40,z*.035+11)-.5)*22;let m=44+n*.5-r;for(let i=1;i<=NR;i++)m=Math.max(m,72+n-Math.hypot(x-RC[i].x,z-RC[i].z));m=Math.max(m,12+n*.35-Math.abs(r-RR0));
-  if(r>20&&r<120)for(let i=1;i<=NR;i++){const c=RC[i],t=(x*c.x+z*c.z)/RR0,p=Math.abs(x*c.z-z*c.x)/RR0;if(t>0){let k=9+n*.25-p;const g=(r-46)/15.5;if(!LOW&&r>58&&r<98&&g-Math.floor(g)<.17)k=-2.4;m=Math.max(m,k)}}return m}
+  if(r>20&&r<120)for(let i=1;i<=NR;i++){const c=RC[i],t=(x*c.x+z*c.z)/RR0,p=Math.abs(x*c.z-z*c.x)/RR0;if(t>0){if(i===3&&t>66&&t<92&&p<17)return-9;let k=9+n*.25-p;const g=(r-46)/15.5;if(!LOW&&r>58&&r<98&&g-Math.floor(g)<.17)k=-2.4;m=Math.max(m,k)}}return m}
 const FLATS=[];                                                             // places kept level because something happens there
 const ground=(x,z,w)=>{let h=0;for(let i=0;i<=NR;i++)h+=w[i]*RH[i];const r=Math.hypot(x,z);h+=(fB(x*.021+5,z*.021+8)-.5)*9*ss(26,62,r)+(fB(x*.07,z*.07)-.5)*2.4*ss(24,50,r);for(const f of FLATS){const k=1-ss(f.r,f.r+9,Math.hypot(x-f.x,z-f.z));h=mix(h,f.h,k)}return h};
 const DIR5X=RC[5].x/RR0,DIR5Z=RC[5].z/RR0;
@@ -1438,22 +1438,41 @@ float H(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fra
 vec3 inv(vec3 d){return -log(1.-clamp(d,0.,.985))/1.5;}
 vec3 film(vec3 c){c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}
 void main(){vec3 N=normalize(vN);vec3 E=cameraPosition-vW;float dist=length(E),dh=length(flatv(vW-uHero));
+#ifdef SEE
   // nothing may stand between you and the figure
   {vec3 a=-E,b=uHero+uUp*.2-cameraPosition;float t=clamp(dot(a,b)/dot(b,b),0.,1.),r=length(a-b*t);float k=max(smoothstep(1.4,.6,dist),(1.-smoothstep(.45,.95,r))*(1.-smoothstep(.74,.92,t))*step(.02,t));if(uFlat>.5)k=0.;k*=1.-uFp;vec2 q=mod(floor(gl_FragCoord.xy),4.);if(k>(mod(q.x*7.+q.y*11.+floor(q.x*.5)*5.,16.)+.5)/16.)discard;}
+#endif
   vec2 l=vL.xy,S=vS;float up=N.y,px=max(max(fwidth(l.x),fwidth(l.y)),.0005),sd=vI.x;
   bool way=fract(vKd)>.45&&vKd<1.;float tpe=(vS.y-vL.y)*(1.-abs(up))+abs(up);
   // folded: what stands in front is only an outline of where you could stand
+#ifdef SEE
   if(uFlat>.5&&!way&&dot(vW-uHero,uView)<-2.2&&(tpe>.10||dot(vW-uHero,uView)<-13.))discard;
+#endif
   // the hand that drew this was not steady
-  vec2 wb=(vec2(vn(l*1.7+sd*40.),vn(l.yx*1.7+sd*70.+9.))-.5)*.11;
+#ifdef FAR
+  const vec2 wb=vec2(0.);const int SPL=2;
+#else
+  vec2 wb=vec2(0.);if(dist<34.)wb=(vec2(vn(l*1.7+sd*40.),vn(l.yx*1.7+sd*70.+9.))-.5)*.11;
+#ifdef SEE
+  const int SPL=5;
+#else
+  const int SPL=3;
+#endif
+#endif
   float e;if(vHx>.5){vec2 h=abs(l);float d=max(h.y*1.0,h.x*.866+h.y*.5);e=S.x*.866-d+wb.x*.6;}else{vec2 q=min(l,S-l)+wb*.6;e=min(q.x,q.y);}
   // big faces are really several blocks
-  float sub=9.,id=sd;if(vHx<.5){vec2 o=l,z=S;for(int i=0;i<5;i++){float a=z.x>z.y?1.:0.;float m=a>.5?z.x:z.y;if(m<.62+1.0*H(vec2(id,9.)))break;float t=m*(.32+.36*H(vec2(id*31.,float(i)+3.))),u=a>.5?o.x:o.y;sub=min(sub,abs(u-t+wb.y));float hi=step(t,u);id=fract(id*7.13+hi*.37+.11);if(a>.5){o.x-=hi*t;z.x=hi>.5?m-t:t;}else{o.y-=hi*t;z.y=hi>.5?m-t:t;}}}
+  float sub=9.,id=sd;if(vHx<.5){vec2 o=l,z=S;for(int i=0;i<SPL;i++){float a=z.x>z.y?1.:0.;float m=a>.5?z.x:z.y;if(m<.62+1.0*H(vec2(id,9.)))break;float t=m*(.32+.36*H(vec2(id*31.,float(i)+3.))),u=a>.5?o.x:o.y;sub=min(sub,abs(u-t+wb.y));float hi=step(t,u);id=fract(id*7.13+hi*.37+.11);if(a>.5){o.x-=hi*t;z.x=hi>.5?m-t:t;}else{o.y-=hi*t;z.y=hi>.5?m-t:t;}}}
   else if(vHx>.5&&up>.5){vec2 q=l*1.9+fract(sd*vec2(7.,13.)),r=vec2(1.,1.7320508),a=mod(q,r)-r*.5,b=mod(q-r*.5,r)-r*.5;vec2 g=dot(a,a)<dot(b,b)?a:b,ci=q-g,ag=abs(g);sub=(.5-max(ag.x,dot(ag,vec2(.5,.8660254)))+wb.x*.35)/1.9;id=H(ci+sd*31.);}
   float lw=.0095,ln=clamp((lw+px*.9-e)/(px*1.1),0.,1.)*mix(1.,.55,smoothstep(.02,.12,px)),l2=clamp((lw*.7+px*.7-sub)/(px*1.1),0.,1.)*smoothstep(.16,.03,px);
   // grain: chalk dust that keeps its size on the screen
   float lod=max(0.,floor(log2(max(max(dist,1.)/6.5,min(fwidth(l.x),fwidth(l.y))*150.)))),cs=.0105*exp2(lod);vec2 gp=(abs(N.y)>.6?vW.xz:abs(N.x)>.6?vW.zy:vW.xy);vec2 gc=gp/cs;float h=H(floor(gc)+sd*77.),gd=smoothstep(.62,.25,length(fract(gc)-.5));
-  float patchy=fbm(gp*.35+sd*3.),lit=max(up,0.)*(.30+.55*patchy)+(1.-abs(up))*(.05+.16*patchy*patchy)+exp(-e*5.)*.16;
+  
+#ifdef FAR
+  float patchy=vn(gp*.35+sd*3.);
+#else
+  vec2 pq=gp*.35+sd*3.;float patchy=vn(pq)*.64+vn(pq*2.3+7.)*.36;
+#endif
+  float lit=max(up,0.)*(.30+.55*patchy)+(1.-abs(up))*(.05+.16*patchy*patchy)+exp(-e*5.)*.16;
   float gr=step(1.-lit*.62,h)*gd*(.45+.75*fract(h*57.));gr=mix(gr,lit*.34,smoothstep(2.9,4.6,lod));
   float dn=smoothstep(-10.,2.,-(vI.w))*0.+clamp(1.-(vS.y-l.y)*.09*(1.-abs(up)),.25,1.);
   float sw=vA1.x,wa=vA1.y,fa=vA1.z,da=vA2.x,bl=vA2.y,br=vA2.z;
@@ -1461,7 +1480,13 @@ void main(){vec3 N=normalize(vN);vec3 E=cameraPosition-vW;float dist=length(E),d
   vec3 lc=wa*vec3(.40,.72,.92)+fa*vec3(.30,.80,.52)+da*vec3(.75,.88,1.)+br*vec3(.66,.56,1.05)+sw*vec3(.6);
   vec3 gc3=wa*vec3(.62,.86,1.)+fa*vec3(.78,1.,.80)+da*vec3(.5)+br*vec3(.88,.84,1.15)+sw*vec3(.5);
   vec3 fg=wa*vec3(.125,.275,.365)+fa*vec3(.095,.265,.208)+da*vec3(.004,.005,.007)+br*vec3(.190,.150,.325)+sw*vec3(.17,.20,.23)+bl*vec3(1.55,1.50,1.38);
-  float pl=pulse(vW);float see=mix(1.,.10*exp(-dh*.012)+exp(-dh*dh/95.)+pl*1.7,da);
+  
+#ifdef FAR
+  float pl=0.;
+#else
+  float pl=pulse(vW);
+#endif
+  float see=mix(1.,.10*exp(-dh*.012)+exp(-dh*dh/95.)+pl*1.7,da);
   body*=(.55+.9*max(up,0.)+.8*(id-.5))*dn;body+=lc*exp(-max(sub,0.)*16.)*.05*step(sub,8.);
   vec3 c=body+(gc3*gr*.85*dn+lc*(ln*.78+l2*.30))*see*(1.-bl)*(1.-.75*sw);
   // paper and ink
@@ -1483,7 +1508,8 @@ const lG=(()=>{const b=new THREE.BufferGeometry();for(const k of['position','nor
   const p=[],n=[],f=[],v=(a,b,c,x,y,z,u,w,t)=>{p.push(a,b,c);n.push(x,y,z);f.push(u,w,t)};for(let i=0;i<6;i++){const a=i*Math.PI/3,q=a+Math.PI/3,m=a+Math.PI/6,A=[Math.cos(a)*.5,Math.sin(a)*.5],B=[Math.cos(q)*.5,Math.sin(q)*.5],N=[Math.cos(m),Math.sin(m)];
     for(const[P,y,u,w]of[[A,-.5,0,0],[B,.5,1,1],[B,-.5,1,0],[A,-.5,0,0],[A,.5,0,1],[B,.5,1,1]])v(P[0],y,P[1],N[0],0,N[1],u,w,0);v(0,.5,0,0,1,0,0,0,1);v(B[0],.5,B[1],0,1,0,0,0,1);v(A[0],.5,A[1],0,1,0,0,0,1);v(0,-.5,0,0,-1,0,0,0,1);v(A[0],-.5,A[1],0,-1,0,0,0,1);v(B[0],-.5,B[1],0,-1,0,0,0,1)}
   const h=new THREE.BufferGeometry();h.setAttribute('position',new THREE.Float32BufferAttribute(p,3));h.setAttribute('normal',new THREE.Float32BufferAttribute(n,3));h.setAttribute('aF',new THREE.Float32BufferAttribute(f,3));return{b,h}})();
-const lM=new THREE.ShaderMaterial({uniforms:WU,vertexShader:landV,fragmentShader:landF}),lMh=new THREE.ShaderMaterial({uniforms:WU,defines:{HEX:1},vertexShader:landV,fragmentShader:landF});
+// three versions of one surface: right around him it can be seen through, further off it is only solid, and far away it is simple
+const lMk=d=>new THREE.ShaderMaterial({uniforms:WU,defines:d,vertexShader:landV,fragmentShader:landF}),LMS=[[lMk({SEE:1}),lMk({}),lMk({FAR:1})],[lMk({SEE:1,HEX:1}),lMk({HEX:1}),lMk({FAR:1,HEX:1})]];
 // one thing to draw: x y z, w h d, hexagonal?, kind (0 ground 1 cliff 2 loose 3 house), part
 const LB=[];let TINY=0;const blk=(x,y,z,w,h,d,hex=0,k=0,part=0)=>{LB.push([x,y,z,w,h,d,hex,k,part,TINY])};
 const lsolid=(x,y,z,w,h,d,o={})=>{const s={...o,c:[x,y,z],h:[w/2,h/2,d/2],r:x*DIR5X+z*DIR5Z};if(o.big||w>14||d>14)LAND.big.push(s);else{const C=LAND.cs,a=Math.floor((x-w/2)/C),b=Math.floor((x+w/2)/C),c=Math.floor((z-d/2)/C),e=Math.floor((z+d/2)/C);for(let i=a;i<=b;i++)for(let j=c;j<=e;j++){const k=i*4096+j;let L0=LAND.cells.get(k);if(!L0)LAND.cells.set(k,L0=[]);L0.push(s)}}return s};
@@ -1507,17 +1533,20 @@ function makeLand(){seed=4242;const C=LAND.cs,N0=Math.ceil(280/C),W=[];const HX=
   // what broke off and never came down
   for(let i=0,n=LOW?1700:5200;i<n;i++){const a=R()*6.283,far=R()<.72,r=far?RR(120,262):RR(30,120),x=Math.sin(a)*r,z=-Math.cos(a)*r;rw(x,z,W);if(W[3]>.6)continue;const m=inland(x,z);const s=.16+2.1*Math.pow(R(),5)+(m<0?R()*.9:0),y=ground(x,z,W)+(m>0?RR(1,46)*Math.pow(R(),1.3)+2.4:RR(-16,40));blk(x,y,z,s*RR(.7,1.3),s*RR(.5,1.3),s*RR(.6,1.2),W[2]>.4&&R()<.6?1:0,2)}
   // every floor is made of smaller things, not all of them lying flat
-  TINY=2;{const q=LB.filter(b=>!b[7]&&!b[9]&&b[3]<9&&b[5]<9&&b[1]+b[4]/2<20);for(const b of q){if(hitFlat(b[0],b[2])||Math.hypot(b[0],b[2])<22)continue;const hx=b[6],n=(LOW?1.2:2.6)*b[3]*b[5]/3;for(let i=0;i<n;i++){if(R()<.35)continue;const s=RR(.28,.62),lim=hx?.30:.40;blk(b[0]+RR(-lim,lim)*b[3],b[1]+b[4]/2+RR(-.02,.05),b[2]+RR(-lim,lim)*b[5],s*RR(.8,1.6),RR(.05,.14),s*RR(.8,1.5),hx,0)}}}
+  TINY=2;{const q=LB.filter(b=>!b[7]&&!b[9]&&b[3]<9&&b[5]<9&&b[1]+b[4]/2<20);for(const b of q){if(hitFlat(b[0],b[2])||Math.hypot(b[0],b[2])<22)continue;const hx=b[6],n=(LOW?1.3:3.4)*b[3]*b[5]/3,T=b[1]+b[4]/2;for(let i=0;i<n;i++){if(R()<.3)continue;const s=RR(.24,.60),lim=hx?.30:.42;blk(b[0]+RR(-lim,lim)*b[3],T+RR(-.02,.05),b[2]+RR(-lim,lim)*b[5],s*RR(.8,1.6),RR(.05,.15),s*RR(.8,1.5),hx,0)}
+    // crumbs along the edges, and a few that hang just off the ground
+    for(let i=0,m=n*(LOW?.8:1.5);i<m;i++){const e=R()<.5,s=R()<.5?-1:1,z=.05+.16*R()*R(),q=hx?.40:.49;blk(b[0]+(e?s*q:RR(-q,q))*b[3],T+z*.4,b[2]+(e?RR(-q,q):s*q)*b[5],z*RR(.8,1.7),z*RR(.7,1.3),z*RR(.8,1.6),hx&&R()<.5?1:0,0)}
+    if(R()<(LOW?.3:.7)){const x=b[0]+RR(-.5,.5)*b[3],z=b[2]+RR(-.5,.5)*b[5];for(let i=0,m=2+R()*5|0;i<m;i++){const s=.05+.2*R()*R();blk(x+RR(-.6,.6),T+.5+R()*2.6,z+RR(-.6,.6),s*RR(.7,1.5),s*RR(.7,1.4),s,hx&&R()<.5?1:0,2)}}}}
   // and the dust of it: small pieces, in drifts
   TINY=1;for(let c=0,n=LOW?190:760;c<n;c++){const a=R()*6.283,r=R()<.3?RR(34,125):RR(112,236),x=Math.sin(a)*r,z=-Math.cos(a)*r;rw(x,z,W);if(W[3]>.6||W[0]>.7)continue;const y=ground(x,z,W)+RR(3,34)*Math.pow(R(),.7),dx=RR(-1,1),dz=RR(-1,1),up=RR(-.2,1.1),l=RR(8,26);for(let j=0,k=LOW?18:40;j<k;j++){const t=R()-.5,q=1.2+4.5*Math.abs(t),s=.14+1.25*Math.pow(R(),2.6);blk(x+dx*l*t+RR(-q,q),y+up*l*t+RR(-q,q),z+dz*l*t+RR(-q,q),s*RR(.7,1.5),s*RR(.5,1.4),s*RR(.6,1.3),W[2]>.4&&R()<.6?1:0,2)}}TINY=0;
   // the river of pieces that climbs from each region to the house
   for(let i=1;i<=NR;i++)for(let j=0;j<(LOW?70:150);j++){const t=R(),c=RC[i],r=mix(150,8,t),x=c.x/RR0*r+RR(-1,1)*(3+9*(1-t)),z=c.z/RR0*r+RR(-1,1)*(3+9*(1-t)),s=.25+1.3*Math.pow(R(),3);blk(x,mix(14,50,t*t)+RR(-4,4)+Math.sin(t*3.14)*8,z,s*RR(.7,1.4),s,s*RR(.6,1.2),0,2)}
   FEAT();house();for(const f of BUILD)f();
   // sorted into tiles, so what you cannot see is not drawn
-  const T=new Map();for(const b of LB){const k=b[7]===3?'h':Math.floor(b[0]/56)+','+Math.floor(b[2]/56);const q=k+'|'+b[6];if(!T.has(q))T.set(q,[]);T.get(q).push(b)}
+  const T=new Map();for(const b of LB){const k=b[7]===3?'h':b[9]===2?'c'+Math.floor(b[0]/18)+','+Math.floor(b[2]/18):Math.floor(b[0]/56)+','+Math.floor(b[2]/56);const q=k+'|'+b[6];if(!T.has(q))T.set(q,[]);T.get(q).push(b)}
   for(const[k,L0]of T){const hx=k.endsWith('1'),src=hx?lG.h:lG.b,g=new THREE.InstancedBufferGeometry();for(const a of['position','normal','aF'])g.setAttribute(a,src.attributes[a]);if(src.index)g.setIndex(src.index);const n=L0.length,p=new Float32Array(n*3),s=new Float32Array(n*3),r=new Float32Array(n*4),kk=new Float32Array(n*2),bx=new THREE.Box3();L0.sort((a,b)=>a[9]-b[9]);const nB=L0.filter(b=>!b[9]).length;L0.forEach((b,i)=>{p.set(b.slice(0,3),i*3);s.set(b.slice(3,6),i*3);r.set([R(),R(),R(),R()],i*4);kk.set([b[7],b[8]],i*2);bx.expandByPoint(t1.set(b[0]-b[3],b[1]-b[4]*.6,b[2]-b[5]));bx.expandByPoint(t1.set(b[0]+b[3],b[1]+b[4]*.6,b[2]+b[5]))});
     g.setAttribute('iPos',new THREE.InstancedBufferAttribute(p,3));g.setAttribute('iSize',new THREE.InstancedBufferAttribute(s,3));g.setAttribute('iR',new THREE.InstancedBufferAttribute(r,4));g.setAttribute('iK',new THREE.InstancedBufferAttribute(kk,2));g.instanceCount=n;const S=bx.getBoundingSphere(new THREE.Sphere());S.radius+=k[0]==='h'?70:16;g.boundingSphere=S;
-    const m=new THREE.Mesh(g,hx?lMh:lM);m.position.set(0,0,0);m.sc=S.center.clone();m.nB=nB;m.nA=L0.filter(b=>b[9]<2).length;m.nC=n;m.onBeforeRender=()=>{};m.visible=false;scene.add(m);LAND.mesh.push(m)}
+    const m=new THREE.Mesh(g,LMS[hx?1:0][0]);m.hx=hx?1:0;m.position.set(0,0,0);m.sc=S.center.clone();m.nB=nB;m.nA=L0.filter(b=>b[9]<2).length;m.nC=n;m.chip=k[0]==='c';m.onBeforeRender=()=>{};m.visible=false;scene.add(m);LAND.mesh.push(m)}
   LAND.n=LB.length;LAND.ready=true}
 // a house, the way a child draws one, forty metres high
 function house(){const Y=34,X=17,Z=13,H=20;const face=(f,part,skip)=>{for(let a=-1;a<1;a+=.25)for(let y=0;y<H;y+=4.2){if(skip&&skip(a,y))continue;f(a,y,part)}};
@@ -1692,7 +1721,7 @@ function stepEnd(dt){const t0=WS.fin,t=WS.fin+=dt;if(t0<.01){G.scene={t:0,d:99,w
 function viewWorld(dt,fl){const w=WS.w,m=(K,o)=>{for(let j=0;j<3;j++){let v=0;for(let i=0;i<6;i++)v+=K[i][j]*w[i];o[j]=v}};m(K1,L.c1);m(K2,L.c2);const f=WS.fc||=[0,0,0];m(lines3,f);WU.uFogC.value.set(...f);mW.uniforms.uPap.value=ss(.3,.75,w[4]);mC.uniforms.uPaper.value=mW.uniforms.uPap.value;U.uDark.value=0;
   thr.u.uPp.value=w[4]>.5?1:0;thr.material.blendEquation=w[4]>.5?THREE.ReverseSubtractEquation:THREE.AddEquation;WU.uFeet.value.copy(G.p).addScaledVector(G.up,-G.h);
   skyM.scale.setScalar(cam.far*.9);skyM.position.copy(cam.position);const reach=fl>.5?90:TOUCH?235:330;
-  for(const o of LAND.mesh){const d=fl>.3?t1.copy(o.sc).sub(G.p).addScaledVector(U.uView.value,-t1.dot(U.uView.value)).length():Math.hypot(o.sc.x-cam.position.x,o.sc.z-cam.position.z);o.visible=d-o.geometry.boundingSphere.radius<reach;o.renderOrder=-4+d*.002;const q=d-o.geometry.boundingSphere.radius;o.geometry.instanceCount=q<16&&fl<.3&&frac>.45?o.nA+Math.round((o.nC-o.nA)*clamp(frac*1.3-.3)):o.nB+Math.round((o.nA-o.nB)*clamp((LOW?.8:1)*(.1+.9*frac)*(q<30?1:q<90?.7:.4)))}
+  for(const o of LAND.mesh){if(o.chip){const q=Math.hypot(o.sc.x-cam.position.x,o.sc.z-cam.position.z);o.visible=q<(LOW?25:33)&&fl<.3&&frac>.45;if(o.visible){o.material=LMS[o.hx][q<27?0:1];o.renderOrder=-4+q*.002;o.geometry.instanceCount=Math.round(o.nC*clamp(frac*1.3-.3)*(q<22?1:.6))}continue}const d=fl>.3?t1.copy(o.sc).sub(G.p).addScaledVector(U.uView.value,-t1.dot(U.uView.value)).length():Math.hypot(o.sc.x-cam.position.x,o.sc.z-cam.position.z);o.visible=d-o.geometry.boundingSphere.radius<reach;o.renderOrder=-4+d*.002;const q=d-o.geometry.boundingSphere.radius;o.material=LMS[o.hx][fl>.002||q<14?0:q<(LOW?46:80)?1:2];o.geometry.instanceCount=q<16&&fl<.3&&frac>.45?o.nA+Math.round((o.nC-o.nA)*clamp(frac*1.3-.3)):o.nB+Math.round((o.nA-o.nB)*clamp((LOW?.8:1)*(.1+.9*frac)*(q<30?1:q<90?.7:.4)))}
   if(WS.fin){const k=ss(0,1.6,WS.fin),q=cam.quaternion.clone(),a=W/H<1;cam.position.lerp(t1.set(a?3.2:1.6,2.0,a?5.2:3.4),k);cam.up.set(0,1,0);cam.lookAt(t2.set(-1.9,1.15,-2.6));const q3=cam.quaternion.clone();cam.quaternion.copy(q).slerp(q3,k);cam.fov=mix(cam.fov,a?58:44,k);cam.updateProjectionMatrix();cam.updateMatrixWorld()}
   showView(dt,fl);
   // now and then, look up at what you have mended
@@ -1721,7 +1750,7 @@ const NEST=[ // where, who
  [spk1(5,112),['crawler','watcher']],[spk1(5,176,10),['anvil','crawler']],[spk1(5,190,-14),['watcher']],
  [midr(4,RR0,21),['crawler','crawler','crawler','watcher']],[midr(5,RR0,21),['page','page','watcher']]];
 // heavy things. What is under them can only be reached when nothing weighs anything
-const PILES=[[spk1(1,31,5),''],[loc(1,-30,-6),'magnet'],[spk1(1,96,3),''],[loc(2,-24,-20),'feather'],[loc(2,30,2),''],[loc(3,28,-20),'clock'],[loc(3,-30,14),''],[loc(4,-30,-6),'mirror'],[loc(4,12,30),''],[loc(5,24,10),'second'],[loc(5,-22,-16),''],[midr(1,RR0,17),''],[spk1(3,84,3),''],[spk1(4,84,3),''],[spk1(5,84,3),''],[spk1(2,84,3),'']];
+const PILES=[[spk1(1,31,5),''],[loc(1,-30,-6),'magnet'],[spk1(1,96,3),''],[loc(2,-24,-20),'feather'],[loc(2,30,2),''],[loc(3,28,-20),'clock'],[loc(3,-30,14),''],[loc(4,-30,-6),'mirror'],[loc(4,12,30),''],[loc(5,24,10),'second'],[loc(5,-22,-16),''],[midr(1,RR0,17),''],[spk1(3,56,4),''],[spk1(4,84,3),''],[spk1(5,84,3),''],[spk1(2,84,3),'']];
 // up where only someone without weight can go
 const HIGH=[[loc(1,44,-6),'long'],[loc(2,-42,-4),'cup'],[loc(3,40,24),'wound'],[loc(4,-44,24),'paper'],[loc(5,-30,30),'coat']];
 const LAMPS=[spk1(1,40,-5),spk1(1,130,-6),spk1(2,130,-6),spk1(3,130,-6),spk1(4,130,-6),spk1(5,130,-6)];
@@ -1745,7 +1774,7 @@ function lifeBuild(){const s=SW();s.kl||=[];s.pl||=[];LF.nest=NEST.map(([p,k],i)
   PILES.forEach(([p,r],i)=>{if(s.pl.includes(i))return;const q=spot(p,1.4);if(q)put('pile',q.x,q.y,q.z,{i,r,st:0,y0:q.y,yaw:i*1.3})})}
 {const b=PLACES.w.build;PLACES.w.build=function(){b.call(this);lifeBuild()}}
 const pileSol=a=>a.sol={c:[a.p.x,a.p.y+1.35,a.p.z],h:[1.35,1.35,1.35],r:-1e9,dyn:1,pile:a};
-function lifeEnter(){LF.dyn=[];LF.free=0;for(const a of ENT)if(a.t==='pile'){a.u.uShow.value=1;LF.dyn.push(pileSol(a))}feelEnter();if(G.hp<maxHp())G.hp=maxHp();$('boss').classList.remove('on')}
+function lifeEnter(){LF.dyn=[];LF.free=0;for(const a of ENT)if(a.t==='pile'){a.u.uShow.value=1;LF.dyn.push(pileSol(a))}feelEnter();bridgeEnter();if(G.hp<maxHp())G.hp=maxHp();$('boss').classList.remove('on')}
 const isFar=e=>{const C=LAND.cs,n=G.boss?2:1;return Math.abs(Math.floor(e.p.x/C)-Math.floor(G.p.x/C))>n||Math.abs(Math.floor(e.p.z/C)-Math.floor(G.p.z/C))>n};
 // put back on his feet at the last lamp. What he mended stays mended
 function reviveW(){G.dead=0;G.hp=maxHp();G.fo=maxFo();G.panic=0;U.uBreak.value=0;for(const b of BL)b.t=99;const l=LAMP[SW().st>=2||SV.lamp===5&&SW().got.includes(5)?0:SV.lamp]||LAMP[SV.lamp],p=WS.fall?G.safe.p.clone().setY(G.safe.p.y-G.h):l?V(l.p.x+DIR[1].z*0+1.4,l.p.y,l.p.z+1.2):V(0,.05,-9);const h=topAt(p.x,p.z);if(h!==null)p.y=h;G.p.copy(p);solids(true);place(V(p.x,p.y+.05,p.z),V(0,1,0),C.yaw);solids(true);G.inv=1.5;G.fade=1;
@@ -1842,6 +1871,50 @@ function tut(dt){if(!tutOn())return;if(Math.hypot(G.p.x,G.p.z)>47){SV.tut=1;save
   const T=TUT[FE.i];if(!T)return;if(T[0]==='lean'&&TOUCH&&!MO.on)FE.did.lean=1;FE.t+=dt;if(FE.did[T[0]]){FE.dn=(FE.dn||0)+dt;if(FE.dn>.55){FE.dn=0;FE.i++;FE.t=0;const N=TUT[FE.i];if(N&&N[0]!=='slam')delete FE.did[N[0]];if(!N){SV.tut=1;save();toast('That is all he can do','The first piece is behind the walls.');FX.chord(.06,0);pulseAt(G.p)}}else if(FE.dn-dt<=0){FX.light();pulseAt(G.p)}}}
 function tutTip(){if(!tutOn())return null;const T=TUT[FE.i];return T?[T[0],T[1],T[2],T[3]+`<small>${FE.i+1} of ${TUT.length}. Nothing can hurt you here</small>`]:null}
 function feelCalm(){G.panic=0;G.fpOn=false;G.lx=G.ly=0;G.slT=G.slip=0}
+/* ---------- who lived here ----------
+   Small things at home, one small scene in every land, and the bridge on the way to the dark. Each has one line, said once. */
+const TELL=[];const tell=(x,y,z,r,t,home)=>TELL.push({p:V(x,y,z),r,t,home});
+BUILD.push(()=>{const b=(x,y,z,w,h,d,k=0)=>blk(x,y,z,w,h,d,0,k);TINY=0;
+  // the table was laid for two, and one chair went over
+  for(const[x,z]of[[-3.9,-1.9],[-2.7,-1.1]]){b(x,1.10,z,.16,.18,.16);b(x+.11,1.10,z,.05,.09,.04)}
+  b(-3.3,1.02,-1.95,.34,.03,.34);b(-4.95,.30,.35,.55,.55,.08);b(-4.95,.30,.62,.55,.07,.50);for(const s of[-1,1])b(-4.95+s*.22,.52,.86,.05,.05,.5);
+  tell(-4.4,.5,.2,1.5,'Two cups. One chair went over.');
+  // letters nobody opened
+  for(let i=0;i<13;i++)b(1.75+RR(-.34,.34),.045+i*.022,-4.35+RR(-.3,.3),RR(.26,.34),.018,RR(.17,.22));tell(1.75,.2,-4.35,1.3,'Letters. None of them are open.');
+  // shoes for two, and a bag that is still packed
+  for(const[x,s]of[[-1.95,1],[-2.32,.62]])for(const q of[0,.16*s]){b(x+q,.08,-4.65,.12*s,.11,.31*s);b(x+q,.17,-4.53,.11*s,.14*s,.12*s)}
+  b(-3.05,.32,-4.55,.82,.55,.30);b(-3.05,.63,-4.55,.24,.07,.06);for(const s of[-1,1])b(-3.05+s*.22,.32,-4.39,.07,.56,.03);tell(-2.6,.3,-4.4,1.3,'A bag, packed a long time ago.');
+  // a house the way a child builds one. The same one that hangs in the sky
+  {const X=2.1,Z=2.7;for(const[x,z,w,d]of[[-.4,0,.1,.62],[.4,0,.1,.62],[0,.28,.8,.1],[-.24,-.28,.3,.1],[.24,-.28,.3,.1]])b(X+x,.26,Z+z,w,.46,d);for(let i=0;i<4;i++)for(const s of[-1,1])b(X+s*(.42-i*.12),.55+i*.09,Z,.15,.08,.74);for(let i=0;i<6;i++)b(X+RR(.6,1.2),.07,Z+RR(-.6,.6),.12,.12,.12);tell(X,.3,Z,1.4,'You built this when you were small. It had a light in every window.')}
+  // on the walls: five frames, one gone. The clock. The mirror with a sheet over it
+  for(let i=0;i<5;i++){if(i===3)continue;const z=-3.2+i*1.5,y=2.1+(i%2)*.25,h=.62+(i%3)*.14;b(-5.94,y,z,.08,h,.05,4);b(-5.94,y,z+.55,.08,h,.05,4);b(-5.94,y+h/2,z+.275,.08,.05,.6,4);b(-5.94,y-h/2,z+.275,.08,.05,.6,4);b(-5.97,y,z+.275,.03,h-.1,.5,4)}tell(-5.2,1,1.4,1.3,'One picture is missing. You took it down yourself.',1);
+  {for(let i=0;i<12;i++){const a=i/12*6.283;b(-1.2+Math.cos(a)*.42,2.95+Math.sin(a)*.42,5.93,.13,.13,.09,4)}b(-1.2,3.07,5.92,.04,.28,.05,4);b(-1.12,2.95,5.92,.2,.04,.05,4)}tell(-1.2,1,5.1,1.4,'The clock stopped when it first rang.',1);
+  {b(2.7,1.35,5.85,1.15,2.5,.12,4);for(let i=0;i<7;i++)b(2.2+i*.165,1.2+R()*.12,5.75,.09,2.3,.06,4)}tell(2.7,1,5.0,1.3,'The mirror is covered.',1);
+  // a plant that was left to it
+  b(-5.2,.25,5.0,.5,.48,.5);for(let i=0;i<16;i++){const a=R()*6.283,l=RR(.3,1.1);b(-5.2+Math.cos(a)*l*.5,.55+R()*1.5*(1.2-l),5.0+Math.sin(a)*l*.45,.05+R()*.12,.12+R()*.4,.05+R()*.12)}
+  // a blanket half off the bed
+  b(4.15,.55,-1.9,1.1,.10,1.6);b(3.62,.28,-1.7,.09,.5,1.2);tell(3.4,.4,-2.2,1.2,'You have not slept here since.');
+  // one scene for every way of not answering
+  for(const v of VIG){const o=v.o,g=(x,y,z,w,h,d,hx=0)=>blk(o.x+x,o.y+y,o.z+z,w,h,d,hx,0),S=(x,y,z,w,h,d)=>built(o.x+x,o.y+y,o.z+z,w,h,d,{one:1});v.f(g,S);tell(o.x,o.y,o.z,4.6,v.t)}});
+const VIG=[
+ {i:1,t:'A door. You laid every one of these bricks from the inside.',f(g,S){for(const s of[-1,1])S(s*1.15,1.5,0,.24,3.1,.5);S(0,3.05,0,2.6,.26,.5);for(let y=0;y<9;y++)for(let x=0;x<4;x++){if(y>6&&x>2)continue;g(-.76+x*.5+(y%2?.12:-.06),.18+y*.32,(R()-.5)*.16,.46,.28,.4)}S(0,1.3,0,2,2.6,.36);for(let i=0;i<5;i++)g(1.9+R()*.9,.14,-.4+R()*1.2,.46,.28,.3);g(-1.9,.25,.6,.5,.45,.5)}},
+ {i:2,t:'Somebody waited on this bench until it grew shut.',f(g,S){S(0,.5,0,2.6,.14,.7);S(0,1.0,.36,2.6,.5,.10);for(const s of[-1,1])S(s*1.1,.24,0,.14,.46,.6);for(let i=0;i<34;i++){const x=RR(-1.6,1.6),h=RR(.2,2.3);g(x,h/2,RR(-.5,.9),RR(.12,.3),h,RR(.12,.3),1)}}},
+ {i:3,t:'A chair, turned to the wall. The switch is within reach.',f(g,S){S(0,1.7,1.5,3.6,3.4,.3);S(0,.5,0,.62,.08,.62);S(0,.95,-.3,.62,.85,.07);for(const a of[-.26,.26])for(const b of[-.26,.26])g(a,.24,b,.06,.48,.06);g(.9,1.3,1.32,.16,.24,.05);g(.9,1.33,1.28,.05,.09,.05)}},
+ {i:4,t:'Every page says that it was a good year.',f(g,S){for(let i=0;i<46;i++){const a=R()*6.283,r=R()*3.4;g(Math.cos(a)*r,.03+R()*.05,Math.sin(a)*r,.34,.02,.46)}for(const x of[-.5,.5])S(x,.8,0,.1,1.7,.1);g(0,.85,.55,.1,1.75,.1);S(0,1.6,-.05,1.5,1.9,.08);S(1.9,.45,.4,.9,.9,.7)}},
+ {i:5,t:'You remember the noise better than the reason.',f(g,S){for(const s of[-1,1]){S(s*1.0,.55,0,1.1,.12,1.2);g(s*1.45,.27,.45,.12,.54,.12);g(s*1.45,.27,-.45,.12,.54,.12);g(s*.45,.22,0,.5,.1,1.1)}for(let i=0;i<40;i++){const a=R()*6.283,r=.4+R()*2.6;g(Math.cos(a)*r,.05,Math.sin(a)*r,RR(.06,.24),.05,RR(.06,.24))}for(let i=0;i<4;i++)g(-2.2+R()*.5,.3+i*.05,1+R(),.6,.07,.6)}}];
+for(const v of VIG){const p=spk1(v.i,v.i===5?118:148,v.i%2?10:-10);v.o=p;FLATS.push({x:p.x,z:p.z,r:4.2,h:0})}
+{const w=[];for(const v of VIG){const f=FLATS.find(f=>f.x===v.o.x&&f.z===v.o.z);f.r=-20;v.o.y=ground(f.x,f.z,rw(f.x,f.z,w));f.r=4.2;f.h=v.o.y}}
+function stepTell(dt){if(lineT>0||toastT>0||WS.q.length||G.boss||G.scene||!G.on||WS.look>0||WS.sho||tutOn()||G.panic>.5)return;const s=SW(),f=G.p,seen=s.tl||=[];for(let i=0;i<TELL.length;i++){const t=TELL[i];if(seen.includes(i)||t.home&&!HOME.length||Math.hypot(t.p.x-f.x,t.p.z-f.z)>t.r||Math.abs(f.y-G.h-t.p.y)>2.4)continue;seen.push(i);say(t.t,3.4);save();return}}
+/* ---------- the bridge ---------- */
+const BR={a:66,b:92,n:12,s:[],on:0};{const p=spk1(3,BR.a-2),q=spk1(3,BR.b+2);BR.ya=ground(p.x,p.z,rw(p.x,p.z,[]));BR.yb=ground(q.x,q.z,rw(q.x,q.z,[]))}
+SH.plank=()=>{const L=[[0,-.12,0,2.14,.2,2.14]];for(let i=0;i<13;i++)L.push([(R0(i)-.5)*1.6,-.1+(R0(i+20)-.5)*.10,(R0(i+40)-.5)*1.6,.4+R0(i+5)*.7,.16+R0(i+6)*.10,.4+R0(i+7)*.7,3]);for(let i=0;i<5;i++)L.push([(R0(i+60)-.5)*1.5,-.4-R0(i+70)*.5,(R0(i+80)-.5)*1.5,.2+R0(i)*.3,.4+R0(i+9)*.7,.2+R0(i+2)*.3,3]);return L};
+{const f=PLACES.w.build;PLACES.w.build=function(){f.call(this);BR.s=[];const L0=BR.b-BR.a;for(let i=0;i<BR.n;i++)for(const o of[-1.12,1.12]){const t=(i+.5)/BR.n,p=spk1(3,BR.a+L0*t,o);BR.s.push(put('plank',p.x,mix(BR.ya,BR.yb,t)+.02+(i%3-1)*.05,p.z,{yaw:0}))}}}
+function bridgeEnter(){for(const a of BR.s){a.y0=a.p.y;a.st=0;a.tm=0;a.u.uShow.value=1;a.sol={c:[a.p.x,a.p.y-.15,a.p.z],h:[1.14,.15,1.14],r:-1e9,dyn:1,plank:a};LF.dyn.push(a.sol)}solids(true)}
+function stepBridge(dt){const near=Math.hypot(DIR[3].x*79-G.p.x,DIR[3].z*79-G.p.z)<70;if(!near&&!BR.on)return;BR.on=near;for(const a of BR.s){a.m.visible=near;if(!near){if(a.st){a.st=0;a.sol.gone=0;a.p.y=a.y0;a.m.rotation.set(0,0,0);a.m.position.copy(a.p);if(!LF.dyn.includes(a.sol)){LF.dyn.push(a.sol);solids(true)}}continue}
+  if(a.st===0){if(G.ground===a.sol){a.st=1;a.tm=0;from3(a.p,()=>{burst(1400,.12,.3,300,0,4);burst(200,.25,.3,90)});if(!SV.met.br){SV.met.br=1;say('It will not hold. Keep moving.',2)}}}
+  else{a.tm+=dt;if(a.st===1){a.m.position.set(a.p.x+Math.sin(a.tm*70)*.03,a.p.y-a.tm*.12,a.p.z+Math.cos(a.tm*63)*.03);if(a.tm>.62){a.st=2;a.tm=0;a.v=0;LF.dyn=LF.dyn.filter(s=>s!==a.sol);solids(true);if(G.ground===a.sol)G.ground=null;sparks(a.p,12,3,CW,.8,1);from3(a.p,()=>burst(300,.4,.35,90))}}
+    else if(a.st===2){a.v+=dt*17;a.m.position.y-=a.v*dt;a.m.rotation.x+=dt*(1+(a.p.x%1));a.m.rotation.z+=dt*1.3;if(a.tm>5){a.st=3;a.tm=0}}
+    else{const k=ss(0,1.1,a.tm);a.m.rotation.set((1-k)*1.5,0,(1-k)*1.5);a.m.position.set(a.p.x,a.y0-14*(1-k),a.p.z);if(a.tm>1.1&&Math.hypot(a.p.x-G.p.x,a.p.z-G.p.z)>2.2){a.st=0;a.m.rotation.set(0,0,0);LF.dyn.push(a.sol);solids(true)}}}}}
 /* ---------- where a sound is, and what room it is in ----------
    Every place has its own echo and its own air. Sounds made by things come from where those things are. */
 const ROOMS_A=[ // seconds, how fast it dies, brightness, level, wind pitch, wind level
@@ -1901,7 +1974,7 @@ function farOne(dt){if(!ECH||BO&&BO.k==='you'||WS.fin||SW().st<1)return;if(FAR.t
 // light that comes down through the pieces
 const SHAFT=[];{const g=new THREE.CylinderGeometry(.55,1,1,20,1,true);g.translate(0,.5,0);const mk=(x,y,z,r,h,k,a)=>{const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{...WU,uK:{value:V(...k)},uAm:{value:a}},...ADD,side:THREE.DoubleSide,vertexShader:`varying vec2 v;varying vec3 n,e;void main(){v=uv;vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);e=normalize(-p.xyz);gl_Position=projectionMatrix*p;}`,fragmentShader:NOISE+`uniform float uT,uFlat,uAm;uniform vec3 uK;varying vec2 v;varying vec3 n,e;void main(){float f=pow(abs(dot(normalize(n),normalize(e))),2.2),s=.55+.45*vn(vec2(v.x*26.,uT*.12+v.y*1.5));gl_FragColor=vec4(uK*f*s*smoothstep(0.,.14,v.y)*pow(1.-v.y,.55)*uAm*(1.-uFlat),1.);}`}));m.position.set(x,y,z);m.scale.set(r,h,r);m.rotation.set(RR(-.12,.12),0,RR(-.12,.12));m.renderOrder=5;m.visible=false;scene.add(m);SHAFT.push(m)};
   mk(0,-1,0,15,52,[.55,.62,.72],.20);const C=[null,[.45,.80,1],[.40,.95,.62],[.75,.88,1],null,[.72,.60,1.1]];for(const i of[1,2,3,5])for(const[x,z,r,h]of i===3?[[0,0,4,60]]:[[-15,14,7,64],[24,-12,9,72],[-30,-24,6,60]])mk(RC[i].x+x,RH[i]-2,RC[i].z+z,r,h,C[i],i===3?.10:.20)}
-function stepMore(dt){stepSky(dt);lies(dt);lieLook(dt);farOne(dt);for(const m of SHAFT)m.visible=G.fpv<1&&Math.hypot(m.position.x-G.p.x,m.position.z-G.p.z)<150;WU.uPull.value+=((G.chg>.24&&!G.free?clamp((G.chg-.24)/.4):0)-WU.uPull.value)*Math.min(1,dt*9)}
+function stepMore(dt){stepTell(dt);stepBridge(dt);stepSky(dt);lies(dt);lieLook(dt);farOne(dt);for(const m of SHAFT)m.visible=G.fpv<1&&Math.hypot(m.position.x-G.p.x,m.position.z-G.p.z)<150;WU.uPull.value+=((G.chg>.24&&!G.free?clamp((G.chg-.24)/.4):0)-WU.uPull.value)*Math.min(1,dt*9)}
 /* ---------- words ---------- */
 let lineT=0,tipNow='';
 function say(t,s=2){const l=$('line');l.textContent=t;l.classList.add('on');lineT=s}
@@ -2041,7 +2114,7 @@ function view(dt){
   {const s=G.on&&!G.fold?clamp((mv-7)/10):0;C.fk=(C.fk||0)+(s-(C.fk||0))*Math.min(1,dt*5);fov+=C.fk*9*calm*(1-ef)}cam.fov=fov;cam.near=Math.max(.1,dist-150);cam.far=dist+(ef>.5?190:L.w?430:330);cam.aspect=W/H;cam.updateProjectionMatrix();
   if(menu>.01&&!G.scene){const a=W/H>1;cam.projectionMatrix.elements[8]=(a?-.40:0)*menu;cam.projectionMatrix.elements[9]=(a?0:-.36)*menu;cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()}
   // light, air and what the shaders need
-  {const n=clamp(RM.lap/4),s=(L.bend||0)*calm;U.uBend.value.set(Math.sin(G.t*.11)*.0016*s*(.35+n),(.0016+.0036*n)*s);U.uOdo.value=0-RM.base}U.uT.value=G.t%3000;U.uHero.value.copy(G.p);U.uUp.value.lerp(G.up,Math.min(1,dt*6)).normalize();if(U.uUp.value.dot(G.up)<-.95)U.uUp.value.copy(G.up).addScaledVector(camF,.2).normalize();U.uFlat.value=ef;U.uCamD.value=mix(Math.min(dist,9),dist,ef>0?1:0);
+  {const n=clamp(RM.lap/4),s=(L.bend||0)*calm;U.uBend.value.set(Math.sin(G.t*.11)*.0016*s*(.35+n),(.0016+.0036*n)*s);U.uOdo.value=0-RM.base}U.uT.value=G.t%3000;U.uPOn.value=U.uPul.value.some(p=>{const a=U.uT.value-p.w;return a>-.05&&a<2.2})?1:0;U.uHero.value.copy(G.p);U.uUp.value.lerp(G.up,Math.min(1,dt*6)).normalize();if(U.uUp.value.dot(G.up)<-.95)U.uUp.value.copy(G.up).addScaledVector(camF,.2).normalize();U.uFlat.value=ef;U.uCamD.value=mix(Math.min(dist,9),dist,ef>0?1:0);
   const b=G.free?.50:G.dead?1:G.chg>.24?.1*(G.chg-.24)/.4:0;U.uBreak.value+=(b-U.uBreak.value)*Math.min(1,dt*(G.free?1.9:G.dead?1.5:G.slam?9:5));
   const c=mC.uniforms,am=clamp(U.uBreak.value*1.7)*(G.dead||L.paper||L.w?0:1);U.uC1.value.set(mix(L.c1[0],.78,am),mix(L.c1[1],.40,am),mix(L.c1[2],.05,am));U.uC2.value.set(mix(L.c2[0],1,am),mix(L.c2[1],.82,am),mix(L.c2[2],.42,am));
   if(G.end)U.uSee.value=Math.min(1,U.uSee.value+dt*.3);if(SV.boss.black&&L.dark)U.uSee.value=.45;
@@ -2100,7 +2173,7 @@ function frame(t){if(!run)return;requestAnimationFrame(frame);const dt=clamp((t-
 if(!PLACES[SV.place])SV.place='w';enter(SV.place,SV.lamp);say('',.01);$('line').classList.remove('on');G.fade=.6;openMenu('start');
 requestAnimationFrame(t=>{last=t;frame(t)});
 if(STONE){const w=$('go');w.disabled=true;w.textContent='Loading';loadStone().catch(e=>{console.warn('stone',e);STONE_FAIL()}).finally(()=>openMenu($('menu').dataset.k||'start'))}
-window.game={SKY,FAR,skyFall,firstLook,SHAFT,snd:()=>({A:()=>A,FX,from3,reset(){AC=null;for(const k in A)delete A[k];IRS=null;const si=window.setInterval;window.setInterval=()=>0;audio();window.setInterval=si;G.t+=1;const r=WS.reg;roomTone(.4);roomTone(.4);A.wg.gain.cancelScheduledValues(0);A.wg.gain.value=0}}),FE,TUT,BOARD,MO,K,shatterW,onMotion,setMode,LF,NEST,PILES,HIGH,AR,LAMPS,topAt,spot,reviveW,stepLife,get BO(){return BO},WS,WU,LAND,RC,STAIR,TOW,SPOT,P5,ground,rw,goalW,mW,SW,solids,SG,SU,loadStone,mF,ST,HOLES,ROOMS,RM,AN,CL,CP,PZ,SCN,answer,backTo,bridged,EP,lightUp,THREE,FX,G,C,U,IN,HR,mC,get SV(){return SV},set SV(v){SV=v},get L(){return L},get ENT(){return ENT},get SOL(){return SOL},get LOOT(){return LOOT},get BL(){return BL},get gone(){return cleared},PLACES,enter,advance,draw,strike,dash,jump,foldIn,foldOut,turn,gravBtn,letGo,regain,cast,place,fwd,rgt,card,upA,openMenu,closeMenu,hud,NEW,kill,V,cam,size,stop(){run=false},setScale(s,f){scale=s;frac=f;size()}};
+window.game={BR,TELL,VIG,SKY,FAR,skyFall,firstLook,SHAFT,snd:()=>({A:()=>A,FX,from3,reset(){AC=null;for(const k in A)delete A[k];IRS=null;const si=window.setInterval;window.setInterval=()=>0;audio();window.setInterval=si;G.t+=1;const r=WS.reg;roomTone(.4);roomTone(.4);A.wg.gain.cancelScheduledValues(0);A.wg.gain.value=0}}),FE,TUT,BOARD,MO,K,shatterW,onMotion,setMode,LF,NEST,PILES,HIGH,AR,LAMPS,topAt,spot,reviveW,stepLife,get BO(){return BO},WS,WU,LAND,RC,STAIR,TOW,SPOT,P5,ground,rw,goalW,mW,SW,solids,SG,SU,loadStone,mF,ST,HOLES,ROOMS,RM,AN,CL,CP,PZ,SCN,answer,backTo,bridged,EP,lightUp,THREE,FX,G,C,U,IN,HR,mC,get SV(){return SV},set SV(v){SV=v},get L(){return L},get ENT(){return ENT},get SOL(){return SOL},get LOOT(){return LOOT},get BL(){return BL},get gone(){return cleared},PLACES,enter,advance,draw,strike,dash,jump,foldIn,foldOut,turn,gravBtn,letGo,regain,cast,place,fwd,rgt,card,upA,openMenu,closeMenu,hud,NEW,kill,V,cam,size,stop(){run=false},setScale(s,f){scale=s;frac=f;size()}};
 
 
 </script></body></html>
