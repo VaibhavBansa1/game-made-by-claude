@@ -18,7 +18,7 @@ Nothing to download. Click a name to open it.
 | [**Unmoored**](https://claude.ai/artifact/89ceKHBtFHCMtbhdhQ8xVZ) | The first game: an endless walk through a breaking mind |
 | [**The story and rooms plan**](https://claude.ai/artifact/RgbiAjt63PHSPNt6ABoRJK) | The six-chapter plan for Seven Rings, later replaced by the open world |
 
-On a phone, open the games in Chrome, because tilting doesn't work inside the Claude app. If a link doesn't open for you, everything is also in this repository.
+On a phone, open the games in Chrome, because tilting doesn't work inside the Claude app.
 
 ## Start here: Words for your game
 

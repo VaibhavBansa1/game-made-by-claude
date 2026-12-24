@@ -1137,3 +1137,19 @@ I'm adding the links to the front page on GitHub now. Making them public is the 
 
 You already made the first endless game, [Unmoored](https://claude.ai/artifact/89ceKHBtFHCMtbhdhQ8xVZ), public. Until you share the others, visitors who click those links won't be able to open them.
 
+**Claude** (main chat) · 24 Dec, 19:52
+
+The links are now near the top of [your GitHub page](https://github.com/VaibhavBansa1/game-made-by-claude#open-it-in-your-browser), and they'll open for everyone once you've shared those four pages.
+
+One thing to know before you share [the story and rooms plan](https://claude.ai/artifact/RgbiAjt63PHSPNt6ABoRJK): it shows your full name at the top. If you don't want that public, tell me and I'll have it removed first.
+
+### Vaibhav · 24 Dec, 19:54
+
+> Look, I have made every file public.
+
+**Claude** (main chat) · 24 Dec, 19:54
+
+I checked, and all of them are public now: the three games, Words for your game and the plan. Anyone who visits [your GitHub page](https://github.com/VaibhavBansa1/game-made-by-claude#open-it-in-your-browser) can click a link and open them.
+
+The plan still shows your full name at the top. If you'd rather hide it, just tell me.
+
