@@ -63,8 +63,18 @@ Black and Green are Vaibhav's favourite places.
 
 The phone rings at home. It is a call the person is afraid of, so they run. Someone is always behind them, or standing far away, while the captions insist nobody is there. It is themselves. The game ends when they stop running, turn round and answer.
 
-Claude wrote this story. When Vaibhav played the first chapter, it didn't come across at all: "What is the story?" A story that has to be explained afterwards has not been told, so the next version has to tell it through what you do.
+Claude wrote this story. When Vaibhav played the first chapter, it didn't come across at all: "What is the story?" A story that has to be explained afterwards has not been told, so the next version tells it through what you do.
 
-## Where it is going now
+## One world for every style
 
-Vaibhav wants to keep every style made so far, "coherently connected with them, connected with each other through some connection, through some metaphor". Claude's answer is a broken home: each style becomes a land that holds one piece of the house, and you bring the pieces back. The plan is in [the open world](../plans/open-world.md).
+Vaibhav wanted to keep every style made so far, "coherently connected with them, connected with each other through some connection, through some metaphor". Claude's answer is a broken home. When he runs from the phone, home breaks into five pieces, and each piece falls in a place with its own style. Each place is a way of not answering:
+
+| Place | What he did instead of answering |
+| --- | --- |
+| Blue, the walls | Put up walls |
+| Green, the overgrown place | Let it all grow over |
+| Black, the dark | Turned off the lights |
+| White, the blank page | Painted over everything |
+| Violet, the break | Broke it so it would stop |
+
+The styles are no longer just different looks. Each one says something about him. You can play this now in [Seven Rings](../games/3-seven-rings/), and the design is in [the open world](../plans/open-world.md). Vaibhav hasn't said yet whether it works.

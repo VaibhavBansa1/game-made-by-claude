@@ -174,14 +174,11 @@ While working, Claude keeps a checklist for each piece of work. These are the li
 
 ## Fix him first, then one connected world
 
-*Game build, 24 Dec, 17:17 to 17:23*
+*Game build, 24 Dec, 17:17 to 17:53*
 
-- ✓ Film him running from the normal play camera and fix the crouch and the legs
-- ✓ Fix the glitches found while moving
-- ✓ Update the game link with those fixes
-- ✓ Design the world: his home broke into five pieces, each lies in a land with its own style, and the broken house hangs in the sky over the middle
-- ✱ Build the land: five regions and a centre you can walk between freely, with cliffs, debris and the house in the sky
-- ○ Bring back the 2D/3D switch, with a use in the world
-- ○ Bring back the world breaking apart as you go forward
-- ○ Tell the story through what you do and find
-- ○ Compare real in-game shots with the concept art, and update the link
+- ✓ Fix the crouch, the legs and the glitches while moving
+- ✓ Build one connected land: five regions and home in the middle, no loading between them
+- ✓ The 2D/3D switch, turning gravity, the world cracking as you go forward, the phone calls and the ending
+- ✓ A bot finishes the whole story on the PC and the phone version without falling
+- ✓ Compare real in-game shots with the concept art
+- ✓ Update the game link

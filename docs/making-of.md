@@ -16,7 +16,7 @@ This is the short version of two days of work. Times are UTC, and the quotes are
 | 24 Dec, 15:26 | 76 picks from the website | Chapter one in plain grey blocks |
 | 24 Dec, 15:44 | "It does not look like the concept arts" | New movement, and stone rooms with real-looking light |
 | 24 Dec, 16:46 | Rejected | Work stopped |
-| 24 Dec, 17:17 | "Keep all the styles", and "go for it" | His legs fixed, and one open world started |
+| 24 Dec, 17:17 | "Keep all the styles", and "go for it" | His legs fixed, then one open world with every style in it |
 
 ## Unmoored: a world that was only pretty
 
@@ -52,10 +52,18 @@ The next message explained what was worth keeping: all the styles, joined by one
 
 **Learned:** compare a real shot of the game with the art before showing it. Check movement while it moves. Say plainly what is not finished.
 
+## The open world: every style gets a reason
+
+About half an hour after the go-ahead, the closed rooms were gone. Home now stands in the middle of one continuous land, with five places around it in the blue, green, black, white and violet styles. The broken house hangs in the sky, so you can see what is still missing. The 2D/3D switch is back and has a use, and the ground cracks as you walk.
+
+This time the game was put [next to the concept art](../games/3-seven-rings/screens/open-world/concept-vs-game.jpg) before Vaibhav saw it, together with a list of what still falls short: less debris, harsher light, a plainer coat, and no enemies yet.
+
+Vaibhav hasn't reacted to it yet. What they say decides what happens next.
+
 ## What Claude can't check alone
 
 Every version Vaibhav played had first been tested by automatic players and checked in screenshots. Nobody at this end could feel whether a jump is fun, hear the sound, or measure the speed on a real phone. All of that came from Vaibhav playing, so the most useful lines in this repository are the prompts.
 
 ## What happens next
 
-The open world is being built now. Each finished version will be added here, with what changed and what still doesn't work.
+The open world changes with each round of feedback. Every finished version will be added here, with what changed and what still doesn't work.

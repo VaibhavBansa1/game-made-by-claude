@@ -923,3 +923,40 @@ The repository is connected, so I'm starting the showcase now.
 
 Understood. No PRs for you to open or merge: the code goes straight to main, and I'll handle the technical choices. I'll come to you with how the game looks and whether it matches your direction.
 
+**Claude** (main chat) · 24 Dec, 17:44
+
+Your public showcase is live, and the connected world is still being built. Nothing is blocked on you.
+
+**Done**
+- *Showcase the game on GitHub*: the [front page](https://github.com/VaibhavBansa1/game-made-by-claude) starts with [Words for your game](https://github.com/VaibhavBansa1/game-made-by-claude/blob/main/words-for-your-game/WORDS.md), plus a [short guide](https://github.com/VaibhavBansa1/game-made-by-claude/blob/main/words-for-your-game/README.md) for using it in future games. All the files are there too, along with [how I understood your idea](https://github.com/VaibhavBansa1/game-made-by-claude/blob/main/docs/idea-and-world.md) and [every prompt you wrote](https://github.com/VaibhavBansa1/game-made-by-claude/blob/main/docs/conversation.md).
+
+**Still working**
+- *Build story runner in six chapters*: all your styles are being joined into one open world, with the 2D/3D switch and the cracking world. It goes into the showcase when it's ready to play.
+
+**Optional, only once:** visitors have to download the games to play them. To let them play from a link, open the [Pages settings](https://github.com/VaibhavBansa1/game-made-by-claude/settings/pages), choose **main** and **/ (root)**, then press **Save**. I can't switch that on from here.
+
+
+## 13. The open world
+
+**Claude** (game build) · 24 Dec, 17:53
+
+The connected world is ready to play, at the same link: [Seven Rings](../games/3-seven-rings/).
+
+He ran from a ringing phone and home broke into five pieces. Each style is now a land, and each land is a way he avoided answering. Bring the pieces back, then answer. The 2D/3D switch (E, or Fold) is back, and the ground cracks as you walk.
+
+Still short of the concept art: less debris, harsher light. There are no enemies yet. Only a bot has finished it, so speed and sound are untested.
+
+**Claude** (main chat) · 24 Dec, 17:53
+
+The connected world is ready to play. Reload Seven Rings and you'll be in one open world instead of closed rooms, and it looks much closer to your art. The pictures show the six places, and the art (top) against the game (bottom).
+
+- **Story:** his phone rang, he ran instead of answering, and home broke into five pieces. Each style is a land, and each land is one way he avoided that call. Bring the pieces back, then answer it.
+- **2D/3D switch:** it's back. Press **E**, or **Fold** on the phone.
+- **Breaking world:** the ground cracks as you walk.
+
+**Not there yet:** the art has more debris, softer light and a finer coat. There are no enemies yet either. Only a test bot has played it to the end, so speed and sound still need you.
+
+Does it match your direction now, and which land looks weakest?
+
+Attached: [six-places.jpg](../games/3-seven-rings/screens/open-world/six-places.jpg), [concept-vs-game.jpg](../games/3-seven-rings/screens/open-world/concept-vs-game.jpg)
+

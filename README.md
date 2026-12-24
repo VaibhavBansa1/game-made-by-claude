@@ -20,11 +20,13 @@ It is hard to ask for a better-looking game when you don't know what the things 
 
 | Game | What it is | Where it stands |
 | --- | --- | --- |
+| [**Seven Rings**](games/3-seven-rings/) | An open world. The phone rang, you ran, and home broke into five pieces. Each piece lies in a place with its own style. | **Newest, and still being worked on.** It has a story and an ending, but only a test bot has finished it so far. |
+| [**The Folded Rooms**](games/2-the-folded-rooms/) | An adventure with enemies and loot. You fold the world flat, turn gravity onto a wall, or switch it off. Four places, three bosses. | Playable, with an ending. Tested part by part, not in one full run. |
 | [**Unmoored**](games/1-unmoored/) | An endless walk through a breaking mind, with seven regions. You tilt the world to get through it. | Playable. Set aside because it became repetitive. |
-| [**The Folded Rooms**](games/2-the-folded-rooms/) | An adventure with an ending. You fold the world flat, turn gravity onto a wall, or switch it off. Four places, three bosses. | Playable, with an ending. Tested part by part, not in one full run. |
-| [**Seven Rings**](games/3-seven-rings/) | The runner rebuilt with a story. The phone rang at home, and you ran. | **Not finished.** Chapter one of six, and that direction was rejected. It is now being rebuilt as one open world. |
 
 To play, download this repository (green **Code** button, then **Download ZIP**), unzip it, and open a game's `index.html` in Chrome. You need to be online, because the games load Three.js from the internet.
+
+![Seven Rings: five places in five styles, and the broken house in the sky](games/3-seven-rings/screens/open-world/six-places.jpg)
 
 ![The Folded Rooms: gravity switched off twice, the black place folded flat, and the white place like ink on paper](games/2-the-folded-rooms/screens/new-game.jpg)
 
@@ -36,6 +38,7 @@ The world is the person's state of mind, so nothing in it is only decoration:
 - **One person, three stages.** First a coat that still covers them, then cracked plates, then loose threads.
 - **What you see becomes true.** Flatten the view and two far-apart ledges really do touch.
 - **Gravity gives up when the person does.**
+- **Every place is a way of not answering.** Walls, overgrowth, darkness, a blank page, a break. The game ends when they stop running and pick up the phone.
 
 Read more in [the idea and the world](docs/idea-and-world.md), which also shows where Claude first got it wrong.
 

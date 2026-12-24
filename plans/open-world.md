@@ -1,6 +1,6 @@
 # The open world
 
-**Being built now, and not playable yet.** This is how it stands on 24 December 2026. It will change.
+**The first version is playable:** [Seven Rings](../games/3-seven-rings/). This is how it stands on 24 December 2026, and it gives away the ending.
 
 ## What Vaibhav asked for
 
@@ -16,18 +16,27 @@ Also asked for:
 
 ## Claude's design
 
-**The metaphor is his home.** It broke into five pieces. Each piece lies in a land of its own, and each land keeps one of the styles made so far. The broken house hangs in the sky over the middle, so you can see from everywhere what is still missing.
+**The metaphor is his home.** The phone rings, he can't answer, and home breaks into five pieces. Each piece lies in a place of its own, and each place keeps one of the styles made so far. The broken house hangs in the sky over the middle, so you can see from everywhere what is still missing.
 
-You bring the pieces back, and the house comes together again above you. Then the phone rings, and this time he answers it.
+| Place | Way of not answering | How you get the piece |
+| --- | --- | --- |
+| Blue, the walls | He put up walls | Flatten the world, and a broken stair becomes whole |
+| Green, the overgrown place | He let it all grow over | Turn gravity, and walk up the wall to the phone |
+| Black, the dark | He turned off the lights | Follow the ringing. The phone moves away |
+| White, the blank page | He painted over everything | Flatten the world to see three things that were painted over |
+| Violet, the break | He broke it so it would stop | Take the roof, then run home while the ground falls away behind you |
 
-## Order of work
+A phone rings in each place, and the voice on it is his own. Someone walks in his steps the whole way and is gone when he turns around. When home is whole he turns around, sees his own face, picks up the phone and says he is home.
 
-1. ✓ Fix his legs, the camera and the glitches in the last version
-2. ✓ Design the world, the story and the metaphor
-3. ✱ Build the land: five regions and a middle you can walk between freely, with cliffs, debris and the house in the sky
-4. ○ Bring back the 2D/3D switch, with a use in the world
-5. ○ Bring back the world breaking apart as you go forward
-6. ○ Tell the story through what you do and find
-7. ○ Compare real shots from the game with the concept art
+## Where it stands
 
-✓ done, ✱ in progress, ○ not started
+- ✓ One land with no loading between places
+- ✓ The 2D/3D switch and turning gravity, each with a use
+- ✓ A world that cracks as you walk, and that only comes together as you get near
+- ✓ A story from the first ring to the ending
+- ○ Debris as dense and light as soft as in the concept art
+- ○ Enemies and loot
+- ○ Breaking gravity by holding jump
+- ○ Vaibhav's reaction
+
+✓ done, ○ not done
